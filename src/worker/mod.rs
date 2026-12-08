@@ -52,7 +52,7 @@ enum Op {
     QuerySubstitutablePathInfos = 30,
     QueryValidPaths = 31,
     NarFromPath = 38,
-    AddToStoreNar = 39,
+    AddMultipleToStore = 44,
     BuildPathsWithResults = 46,
 }
 
@@ -652,11 +652,35 @@ impl Connection {
         Ok(out)
     }
 
-    /// `QueryPathInfo`; `None` when the store does not have the path.
+    /// `QueryPathInfo` for each path, pipelined: the requests go out in
+    /// chunks before the replies are read, so a batch over ssh costs a few
+    /// round trips instead of one per path. `None` where the store lacks it.
+    pub fn query_path_infos(&mut self, paths: &[StorePath]) -> Result<Vec<Option<PathInfo>>> {
+        // small enough that the replies of a chunk never fill the pipe
+        // while we are still writing it
+        const CHUNK: usize = 128;
+        let mut out = Vec::with_capacity(paths.len());
+        for chunk in paths.chunks(CHUNK) {
+            for p in chunk {
+                self.op(Op::QueryPathInfo)?;
+                write_bytes(&mut self.to, p.full().as_bytes())?;
+            }
+            for _ in chunk {
+                self.stderr_loop()?;
+                out.push(self.read_path_info()?);
+            }
+        }
+        Ok(out)
+    }
+
     pub fn query_path_info(&mut self, path: &StorePath) -> Result<Option<PathInfo>> {
-        self.op(Op::QueryPathInfo)?;
-        write_bytes(&mut self.to, path.full().as_bytes())?;
-        self.stderr_loop()?;
+        Ok(self
+            .query_path_infos(std::slice::from_ref(path))?
+            .pop()
+            .flatten())
+    }
+
+    fn read_path_info(&mut self) -> Result<Option<PathInfo>> {
         if !read_bool(&mut self.from)? {
             return Ok(None);
         }
@@ -679,47 +703,44 @@ impl Connection {
         }))
     }
 
-    /// Copies `path` from the store behind `self` into the store behind
-    /// `to`, streaming the NAR through this process (`NarFromPath` into
-    /// `AddToStoreNar`). The destination must already hold every reference,
-    /// and must trust this client, since an input-addressed path built
-    /// elsewhere carries no signature it would accept.
-    pub fn copy_to(
+    /// Copies `items` from the store behind `self` into the store behind
+    /// `to` in one `AddMultipleToStore` stream, each NAR read with
+    /// `NarFromPath` and passed straight through. `items` must come
+    /// references first. The destination must trust this client, since an
+    /// input-addressed path built elsewhere carries no signature it would
+    /// accept.
+    pub fn copy_many_to(
         &mut self,
         to: &mut Connection,
-        path: &StorePath,
-        info: &PathInfo,
+        items: &[(StorePath, PathInfo)],
     ) -> Result<()> {
-        to.op(Op::AddToStoreNar)?;
-        let w = &mut to.to;
-        write_bytes(w, path.full().as_bytes())?;
-        write_bytes(w, info.deriver.as_bytes())?;
-        write_bytes(w, info.nar_hash.as_bytes())?;
-        let refs: Vec<String> = info.references.iter().map(StorePath::full).collect();
-        write_strs(w, &refs)?;
-        write_u64(w, info.registration_time)?;
-        write_u64(w, info.nar_size)?;
-        write_u64(w, u64::from(info.ultimate))?;
-        write_strs(w, &info.sigs)?;
-        write_bytes(w, info.ca.as_bytes())?;
-        write_u64(w, 0)?; // repair
-        write_u64(w, 1)?; // don't check signatures; a trusted client only
-
-        self.op(Op::NarFromPath)?;
-        write_bytes(&mut self.to, path.full().as_bytes())?;
-        self.stderr_loop()?;
-        // protocol >= 1.23: the NAR goes as frames, each its length and its
-        // bytes, closed by an empty frame
-        let mut left = info.nar_size;
-        let mut buf = vec![0u8; 1 << 16];
-        while left > 0 {
-            let n = (left as usize).min(buf.len());
-            self.from.read_exact(&mut buf[..n])?;
-            write_u64(&mut to.to, n as u64)?;
-            to.to.write_all(&buf[..n])?;
-            left -= n as u64;
+        if items.is_empty() {
+            return Ok(());
         }
-        write_u64(&mut to.to, 0)?;
+        to.op(Op::AddMultipleToStore)?;
+        write_u64(&mut to.to, 0)?; // repair
+        write_u64(&mut to.to, 1)?; // don't check signatures; a trusted client only
+        let mut sink = FramedSink::new(&mut to.to);
+        write_u64(&mut sink, items.len() as u64)?;
+        for (path, info) in items {
+            // ValidPathInfo with its path first, the layout the stream fixes
+            write_bytes(&mut sink, path.full().as_bytes())?;
+            write_bytes(&mut sink, info.deriver.as_bytes())?;
+            write_bytes(&mut sink, info.nar_hash.as_bytes())?;
+            let refs: Vec<String> = info.references.iter().map(StorePath::full).collect();
+            write_strs(&mut sink, &refs)?;
+            write_u64(&mut sink, info.registration_time)?;
+            write_u64(&mut sink, info.nar_size)?;
+            write_u64(&mut sink, u64::from(info.ultimate))?;
+            write_strs(&mut sink, &info.sigs)?;
+            write_bytes(&mut sink, info.ca.as_bytes())?;
+
+            self.op(Op::NarFromPath)?;
+            write_bytes(&mut self.to, path.full().as_bytes())?;
+            self.stderr_loop()?;
+            io::copy(&mut (&mut self.from).take(info.nar_size), &mut sink)?;
+        }
+        sink.finish()?;
         to.stderr_loop()
     }
 
@@ -771,9 +792,71 @@ impl Connection {
     }
 }
 
+/// serialise.hh:FramedSink: data as frames, each its length (no padding) and
+/// its bytes, closed by an empty frame, so the daemon finds the end without
+/// parsing what is inside.
+struct FramedSink<'a, W: Write> {
+    to: &'a mut W,
+    buf: Vec<u8>,
+}
+
+impl<'a, W: Write> FramedSink<'a, W> {
+    const FRAME: usize = 1 << 20;
+
+    fn new(to: &'a mut W) -> Self {
+        FramedSink {
+            to,
+            buf: Vec::with_capacity(Self::FRAME),
+        }
+    }
+
+    fn send(&mut self) -> io::Result<()> {
+        if !self.buf.is_empty() {
+            write_u64(self.to, self.buf.len() as u64)?;
+            self.to.write_all(&self.buf)?;
+            self.buf.clear();
+        }
+        Ok(())
+    }
+
+    fn finish(mut self) -> io::Result<()> {
+        self.send()?;
+        write_u64(self.to, 0)?;
+        self.to.flush()
+    }
+}
+
+impl<W: Write> Write for FramedSink<'_, W> {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let n = data.len().min(Self::FRAME - self.buf.len());
+        self.buf.extend_from_slice(&data[..n]);
+        if self.buf.len() == Self::FRAME {
+            self.send()?;
+        }
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn frames_are_length_prefixed_and_closed_by_an_empty_one() {
+        let mut out = Vec::new();
+        let mut s = FramedSink::new(&mut out);
+        s.write_all(b"abc").unwrap();
+        s.write_all(b"de").unwrap();
+        s.finish().unwrap();
+        let mut expect = 5u64.to_le_bytes().to_vec();
+        expect.extend_from_slice(b"abcde");
+        expect.extend_from_slice(&0u64.to_le_bytes());
+        assert_eq!(out, expect);
+    }
 
     #[test]
     fn transports_from_urls() {

@@ -199,6 +199,25 @@ impl Driver<'_> {
                 })
                 .collect();
             let all: Vec<StorePath> = all.into_iter().collect();
+            // and how big each is, from the local daemon where the `.drv`
+            // files and sources are: an unknown size is a 20 MiB guess, and
+            // a few hundred sources guessed that way swamp the estimate
+            let infos = local.checkout().and_then(|mut c| {
+                let v = c.query_path_infos(&all);
+                local.give_back(c);
+                v
+            });
+            match infos {
+                Ok(v) => {
+                    let mut h = holdings.lock().expect("holdings");
+                    for (p, info) in all.iter().zip(v) {
+                        if let Some(info) = info {
+                            h.learn(p.clone(), info);
+                        }
+                    }
+                }
+                Err(err) => eprintln!("vanalles: asking the local daemon for path sizes: {err}"),
+            }
             for (i, e) in executors.iter().enumerate() {
                 let valid = e.checkout().and_then(|mut c| {
                     let v = c.query_valid_paths(&all, false);
@@ -360,9 +379,12 @@ impl Driver<'_> {
                         if !quiet {
                             let staged = if d.staged.copied + d.staged.substituted > 0 {
                                 format!(
-                                    ", staged {} paths in {:.1}s",
-                                    d.staged.copied + d.staged.substituted,
-                                    d.staged.took.as_secs_f64()
+                                    ", staged in {:.1}s: {} copied in {:.1}s, {} substituted in {:.1}s",
+                                    d.staged.took.as_secs_f64(),
+                                    d.staged.copied,
+                                    d.staged.copy_took.as_secs_f64(),
+                                    d.staged.substituted,
+                                    d.staged.substitute_took.as_secs_f64()
                                 )
                             } else {
                                 String::new()

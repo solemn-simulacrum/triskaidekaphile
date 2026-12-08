@@ -44,6 +44,10 @@ impl Holdings {
     pub fn nar_size(&self, p: &StorePath) -> Option<u64> {
         self.infos.get(p).map(|i| i.nar_size)
     }
+
+    pub fn learn(&mut self, p: StorePath, info: PathInfo) {
+        self.infos.insert(p, info);
+    }
 }
 
 /// The `.drv` files and sources a derivation's build reads, itself included.
@@ -66,6 +70,10 @@ pub struct Staged {
     pub copied: usize,
     pub copied_bytes: u64,
     pub substituted: usize,
+    /// Of `took`, the executor substituting for itself.
+    pub substitute_took: Duration,
+    /// Of `took`, the copies through this process.
+    pub copy_took: Duration,
     pub took: Duration,
 }
 
@@ -132,18 +140,15 @@ pub fn stage(
     let mut to_copy: BTreeMap<StorePath, (Holder, PathInfo)> = BTreeMap::new();
     let mut frontier = missing;
     while !frontier.is_empty() {
+        let (subs, copies): (Vec<StorePath>, Vec<StorePath>) = frontier
+            .into_iter()
+            .filter(|p| !to_copy.contains_key(p))
+            .partition(|p| substitutable.contains(p));
+        to_sub.extend(subs);
         let mut refs = BTreeSet::new();
-        for p in frontier {
-            if substitutable.contains(&p) {
-                to_sub.push(p);
-                continue;
-            }
-            if to_copy.contains_key(&p) {
-                continue;
-            }
-            let (holder, info) = find(src, on, &p, hold)?;
-            refs.extend(info.references.iter().filter(|r| **r != p).cloned());
-            to_copy.insert(p, (holder, info));
+        for (p, found) in find_all(src, on, copies, hold)? {
+            refs.extend(found.1.references.iter().filter(|r| **r != p).cloned());
+            to_copy.insert(p, found);
         }
         let ask: Vec<StorePath> = {
             let h = hold.lock().expect("holdings");
@@ -159,59 +164,90 @@ pub fn stage(
     }
 
     if !to_sub.is_empty() {
+        let t = Instant::now();
         let got = c.query_valid_paths(&to_sub, true).map_err(err)?;
         if let Some(p) = to_sub.iter().find(|p| !got.contains(*p)) {
             return Err(format!("{} could not substitute {p}", dest.name));
         }
         stats.substituted = to_sub.len();
+        stats.substitute_took = t.elapsed();
         hold.lock().expect("holdings").mark(on, got);
     }
+    let t = Instant::now();
 
-    for p in references_first(&to_copy) {
-        let (holder, info) = &to_copy[&p];
-        let mut from = src.conn_to(*holder).map_err(err)?;
-        from.copy_to(&mut c, &p, info)
-            .map_err(|e| format!("copying {p} to {}: {e}", dest.name))?;
-        src.give_back(*holder, from);
-        stats.copied += 1;
-        stats.copied_bytes += info.nar_size;
-        hold.lock().expect("holdings").mark(on, [p]);
+    // one stream per run of paths from the same holder, in reference order
+    let order = references_first(&to_copy);
+    for run in order.chunk_by(|a, b| to_copy[a].0 == to_copy[b].0) {
+        let holder = to_copy[&run[0]].0;
+        let items: Vec<(StorePath, PathInfo)> = run
+            .iter()
+            .map(|p| (p.clone(), to_copy[p].1.clone()))
+            .collect();
+        let mut from = src.conn_to(holder).map_err(err)?;
+        from.copy_many_to(&mut c, &items)
+            .map_err(|e| format!("copying {} paths to {}: {e}", items.len(), dest.name))?;
+        src.give_back(holder, from);
+        stats.copied += items.len();
+        stats.copied_bytes += items.iter().map(|(_, i)| i.nar_size).sum::<u64>();
+        hold.lock().expect("holdings").mark(on, run.iter().cloned());
     }
+    stats.copy_took = t.elapsed();
     dest.give_back(c);
     stats.took = t0.elapsed();
     Ok(stats)
 }
 
-/// A store that holds `p`, and what it says about `p`. Executors first, in
-/// order, then the local daemon.
-fn find(
+/// A store that holds each of `paths`, and what it says about the path:
+/// executors that are known to hold it first, in order, then the local
+/// daemon. One pipelined query per store asked.
+fn find_all(
     src: &Sources<'_>,
     not: ExecutorId,
-    p: &StorePath,
+    paths: Vec<StorePath>,
     hold: &Mutex<Holdings>,
-) -> Result<(Holder, PathInfo), String> {
-    let known: Vec<Holder> = {
-        let h = hold.lock().expect("holdings");
-        (0..src.executors.len())
-            .map(ExecutorId::from_ix)
-            .filter(|&e| e != not && h.holds(e, p))
-            .map(Holder::Executor)
-            .collect()
-    };
-    let candidates = known.into_iter().chain([Holder::Local]);
-    for holder in candidates {
+) -> Result<Vec<(StorePath, (Holder, PathInfo))>, String> {
+    let mut pending = paths;
+    let mut found = Vec::new();
+    let holders = (0..src.executors.len())
+        .map(ExecutorId::from_ix)
+        .filter(|&e| e != not)
+        .map(Holder::Executor)
+        .chain([Holder::Local]);
+    for holder in holders {
+        if pending.is_empty() {
+            break;
+        }
+        let (ask, rest): (Vec<StorePath>, Vec<StorePath>) = {
+            let h = hold.lock().expect("holdings");
+            pending.into_iter().partition(|p| match holder {
+                Holder::Executor(e) => h.holds(e, p),
+                Holder::Local => true,
+            })
+        };
+        pending = rest;
+        if ask.is_empty() {
+            continue;
+        }
         let mut c = src.conn_to(holder).map_err(|e| e.to_string())?;
-        let info = c.query_path_info(p).map_err(|e| e.to_string())?;
+        let infos = c.query_path_infos(&ask).map_err(|e| e.to_string())?;
         src.give_back(holder, c);
-        if let Some(info) = info {
-            hold.lock()
-                .expect("holdings")
-                .infos
-                .insert(p.clone(), info.clone());
-            return Ok((holder, info));
+        for (p, info) in ask.into_iter().zip(infos) {
+            match info {
+                Some(info) => {
+                    hold.lock()
+                        .expect("holdings")
+                        .infos
+                        .insert(p.clone(), info.clone());
+                    found.push((p, (holder, info)));
+                }
+                // a store we thought held it did not; the local daemon is
+                // still to come
+                None if holder != Holder::Local => pending.push(p),
+                None => return Err(format!("no store holds {p}")),
+            }
         }
     }
-    Err(format!("no store holds {p}"))
+    Ok(found)
 }
 
 /// Post-order over references, so a path is copied after everything it
