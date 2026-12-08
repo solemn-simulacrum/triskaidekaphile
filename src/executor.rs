@@ -13,8 +13,11 @@ use crate::store::path::StorePath;
 use crate::worker::{self, Connection, Substitutable, Transport};
 
 pub struct Executor {
-    /// The URL it was given, which is also its key in the history.
+    /// The URL it was given.
     pub name: String,
+    /// The machine, which is what a link measurement belongs to: two chroot
+    /// stores on one host share its network.
+    pub host: String,
     pub transport: Transport,
     pub cap: Resources,
     idle: Mutex<Vec<Connection>>,
@@ -22,8 +25,13 @@ pub struct Executor {
 
 impl Executor {
     pub fn new(name: String, transport: Transport, cap: Resources) -> Executor {
+        let host = match name.strip_prefix("ssh-ng://") {
+            Some(rest) => format!("ssh:{}", rest.split(['?', '/']).next().unwrap_or(rest)),
+            None => "local".to_string(),
+        };
         Executor {
             name,
+            host,
             transport,
             cap,
             idle: Mutex::new(Vec::new()),

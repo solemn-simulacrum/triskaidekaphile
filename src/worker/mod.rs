@@ -48,8 +48,11 @@ const MIN_MINOR: u64 = 35;
 enum Op {
     AddTempRoot = 11,
     SetOptions = 19,
+    QueryPathInfo = 26,
     QuerySubstitutablePathInfos = 30,
     QueryValidPaths = 31,
+    NarFromPath = 38,
+    AddToStoreNar = 39,
     BuildPathsWithResults = 46,
 }
 
@@ -92,7 +95,8 @@ pub enum Transport {
 }
 
 impl Transport {
-    /// `daemon`, `unix:///path`, `ssh-ng://[user@]host[?remote-store=URL]`,
+    /// `daemon`, `unix:///path`,
+    /// `ssh-ng://[user@]host[?remote-program=CMD&remote-store=URL]`,
     /// or a local store URL (`/dir`, `local?root=/dir`) served through
     /// `nix-daemon --stdio`.
     pub fn parse(url: &str) -> std::result::Result<Transport, String> {
@@ -105,28 +109,44 @@ impl Transport {
         if let Some(rest) = url.strip_prefix("ssh-ng://") {
             let (host, query) = rest.split_once('?').unwrap_or((rest, ""));
             let host = host.trim_end_matches('/');
-            // ssh would read a leading '-' as an option
-            if host.is_empty()
+            // ssh would read a leading '-' as an option, in the user or host
+            let after_user = host.rsplit('@').next().unwrap_or(host);
+            if after_user.is_empty()
                 || host.starts_with('-')
-                || host.contains('@') && host.starts_with('@')
+                || after_user.starts_with('-')
+                || host.starts_with('@')
             {
                 return Err(format!("'{url}': bad ssh host"));
+            }
+            let mut program = vec!["nix-daemon".to_string()];
+            let mut store = Vec::new();
+            for kv in query.split('&').filter(|s| !s.is_empty()) {
+                match kv.split_once('=') {
+                    // ssh-store.cc: the remote command, which always gets
+                    // `--stdio` appended
+                    Some(("remote-program", v)) => {
+                        program = percent_decode(v)
+                            .split_whitespace()
+                            .map(str::to_string)
+                            .collect();
+                    }
+                    Some(("remote-store", v)) => {
+                        store = vec!["--store".to_string(), percent_decode(v)];
+                    }
+                    _ => return Err(format!("'{url}': unknown parameter '{kv}'")),
+                }
+            }
+            if program.is_empty() {
+                return Err(format!("'{url}': empty remote-program"));
             }
             let mut argv = vec![
                 "ssh".to_string(),
                 host.to_string(),
                 "-x".into(),
                 "--".into(),
-                "nix-daemon".into(),
             ];
-            for kv in query.split('&').filter(|s| !s.is_empty()) {
-                match kv.split_once('=') {
-                    Some(("remote-store", v)) => {
-                        argv.extend(["--store".to_string(), percent_decode(v)]);
-                    }
-                    _ => return Err(format!("'{url}': unknown parameter '{kv}'")),
-                }
-            }
+            argv.extend(program);
+            argv.extend(store);
             argv.push("--stdio".into());
             return Ok(Transport::Stdio { argv });
         }
@@ -286,6 +306,19 @@ pub struct BuildResult {
     /// (protocol 1.37). Divided by wall time this is the build's average
     /// parallelism, which is what the cpu request is learned from.
     pub cpu: Option<Duration>,
+}
+
+/// `UnkeyedValidPathInfo`: what a store knows about a valid path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathInfo {
+    pub deriver: String,
+    pub nar_hash: String,
+    pub references: Vec<StorePath>,
+    pub registration_time: u64,
+    pub nar_size: u64,
+    pub ultimate: bool,
+    pub sigs: Vec<String>,
+    pub ca: String,
 }
 
 /// What `QuerySubstitutablePathInfos` says about one path.
@@ -610,6 +643,77 @@ impl Connection {
         Ok(out)
     }
 
+    /// `QueryPathInfo`; `None` when the store does not have the path.
+    pub fn query_path_info(&mut self, path: &StorePath) -> Result<Option<PathInfo>> {
+        self.op(Op::QueryPathInfo)?;
+        write_bytes(&mut self.to, path.full().as_bytes())?;
+        self.stderr_loop()?;
+        if !read_bool(&mut self.from)? {
+            return Ok(None);
+        }
+        let r = &mut self.from;
+        let deriver = read_string(r)?;
+        let nar_hash = read_string(r)?;
+        let references = read_strings(r)?
+            .iter()
+            .map(|s| StorePath::parse(s).map_err(|e| Error::Protocol(e.0)))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(Some(PathInfo {
+            deriver,
+            nar_hash,
+            references,
+            registration_time: read_u64(r)?,
+            nar_size: read_u64(r)?,
+            ultimate: read_bool(r)?,
+            sigs: read_strings(r)?,
+            ca: read_string(r)?,
+        }))
+    }
+
+    /// Copies `path` from the store behind `self` into the store behind
+    /// `to`, streaming the NAR through this process (`NarFromPath` into
+    /// `AddToStoreNar`). The destination must already hold every reference,
+    /// and must trust this client, since an input-addressed path built
+    /// elsewhere carries no signature it would accept.
+    pub fn copy_to(
+        &mut self,
+        to: &mut Connection,
+        path: &StorePath,
+        info: &PathInfo,
+    ) -> Result<()> {
+        to.op(Op::AddToStoreNar)?;
+        let w = &mut to.to;
+        write_bytes(w, path.full().as_bytes())?;
+        write_bytes(w, info.deriver.as_bytes())?;
+        write_bytes(w, info.nar_hash.as_bytes())?;
+        let refs: Vec<String> = info.references.iter().map(StorePath::full).collect();
+        write_strs(w, &refs)?;
+        write_u64(w, info.registration_time)?;
+        write_u64(w, info.nar_size)?;
+        write_u64(w, u64::from(info.ultimate))?;
+        write_strs(w, &info.sigs)?;
+        write_bytes(w, info.ca.as_bytes())?;
+        write_u64(w, 0)?; // repair
+        write_u64(w, 1)?; // don't check signatures; a trusted client only
+
+        self.op(Op::NarFromPath)?;
+        write_bytes(&mut self.to, path.full().as_bytes())?;
+        self.stderr_loop()?;
+        // protocol >= 1.23: the NAR goes as frames, each its length and its
+        // bytes, closed by an empty frame
+        let mut left = info.nar_size;
+        let mut buf = vec![0u8; 1 << 16];
+        while left > 0 {
+            let n = (left as usize).min(buf.len());
+            self.from.read_exact(&mut buf[..n])?;
+            write_u64(&mut to.to, n as u64)?;
+            to.to.write_all(&buf[..n])?;
+            left -= n as u64;
+        }
+        write_u64(&mut to.to, 0)?;
+        to.stderr_loop()
+    }
+
     /// `BuildPathsWithResults` in normal mode.
     pub fn build_paths(&mut self, paths: &[DerivedPath]) -> Result<Vec<BuildResult>> {
         self.op(Op::BuildPathsWithResults)?;
@@ -697,7 +801,33 @@ mod tests {
     }
 
     #[test]
+    fn a_remote_program_replaces_nix_daemon() {
+        let Ok(Transport::Stdio { argv }) = Transport::parse(
+            "ssh-ng://bob@h?remote-program=nix-daemon%20--option%20build-dir%20/b&remote-store=/s",
+        ) else {
+            panic!()
+        };
+        assert_eq!(
+            argv,
+            [
+                "ssh",
+                "bob@h",
+                "-x",
+                "--",
+                "nix-daemon",
+                "--option",
+                "build-dir",
+                "/b",
+                "--store",
+                "/s",
+                "--stdio"
+            ]
+        );
+    }
+
+    #[test]
     fn an_ssh_host_is_never_an_option() {
+        assert!(Transport::parse("ssh-ng://bob@-oProxyCommand=x").is_err());
         assert!(Transport::parse("ssh-ng://-oProxyCommand=x").is_err());
         assert!(Transport::parse("ssh-ng://").is_err());
         assert!(Transport::parse("http://x").is_err());

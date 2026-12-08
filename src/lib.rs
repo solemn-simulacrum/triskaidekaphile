@@ -7,8 +7,10 @@
 pub mod cost;
 pub mod executor;
 pub mod history;
+pub mod place;
 pub mod plan;
 pub mod run;
 pub mod sched;
+pub mod stage;
 pub mod store;
 pub mod worker;

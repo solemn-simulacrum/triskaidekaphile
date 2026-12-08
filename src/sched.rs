@@ -18,6 +18,11 @@ impl ExecutorId {
     pub fn ix(self) -> usize {
         self.0 as usize
     }
+
+    /// For code that walks the executor table in order.
+    pub(crate) fn from_ix(i: usize) -> ExecutorId {
+        ExecutorId(u8::try_from(i).expect("at most 255 executors"))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,10 +69,11 @@ pub enum Placement {
         on: ExecutorId,
         est: Estimate,
     },
-    /// No executor has room now. `lane` says which budget is short, so a
-    /// cpu job that waits can hold back smaller cpu jobs behind it.
+    /// The best executor, `on`, has no room now. `lane` says which budget is
+    /// short, so a cpu job that waits can hold back smaller cpu jobs there.
     Wait {
         lane: Lane,
+        on: ExecutorId,
     },
 }
 
@@ -145,20 +151,21 @@ impl Scheduler {
 
     /// Admits ready jobs, highest rank first, while some executor has room.
     ///
-    /// A cpu job that does not fit reserves the cpu lane: no lower-ranked
-    /// cpu job starts until it has run, or a stream of small builds could
-    /// keep a big one on the critical path waiting forever. Network jobs are
-    /// never held back by it; that is the point of separate lanes.
+    /// A cpu job that does not fit reserves the cpu lane of the executor it
+    /// waits for: no lower-ranked cpu job starts there until it has run, or a
+    /// stream of small builds could keep a big one on the critical path
+    /// waiting forever. Network jobs are never held back by it; that is the
+    /// point of separate lanes.
     pub fn admit(
         &mut self,
         mut place: impl FnMut(NodeId, &[ExecutorView]) -> Placement,
     ) -> Vec<Admission> {
         let mut admitted = Vec::new();
-        let mut cpu_reserved = false;
+        let mut cpu_reserved = vec![false; self.executors.len()];
         let candidates: Vec<(Reverse<Duration>, NodeId)> = self.ready.iter().copied().collect();
         for key @ (_, node) in candidates {
             match place(node, &self.executors) {
-                Placement::Run { est, .. } if cpu_reserved && est.lane == Lane::Cpu => {}
+                Placement::Run { on, est } if cpu_reserved[on.ix()] && est.lane == Lane::Cpu => {}
                 Placement::Run { on, est } => {
                     let e = &mut self.executors[on.ix()];
                     debug_assert!(
@@ -171,8 +178,13 @@ impl Scheduler {
                     self.state[node.ix()] = State::Running { on, est };
                     admitted.push(Admission { node, on, est });
                 }
-                Placement::Wait { lane: Lane::Cpu } => cpu_reserved = true,
-                Placement::Wait { lane: Lane::Net } => {}
+                Placement::Wait {
+                    lane: Lane::Cpu,
+                    on,
+                } => cpu_reserved[on.ix()] = true,
+                Placement::Wait {
+                    lane: Lane::Net, ..
+                } => {}
             }
         }
         admitted
@@ -222,15 +234,17 @@ pub fn first_fit(
     est: impl Fn(NodeId, ExecutorId) -> Estimate,
 ) -> impl FnMut(NodeId, &[ExecutorView]) -> Placement {
     move |node, execs| {
-        let mut lane = Lane::Cpu;
         for e in execs {
             let est = est(node, e.id);
-            lane = est.lane;
             if est.charge.fits(e.used, e.cap) {
                 return Placement::Run { on: e.id, est };
             }
         }
-        Placement::Wait { lane }
+        let first = execs[0].id;
+        Placement::Wait {
+            lane: est(node, first).lane,
+            on: first,
+        }
     }
 }
 

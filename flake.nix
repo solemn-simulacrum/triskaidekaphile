@@ -31,8 +31,10 @@
             rustfmt
             hyperfine
             jq
-            nix
+            bc
           ];
+          # no nix here: the bench compares against the system's Nix, and
+          # vanalles spawns whichever nix-daemon is on PATH
           RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
         };
       });

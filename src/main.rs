@@ -9,7 +9,6 @@ use vanalles::executor::{self, Executor, Query};
 use vanalles::history::History;
 use vanalles::plan::{self, Class, NodeId, Plan};
 use vanalles::run::Driver;
-use vanalles::sched::{self, ExecutorId};
 use vanalles::store::{self, path::DrvPath};
 use vanalles::worker::Transport;
 
@@ -18,8 +17,11 @@ usage: vanalles plan  [options] DRV...
        vanalles build [options] DRV...
 
 options:
-  --store URL       the store to plan against and build in (default: daemon)
-                    daemon | unix:///socket | ssh-ng://host | /chroot/dir
+  --store URL       a store to build in; repeat for more executors. The first
+                    is home: the plan is made against it and the outputs end
+                    up there. (default: daemon)
+                    daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
+                    | /chroot/dir
   --net-slots N     concurrent network jobs (default 24)
   --history FILE    learned costs (default $XDG_STATE_HOME/vanalles/history.json)
   --trace FILE      write one JSON record per job (build only)
@@ -28,7 +30,7 @@ options:
 
 struct Args {
     cmd: Cmd,
-    store: String,
+    stores: Vec<String>,
     net_slots: u32,
     history: PathBuf,
     trace: Option<PathBuf>,
@@ -51,7 +53,7 @@ fn parse_args() -> Result<Args, String> {
     };
     let mut a = Args {
         cmd,
-        store: "daemon".into(),
+        stores: Vec::new(),
         net_slots: 24,
         history: History::default_path(),
         trace: None,
@@ -61,7 +63,7 @@ fn parse_args() -> Result<Args, String> {
     while let Some(arg) = it.next() {
         let mut val = |name: &str| it.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
-            "--store" => a.store = val("--store")?,
+            "--store" => a.stores.push(val("--store")?),
             "--net-slots" => {
                 a.net_slots = val("--net-slots")?
                     .parse()
@@ -77,6 +79,9 @@ fn parse_args() -> Result<Args, String> {
     }
     if a.drvs.is_empty() {
         return Err(USAGE.into());
+    }
+    if a.stores.is_empty() {
+        a.stores.push("daemon".into());
     }
     Ok(a)
 }
@@ -182,8 +187,22 @@ fn main() -> ExitCode {
 }
 
 fn real_main(args: Args) -> Result<ExitCode, String> {
-    let exec = open_executor(&args.store, args.net_slots)?;
-    let executors = [exec];
+    let executors = args
+        .stores
+        .iter()
+        .map(|s| open_executor(s, args.net_slots))
+        .collect::<Result<Vec<_>, _>>()?;
+    let local = open_executor("daemon", args.net_slots)?;
+    for e in &executors {
+        let c = e.cap;
+        eprintln!(
+            "executor {}: {} cores, {} MiB, {} net slots",
+            e.name,
+            c.cpu_milli / 1000,
+            c.mem_mb,
+            c.net_slots
+        );
+    }
     let mut history = History::load(&args.history);
 
     let t = std::time::Instant::now();
@@ -202,11 +221,10 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         .map(|e| {
             plan.nodes
                 .iter()
-                .map(|n| cost::estimate(n, &history, &e.name, e.cap))
+                .map(|n| cost::estimate(n, &history, &e.host, e.cap))
                 .collect()
         })
         .collect();
-    let est = |n: NodeId, e: ExecutorId| estimates[e.ix()][n.ix()];
     let rank = cost::ranks(&plan, |n| estimates[0][n.ix()].duration);
 
     if args.cmd == Cmd::Plan {
@@ -225,13 +243,13 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     }
     roots.add_temp_roots(&keep).map_err(|e| e.to_string())?;
 
-    let mut place = sched::first_fit(est);
     let report = Driver {
         plan: &plan,
+        drvs: &drvs,
         executors: &executors,
+        local: &local,
         history: &mut history,
-        estimate: &est,
-        place: &mut place,
+        estimates: &estimates,
         rank,
         quiet: args.quiet,
     }
@@ -258,6 +276,17 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         report.failed.len(),
         report.skipped
     );
+    if report.return_home.copied > 0 {
+        eprintln!(
+            "copied {} paths ({}) home in {:.1}s",
+            report.return_home.copied,
+            fmt_bytes(report.return_home.copied_bytes),
+            report.return_home.took.as_secs_f64()
+        );
+    }
+    for (what, why) in &report.failed {
+        eprintln!("failed: {what}: {}", why.lines().next().unwrap_or(""));
+    }
     if !report.failed.is_empty() {
         return Ok(ExitCode::FAILURE);
     }

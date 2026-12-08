@@ -1,0 +1,411 @@
+//! Choosing an executor for a ready job.
+//!
+//! The cost of running node n on executor e, in seconds:
+//!
+//! ```text
+//! wait(e)   until e has room for n's charge, from its running jobs' expected ends
+//! + ship(e) for each input e lacks: a per-path cost plus bytes over e's link
+//! + run(e)  n's expected duration times e's measured speed
+//! ```
+//!
+//! The cheapest executor wins. If it has no room now, the job waits for it
+//! rather than going somewhere worse; that is how a node stays where its
+//! inputs already are. iets' executors proposal argues for placing whole
+//! subtrees to cut fewer edges. This greedy rule is per node, so each choice
+//! can be read and checked, and the proposal's subtree rule is what replaces
+//! it once traces show the cuts it makes.
+
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use crate::cost::{Estimate, Lane, Resources};
+use crate::executor::Executor;
+use crate::history::History;
+use crate::plan::{Class, NodeId, Plan};
+use crate::sched::{ExecutorId, ExecutorView, Placement};
+use crate::stage::Holdings;
+use crate::store::path::StorePath;
+
+/// The fixed cost of moving one path into a store: a round trip and the
+/// daemon's registration. iets measured about 0.5 ms per path on a unix
+/// socket; over ssh it is a network round trip.
+pub fn per_path(e: &Executor) -> Duration {
+    if e.host == "local" {
+        Duration::from_micros(500)
+    } else {
+        Duration::from_millis(5)
+    }
+}
+
+/// Bytes per second into `e` when nothing is measured: loopback for this
+/// machine, a modest tailnet link otherwise.
+pub fn link_prior(e: &Executor) -> f64 {
+    if e.host == "local" { 500e6 } else { 20e6 }
+}
+
+/// A guess at a path's NAR size when no store has said: a `.drv` is a few
+/// KiB, a build output not yet built is anyone's guess.
+fn size_hint(p: &StorePath) -> u64 {
+    if p.name().ends_with(".drv") {
+        4 << 10
+    } else {
+        20 << 20
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Terms {
+    pub wait: Duration,
+    pub ship: Duration,
+    pub run: Duration,
+    pub fits: bool,
+    pub est: Estimate,
+}
+
+impl Terms {
+    pub fn total(&self) -> Duration {
+        self.wait + self.ship + self.run
+    }
+}
+
+/// What the placer needs to know about one ready node.
+pub struct NodeInputs {
+    /// The paths a build on another store would have to receive: its `.drv`
+    /// closure and the outputs it reads.
+    pub paths: Arc<BTreeSet<StorePath>>,
+}
+
+pub struct Placer<'a> {
+    pub plan: &'a Plan,
+    pub executors: &'a [Executor],
+    pub history: &'a History,
+    pub estimate: &'a dyn Fn(NodeId, ExecutorId) -> Estimate,
+    pub inputs: &'a dyn Fn(NodeId) -> NodeInputs,
+    pub holdings: &'a Mutex<Holdings>,
+    /// Download bytes of every path a substituter has. An executor that
+    /// lacks one fetches it over its own link instead of receiving a copy.
+    pub substitutable: &'a BTreeMap<StorePath, u64>,
+    /// Expected end of each running job, and its charge, per executor,
+    /// including those this placer admitted in the current pass.
+    pub running: RefCell<Vec<Vec<(Duration, Resources)>>>,
+    pub now: Duration,
+    pub log: bool,
+}
+
+impl Placer<'_> {
+    pub fn terms(&self, node: NodeId, view: &ExecutorView) -> Terms {
+        let e = &self.executors[view.id.ix()];
+        let est = (self.estimate)(node, view.id);
+        let fits = est.charge.fits(view.used, view.cap);
+        let wait = if fits {
+            Duration::ZERO
+        } else {
+            self.time_until_room(view, est.charge)
+        };
+        let ship = {
+            let h = self.holdings.lock().expect("holdings");
+            let ins = (self.inputs)(node);
+            let (mut copies, mut copy_bytes, mut sub_bytes) = (0u32, 0u64, 0u64);
+            for p in ins.paths.iter().filter(|p| !h.holds(view.id, p)) {
+                match self.substitutable.get(p) {
+                    Some(b) => sub_bytes += b,
+                    None => {
+                        copies += 1;
+                        copy_bytes += h.nar_size(p).unwrap_or_else(|| size_hint(p));
+                    }
+                }
+            }
+            let copy_bps = self
+                .history
+                .link(&format!("copy:{}", e.host))
+                .map_or(link_prior(e), |l| l.bytes_per_s);
+            let sub_bps = self
+                .history
+                .link(&e.host)
+                .map_or(crate::cost::prior::LINK_BYTES_PER_S, |l| l.bytes_per_s);
+            per_path(e) * copies
+                + Duration::from_secs_f64(copy_bytes as f64 / copy_bps + sub_bytes as f64 / sub_bps)
+        };
+        let speed = self.history.speed(&e.host).unwrap_or(1.0);
+        Terms {
+            wait,
+            ship,
+            run: est.duration.mul_f64(speed),
+            fits,
+            est,
+        }
+    }
+
+    /// When enough running jobs on `view` will have ended for `charge` to fit.
+    fn time_until_room(&self, view: &ExecutorView, charge: Resources) -> Duration {
+        let mut ends = self.running.borrow()[view.id.ix()].clone();
+        ends.sort_by_key(|(end, _)| *end);
+        let mut used = view.used;
+        for (end, c) in ends {
+            used = used - c;
+            if charge.fits(used, view.cap) {
+                return end.saturating_sub(self.now);
+            }
+        }
+        Duration::MAX / 4
+    }
+
+    pub fn place(&self, node: NodeId, views: &[ExecutorView]) -> Placement {
+        // network work has no inputs to ship and fills the home store, which
+        // is where the next consumer most likely runs
+        if matches!(self.plan.node(node).class, Class::Substitute { .. }) {
+            let home = &views[0];
+            let est = (self.estimate)(node, home.id);
+            return if est.charge.fits(home.used, home.cap) {
+                Placement::Run { on: home.id, est }
+            } else {
+                Placement::Wait {
+                    lane: Lane::Net,
+                    on: home.id,
+                }
+            };
+        }
+        let all: Vec<(ExecutorId, Terms)> =
+            views.iter().map(|v| (v.id, self.terms(node, v))).collect();
+        let (best, t) = *all
+            .iter()
+            .min_by_key(|(_, t)| t.total())
+            .expect("at least one executor");
+        if self.log && views.len() > 1 && t.fits {
+            let mut line = format!("place {}:", self.plan.node(node).class.name());
+            for (id, t) in &all {
+                line.push_str(&format!(
+                    " {}{}=wait {:.1}+ship {:.1}+run {:.1}",
+                    if *id == best { "*" } else { "" },
+                    self.executors[id.ix()].host,
+                    t.wait.as_secs_f64(),
+                    t.ship.as_secs_f64(),
+                    t.run.as_secs_f64()
+                ));
+            }
+            eprintln!("{line}");
+        }
+        if t.fits {
+            self.running.borrow_mut()[best.ix()].push((self.now + t.run, t.est.charge));
+            Placement::Run {
+                on: best,
+                est: t.est,
+            }
+        } else {
+            Placement::Wait {
+                lane: t.est.lane,
+                on: best,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cost::Source;
+    use crate::plan::Node;
+    use crate::sched::ExecutorView;
+    use crate::store::path::DrvPath;
+    use crate::worker::Transport;
+
+    const CAP: Resources = Resources {
+        cpu_milli: 8000,
+        mem_mb: 16000,
+        net_slots: 8,
+    };
+
+    fn sp(name: &str) -> StorePath {
+        StorePath::parse(&format!("/nix/store/{}-{name}", "a".repeat(32))).unwrap()
+    }
+
+    fn one_build() -> Plan {
+        let drv = DrvPath::parse(&format!("/nix/store/{}-app.drv", "b".repeat(32))).unwrap();
+        Plan {
+            nodes: vec![Node {
+                class: Class::Build {
+                    drv,
+                    wanted: Default::default(),
+                },
+                pname: "app".into(),
+                system: "x86_64-linux".into(),
+                parallel: false,
+                prefer_local: false,
+                deps: vec![],
+                dependents: vec![],
+            }],
+            ..Plan::default()
+        }
+    }
+
+    fn executors() -> Vec<Executor> {
+        ["daemon", "ssh-ng://far.example"]
+            .iter()
+            .map(|u| Executor::new(u.to_string(), Transport::parse(u).unwrap(), CAP))
+            .collect()
+    }
+
+    fn views(used_home: u32) -> Vec<ExecutorView> {
+        (0..2)
+            .map(|i| ExecutorView {
+                id: ExecutorId::from_ix(i),
+                cap: CAP,
+                used: Resources {
+                    cpu_milli: if i == 0 { used_home } else { 0 },
+                    ..Resources::default()
+                },
+                running: 0,
+            })
+            .collect()
+    }
+
+    fn est(_: NodeId, _: ExecutorId) -> Estimate {
+        Estimate {
+            lane: Lane::Cpu,
+            charge: Resources {
+                cpu_milli: 4000,
+                mem_mb: 100,
+                net_slots: 0,
+            },
+            duration: Duration::from_secs(60),
+            source: Source::Prior,
+        }
+    }
+
+    fn placer<'a>(
+        plan: &'a Plan,
+        execs: &'a [Executor],
+        history: &'a History,
+        holdings: &'a Mutex<Holdings>,
+        subs: &'a BTreeMap<StorePath, u64>,
+        inputs: &'a dyn Fn(NodeId) -> NodeInputs,
+        running: Vec<Vec<(Duration, Resources)>>,
+    ) -> Placer<'a> {
+        Placer {
+            plan,
+            executors: execs,
+            history,
+            estimate: &est,
+            inputs,
+            holdings,
+            substitutable: subs,
+            running: RefCell::new(running),
+            now: Duration::ZERO,
+            log: false,
+        }
+    }
+
+    #[test]
+    fn a_node_goes_where_its_inputs_are() {
+        // the far executor built the input and home lacks it: home would
+        // ship it (20 MiB, the guess for an unmeasured output), the far
+        // executor ships nothing, so the far one wins at equal load
+        let (plan, execs, history) = (one_build(), executors(), History::default());
+        let big = sp("big-input");
+        let holdings = Mutex::new(Holdings::new(2));
+        holdings
+            .lock()
+            .unwrap()
+            .mark(ExecutorId::from_ix(1), [big.clone()]);
+        let paths = Arc::new(BTreeSet::from([big]));
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
+        assert!(matches!(
+            p.place(NodeId(0), &views(0)),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+    }
+
+    #[test]
+    fn a_busy_home_sends_work_away_and_an_idle_one_keeps_it() {
+        let (plan, execs, history) = (one_build(), executors(), History::default());
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let busy = Resources {
+            cpu_milli: 8000,
+            ..Resources::default()
+        };
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![(Duration::from_secs(100), busy)], vec![]],
+        );
+        assert!(matches!(
+            p.place(NodeId(0), &views(8000)),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
+        // a tie goes to the first executor, home
+        assert!(matches!(
+            p.place(NodeId(0), &views(0)),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
+        ));
+    }
+
+    #[test]
+    fn shipping_a_big_input_outweighs_a_short_wait() {
+        let (plan, execs, history) = (one_build(), executors(), History::default());
+        let big = sp("big-input");
+        let holdings = Mutex::new(Holdings::new(2));
+        holdings
+            .lock()
+            .unwrap()
+            .mark(ExecutorId::from_ix(0), [big.clone()]);
+        // 2 GiB the far executor would have to fetch at 25 MB/s: ~86 s
+        let subs = BTreeMap::from([(big.clone(), 2u64 << 30)]);
+        let paths = Arc::new(BTreeSet::from([big]));
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let busy = Resources {
+            cpu_milli: 8000,
+            ..Resources::default()
+        };
+        // home frees up in 10 s
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![(Duration::from_secs(10), busy)], vec![]],
+        );
+        assert_eq!(
+            p.place(NodeId(0), &views(8000)),
+            Placement::Wait {
+                lane: Lane::Cpu,
+                on: ExecutorId::from_ix(0)
+            }
+        );
+    }
+}

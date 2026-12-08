@@ -1,21 +1,27 @@
-//! Drives the scheduler against real executors: each admitted job is one
-//! `BuildPathsWithResults` on a pooled connection, on its own thread.
+//! Drives the scheduler against real executors: each admitted job stages its
+//! inputs on its executor, then is one `BuildPathsWithResults` on a pooled
+//! connection, on its own thread.
 //!
 //! The daemon is asked for one node at a time, and only once that node's
 //! inputs are valid, so the ordering is vanalles's and the daemon never
 //! discovers work on its own.
 
-use std::sync::mpsc;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::cost::{Estimate, Lane};
+use crate::cost::{Estimate, Lane, Resources, Source};
 use crate::executor::Executor;
 use crate::history::{History, JobKind};
+use crate::place::{NodeInputs, Placer};
 use crate::plan::{Class, NodeId, Plan};
-use crate::sched::{Admission, ExecutorId, ExecutorView, Placement, Scheduler};
+use crate::sched::{Admission, ExecutorId, Outcome, Scheduler, State};
+use crate::stage::{self, Holdings, Sources, Staged};
+use crate::store::drv::Derivation;
+use crate::store::path::{DrvPath, StorePath};
 use crate::worker::{self, DerivedPath, Options};
 
 /// One finished job, as `--trace` writes it.
@@ -27,6 +33,9 @@ pub struct TraceEntry {
     pub executor: String,
     pub start_s: f64,
     pub end_s: f64,
+    /// Of `end_s - start_s`, the part spent getting inputs onto the executor.
+    pub stage_s: f64,
+    pub staged_paths: usize,
     pub cpu_s: Option<f64>,
     pub charge_cpu_milli: u32,
     pub expected_s: f64,
@@ -39,6 +48,8 @@ pub struct Report {
     pub failed: Vec<(String, String)>,
     pub skipped: usize,
     pub wall: Duration,
+    /// Copying the roots' outputs home from where they were built.
+    pub return_home: Staged,
 }
 
 struct Done {
@@ -47,6 +58,7 @@ struct Done {
     est: Estimate,
     started: Duration,
     ended: Duration,
+    staged: Staged,
     result: Result<Option<Duration>, String>,
 }
 
@@ -59,9 +71,8 @@ fn job_kind(class: &Class) -> Option<JobKind> {
 }
 
 /// What to ask the daemon for one node.
-fn request(plan: &Plan, node: NodeId) -> Vec<DerivedPath> {
-    let n = plan.node(node);
-    match &n.class {
+fn request(class: &Class) -> Vec<DerivedPath> {
+    match class {
         Class::Substitute { path, .. } => vec![DerivedPath::Opaque(path.clone())],
         Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => vec![DerivedPath::Built {
             drv: drv.clone(),
@@ -70,11 +81,7 @@ fn request(plan: &Plan, node: NodeId) -> Vec<DerivedPath> {
     }
 }
 
-fn execute(
-    exec: &Executor,
-    opts: &Options,
-    req: &[DerivedPath],
-) -> Result<Option<Duration>, String> {
+fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Option<Duration>, String> {
     let mut c = exec.checkout().map_err(|e| e.to_string())?;
     let run = |c: &mut worker::Connection| -> worker::Result<Result<Option<Duration>, String>> {
         c.set_options(opts)?;
@@ -110,10 +117,13 @@ fn execute(
 
 pub struct Driver<'a> {
     pub plan: &'a Plan,
+    pub drvs: &'a BTreeMap<DrvPath, Derivation>,
+    /// The first is home: where the plan was made and the roots must end up.
     pub executors: &'a [Executor],
+    /// The local daemon, where the `.drv` files are. Never given work.
+    pub local: &'a Executor,
     pub history: &'a mut History,
-    pub estimate: &'a dyn Fn(NodeId, ExecutorId) -> Estimate,
-    pub place: &'a mut dyn FnMut(NodeId, &[ExecutorView]) -> Placement,
+    pub estimates: &'a [Vec<Estimate>],
     pub rank: Vec<Duration>,
     pub quiet: bool,
 }
@@ -122,24 +132,132 @@ impl Driver<'_> {
     pub fn run(self) -> Report {
         let Driver {
             plan,
+            drvs,
             executors,
+            local,
             history,
-            place,
+            estimates,
             rank,
             quiet,
-            ..
         } = self;
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
+        let holdings = Mutex::new(Holdings::new(executors.len()));
+        let sources = Sources { executors, local };
+        let sub_bytes: BTreeMap<StorePath, u64> = plan
+            .nodes
+            .iter()
+            .filter_map(|n| match &n.class {
+                Class::Substitute {
+                    path,
+                    download_bytes,
+                    ..
+                } => Some((path.clone(), *download_bytes)),
+                _ => None,
+            })
+            .collect();
+        let substitutable: BTreeSet<StorePath> = plan
+            .nodes
+            .iter()
+            .filter_map(|n| match &n.class {
+                Class::Substitute { path, .. } => Some(path.clone()),
+                _ => None,
+            })
+            .collect();
+        let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
+        let mut need_of = |node: NodeId| -> Arc<BTreeSet<StorePath>> {
+            needs
+                .entry(node)
+                .or_insert_with(|| {
+                    Arc::new(match plan.node(node).class.drv() {
+                        Some(d) => {
+                            let mut s = stage::drv_closure(drvs, d);
+                            for (input, outs) in &drvs[d].input_drvs {
+                                s.extend(
+                                    outs.iter()
+                                        .filter_map(|o| drvs[input].outputs.path(o).cloned()),
+                                );
+                            }
+                            s
+                        }
+                        None => BTreeSet::new(),
+                    })
+                })
+                .clone()
+        };
+        let est = |n: NodeId, e: ExecutorId| estimates[e.ix()][n.ix()];
+
+        // what each store already holds of every node's inputs, so the
+        // first placements cost real shipping and not a guess
+        if executors.len() > 1 {
+            let all: BTreeSet<StorePath> = (0..plan.nodes.len())
+                .flat_map(|i| {
+                    need_of(NodeId(i as u32))
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            let all: Vec<StorePath> = all.into_iter().collect();
+            for (i, e) in executors.iter().enumerate() {
+                let valid = e.checkout().and_then(|mut c| {
+                    let v = c.query_valid_paths(&all, false);
+                    e.give_back(c);
+                    v
+                });
+                match valid {
+                    Ok(v) => holdings
+                        .lock()
+                        .expect("holdings")
+                        .mark(ExecutorId::from_ix(i), v),
+                    Err(err) => eprintln!("vanalles: asking {} what it holds: {err}", e.name),
+                }
+            }
+        }
+
         let t0 = Instant::now();
         let (tx, rx) = mpsc::channel::<Done>();
         let mut report = Report::default();
         let total = plan.nodes.len();
         let mut finished = 0usize;
+        let mut running: Vec<BTreeMap<NodeId, (Duration, Resources)>> =
+            vec![BTreeMap::new(); executors.len()];
 
         thread::scope(|s| {
             while !sched.finished() {
-                for Admission { node, on, est } in sched.admit(&mut *place) {
+                let ends: Vec<Vec<(Duration, Resources)>> = running
+                    .iter()
+                    .map(|m| m.values().copied().collect())
+                    .collect();
+                // the placer asks for inputs only of nodes it is costing;
+                // computing them needs `need_of`'s cache, so collect first
+                let ready_inputs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> =
+                    if executors.len() > 1 {
+                        (0..plan.nodes.len())
+                            .map(|i| NodeId(i as u32))
+                            .filter(|&n| sched.state(n) == State::Ready)
+                            .map(|n| (n, need_of(n)))
+                            .collect()
+                    } else {
+                        BTreeMap::new()
+                    };
+                let inputs = |n: NodeId| NodeInputs {
+                    paths: ready_inputs.get(&n).cloned().unwrap_or_default(),
+                };
+                let placer = Placer {
+                    plan,
+                    executors,
+                    history,
+                    estimate: &est,
+                    inputs: &inputs,
+                    holdings: &holdings,
+                    substitutable: &sub_bytes,
+                    running: std::cell::RefCell::new(ends),
+                    now: t0.elapsed(),
+                    log: !quiet,
+                };
+                let admitted = sched.admit(|n, views| placer.place(n, views));
+                for Admission { node, on, est } in admitted {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
                     let opts = Options {
@@ -162,17 +280,25 @@ impl Driver<'_> {
                             exec.name
                         );
                     }
-                    let req = request(plan, node);
-                    let tx = tx.clone();
+                    running[on.ix()].insert(node, (t0.elapsed() + est.duration, est.charge));
+                    let need = need_of(node);
+                    let req = request(&n.class);
+                    let (tx, holdings, sources, substitutable) =
+                        (tx.clone(), &holdings, &sources, &substitutable);
                     s.spawn(move || {
                         let started = t0.elapsed();
-                        let result = execute(exec, &opts, &req);
+                        let staged = stage::stage(sources, on, &need, substitutable, holdings);
+                        let (staged, result) = match staged {
+                            Ok(st) => (st, build(exec, &opts, &req)),
+                            Err(e) => (Staged::default(), Err(format!("staging inputs: {e}"))),
+                        };
                         let _ = tx.send(Done {
                             node,
                             on,
                             est,
                             started,
                             ended: t0.elapsed(),
+                            staged,
                             result,
                         });
                     });
@@ -185,25 +311,64 @@ impl Driver<'_> {
                     "scheduler admitted nothing and nothing runs"
                 );
                 let d = rx.recv().expect("a running job reports back");
+                running[d.on.ix()].remove(&d.node);
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];
                 let wall = d.ended - d.started;
                 let ok = d.result.is_ok();
                 finished += 1;
+                if d.staged.copied_bytes > 0 {
+                    history.record_substitute(
+                        &format!("copy:{}", exec.host),
+                        d.staged.copied_bytes,
+                        d.staged.took,
+                    );
+                }
                 match &d.result {
                     Ok(cpu) => {
+                        let built = wall.saturating_sub(d.staged.took);
                         match (&n.class, job_kind(&n.class)) {
-                            (Class::Substitute { download_bytes, .. }, _) => {
-                                history.record_substitute(&exec.name, *download_bytes, wall)
+                            (
+                                Class::Substitute {
+                                    path,
+                                    download_bytes,
+                                    ..
+                                },
+                                _,
+                            ) => {
+                                history.record_substitute(&exec.host, *download_bytes, wall);
+                                holdings
+                                    .lock()
+                                    .expect("holdings")
+                                    .mark(d.on, [path.clone()]);
                             }
-                            (_, Some(kind)) => {
-                                history.record_job(kind, &n.pname, &n.system, wall, *cpu)
+                            (
+                                Class::Fetch { drv, wanted } | Class::Build { drv, wanted },
+                                Some(kind),
+                            ) => {
+                                if d.est.source == Source::Learned {
+                                    history.record_speed(&exec.host, built, d.est.duration);
+                                }
+                                history.record_job(kind, &n.pname, &n.system, built, *cpu);
+                                let outs = wanted
+                                    .iter()
+                                    .filter_map(|o| drvs[drv].outputs.path(o).cloned());
+                                holdings.lock().expect("holdings").mark(d.on, outs);
                             }
-                            _ => {}
+                            _ => unreachable!("a fetch or build has a job kind"),
                         }
                         if !quiet {
+                            let staged = if d.staged.copied + d.staged.substituted > 0 {
+                                format!(
+                                    ", staged {} paths in {:.1}s",
+                                    d.staged.copied + d.staged.substituted,
+                                    d.staged.took.as_secs_f64()
+                                )
+                            } else {
+                                String::new()
+                            };
                             eprintln!(
-                                "[{:7.1}s] done  {:<10} {} in {:.1}s (expected {:.1}s) [{finished}/{total}]",
+                                "[{:7.1}s] done  {:<10} {} in {:.1}s (expected {:.1}s{staged}) [{finished}/{total}]",
                                 d.ended.as_secs_f64(),
                                 n.class.label(),
                                 n.class.name(),
@@ -214,10 +379,11 @@ impl Driver<'_> {
                     }
                     Err(e) => {
                         eprintln!(
-                            "[{:7.1}s] FAIL  {} {}: {e}",
+                            "[{:7.1}s] FAIL  {} {} on {}: {e}",
                             d.ended.as_secs_f64(),
                             n.class.label(),
-                            n.class.name()
+                            n.class.name(),
+                            exec.name
                         );
                         report.failed.push((n.class.name().to_string(), e.clone()));
                     }
@@ -229,6 +395,8 @@ impl Driver<'_> {
                     executor: exec.name.clone(),
                     start_s: d.started.as_secs_f64(),
                     end_s: d.ended.as_secs_f64(),
+                    stage_s: d.staged.took.as_secs_f64(),
+                    staged_paths: d.staged.copied + d.staged.substituted,
                     cpu_s: d
                         .result
                         .as_ref()
@@ -243,11 +411,17 @@ impl Driver<'_> {
                 sched.complete(d.node, ok);
             }
         });
+
+        if report.failed.is_empty() && executors.len() > 1 {
+            let roots: BTreeSet<StorePath> = plan.root_outputs.iter().cloned().collect();
+            let home = ExecutorId::from_ix(0);
+            match stage::stage(&sources, home, &roots, &substitutable, &holdings) {
+                Ok(st) => report.return_home = st,
+                Err(e) => report.failed.push(("copying the outputs home".into(), e)),
+            }
+        }
         report.skipped = (0..plan.nodes.len())
-            .filter(|&i| {
-                sched.state(NodeId(i as u32))
-                    == crate::sched::State::Done(crate::sched::Outcome::Skipped)
-            })
+            .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Skipped))
             .count();
         report.wall = t0.elapsed();
         report
