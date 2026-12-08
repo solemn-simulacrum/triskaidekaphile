@@ -99,6 +99,11 @@ luna alone. The placement log shows the reasoning: saturn won whenever luna
 had no room (`wait 60.0` against `wait 0.0`). The root stayed at home, where
 three of its four inputs already were.
 
+**Luna and Callisto.** Callisto (8 threads, 16 GiB) joined the pool on
+2026-12-08. The same fan took 35.6 s, with two leaves on each machine.
+Staging its first leaf copied 708 paths in 0.8 s, against 7.9 s into luna's
+chroot store on the spinning disk.
+
 **The offload loop.** The first saturn run hung. As a user,
 `nix-daemon --stdio` is a client of the host's daemon, so vanalles'
 `SetOptions` with `builders = ""` stayed in that proxy. saturn's daemon
@@ -122,8 +127,5 @@ overrides, and the hang is gone.
 - **Remote cpu, memory and disk.** They are only measured for local chroot
   stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
   in a cgroup the same way, with a small helper reporting the numbers.
-- **Callisto.** A newer machine on the tailnet, online on 2026-12-08, but ssh
-  as `cramt` is refused (`Permission denied (publickey)`). Using it needs
-  `cramt`'s key accepted there and `cramt` in `trusted-users`.
 - **Liveness.** An executor that stops answering fails its jobs. It is not
   routed around.

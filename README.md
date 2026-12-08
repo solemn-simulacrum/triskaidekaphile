@@ -155,8 +155,10 @@ Tested on two machines: luna's daemon as home plus
 8-core builds and a root. Two leaves ran on each machine at once, and the
 whole build took 31.8 s. On luna alone the leaves run one at a time, about
 60 s. saturn received the new `.drv` files, and its outputs came home
-before the root built. This is not a comparison with Nix's own offloading
-to the build pool. That bench is still to do.
+before the root built. The same fan with Callisto (8 threads) as the second
+executor took 35.6 s: two leaves on each machine, the root at home, and
+Callisto's first leaf staged 708 paths in 0.8 s. This is not a comparison
+with Nix's own offloading to the build pool. That bench is still to do.
 
 What the first attempt found: as a user, `nix-daemon --stdio` over ssh is a
 client of the host's daemon, not a pipe to it. vanalles' `SetOptions`
@@ -168,9 +170,11 @@ ssh executors, which the proxy does forward.
 
 Reachability on 2026-12-08:
 
-- Callisto is online on the tailnet (same LAN), but ssh as `cramt` is
-  refused (`Permission denied (publickey)`). It needs `cramt`'s key accepted
-  there and `cramt` in `trusted-users` before it can be an executor.
+- Callisto (8 threads, 16 GiB, a build-pool member since 2026-12-08) first
+  refused ssh as `cramt`. Callisto accepts the key; luna's ssh config only
+  offered it to a fixed list of hosts (`hosts/luna/home.nix` in nixconf),
+  and Callisto was not in it yet. nixconf `a1e6162b` adds it. `cramt` is in
+  `trusted-users` there.
 - saturn was offline when this thread started (last seen 13 h before) and
   came up later in the day. ganymede was offline throughout (last seen 19
   days before).
@@ -180,9 +184,9 @@ Reachability on 2026-12-08:
 - The pool's machines file uses `ssh-ng://nix-ssh@HOST` with
   `/etc/ssh/ssh_host_ed25519_key`, which only root can read. vanalles runs as
   the user, so it reaches the hosts as `cramt`.
-- `/pool/code/nixconf` has no `modules/networking/build-pool.nix` and no
-  `hosts/*/host.nix`. The pool exists only as the deployed systemd units
-  `build-pool-probe` and `build-pool-load`. nixconf was not changed.
+- The pool is `modules/networking/build-pool.nix` in nixconf. An earlier
+  version of this README said nixconf had no such file: it was read from a
+  checkout 1,011 commits behind origin.
 
 Before saturn came up, every multi-executor test used luna twice: the local
 daemon, plus `ssh-ng://luna.tailaf2719.ts.net?remote-store=<empty chroot
