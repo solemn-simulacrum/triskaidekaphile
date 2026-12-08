@@ -15,7 +15,7 @@ use serde::Serialize;
 
 use crate::cost::{Estimate, Lane, Resources, Source};
 use crate::executor::Executor;
-use crate::history::{History, JobKind};
+use crate::history::{History, JobKind, Measured, Subject, Tier};
 use crate::place::{NodeInputs, Placer};
 use crate::plan::{Class, NodeId, Plan};
 use crate::sched::{Admission, ExecutorId, Outcome, Scheduler, State};
@@ -37,7 +37,11 @@ pub struct TraceEntry {
     pub stage_s: f64,
     pub staged_paths: usize,
     pub cpu_s: Option<f64>,
+    pub peak_mem_mb: Option<f64>,
+    pub io_mb: Option<f64>,
+    pub io_ops: Option<u64>,
     pub charge_cpu_milli: u32,
+    pub charge_mem_mb: u32,
     pub expected_s: f64,
     pub ok: bool,
 }
@@ -59,7 +63,8 @@ struct Done {
     started: Duration,
     ended: Duration,
     staged: Staged,
-    result: Result<Option<Duration>, String>,
+    /// What the job used, `wall` left for the caller.
+    result: Result<Measured, String>,
 }
 
 fn job_kind(class: &Class) -> Option<JobKind> {
@@ -81,25 +86,34 @@ fn request(class: &Class) -> Vec<DerivedPath> {
     }
 }
 
-fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Option<Duration>, String> {
+fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measured, String> {
     let mut c = exec.checkout().map_err(|e| e.to_string())?;
-    let run = |c: &mut worker::Connection| -> worker::Result<Result<Option<Duration>, String>> {
+    let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, String>> {
         c.set_options(opts)?;
+        let mark = c.usage_mark();
         let before = c.children_cpu();
         let results = c.build_paths(req)?;
-        // the daemon's own figure needs cgroups; the worker's reaped-children
-        // time is the fallback (worker::procfs)
-        let mut cpu = match (before, c.children_cpu()) {
+        let used = mark.and_then(|m| c.usage_since(m));
+        // best first: the job's own cgroup, the daemon's figure (needs its
+        // cgroups), the worker's reaped-children time (worker::procfs)
+        let reaped = match (before, c.children_cpu()) {
             (Some(b), Some(a)) => Some(a.saturating_sub(b)),
             _ => None,
         };
+        let mut daemon = None;
         for r in &results {
             if !r.status.success() {
                 return Ok(Err(format!("{:?}: {}", r.status, r.msg)));
             }
-            cpu = r.cpu.or(cpu);
+            daemon = r.cpu.or(daemon);
         }
-        Ok(Ok(cpu))
+        Ok(Ok(Measured {
+            wall: Duration::ZERO,
+            cpu: used.map(|u| u.cpu).or(daemon).or(reaped),
+            peak_mem: used.map(|u| u.peak_mem),
+            io_bytes: used.map(|u| u.io_bytes),
+            io_ops: used.map(|u| u.io_ops),
+        }))
     };
     match run(&mut c) {
         Ok(r) => {
@@ -344,7 +358,7 @@ impl Driver<'_> {
                     );
                 }
                 match &d.result {
-                    Ok(cpu) => {
+                    Ok(used) => {
                         let built = wall.saturating_sub(d.staged.took);
                         match (&n.class, job_kind(&n.class)) {
                             (
@@ -365,10 +379,24 @@ impl Driver<'_> {
                                 Class::Fetch { drv, wanted } | Class::Build { drv, wanted },
                                 Some(kind),
                             ) => {
-                                if d.est.source == Source::Learned {
+                                // only a pname's own history says how fast
+                                // this host is; a shape's is a cohort average
+                                if d.est.source == Source::Learned(Tier::Pname) {
                                     history.record_speed(&exec.host, built, d.est.duration);
                                 }
-                                history.record_job(kind, &n.pname, &n.system, built, *cpu);
+                                let subject = Subject {
+                                    kind,
+                                    system: &n.system,
+                                    pname: &n.pname,
+                                    shape: n.shape,
+                                };
+                                history.record_job(
+                                    &subject,
+                                    &Measured {
+                                        wall: built,
+                                        ..*used
+                                    },
+                                );
                                 let outs = wanted
                                     .iter()
                                     .filter_map(|o| drvs[drv].outputs.path(o).cloned());
@@ -423,10 +451,23 @@ impl Driver<'_> {
                         .result
                         .as_ref()
                         .ok()
-                        .copied()
-                        .flatten()
+                        .and_then(|u| u.cpu)
                         .map(|c| c.as_secs_f64()),
+                    peak_mem_mb: d
+                        .result
+                        .as_ref()
+                        .ok()
+                        .and_then(|u| u.peak_mem)
+                        .map(|b| b as f64 / (1u64 << 20) as f64),
+                    io_mb: d
+                        .result
+                        .as_ref()
+                        .ok()
+                        .and_then(|u| u.io_bytes)
+                        .map(|b| b as f64 / (1u64 << 20) as f64),
+                    io_ops: d.result.as_ref().ok().and_then(|u| u.io_ops),
                     charge_cpu_milli: d.est.charge.cpu_milli,
+                    charge_mem_mb: d.est.charge.mem_mb,
                     expected_s: d.est.duration.as_secs_f64(),
                     ok,
                 });

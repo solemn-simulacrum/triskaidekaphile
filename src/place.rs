@@ -230,6 +230,7 @@ mod tests {
                     wanted: Default::default(),
                 },
                 pname: "app".into(),
+                shape: None,
                 system: "x86_64-linux".into(),
                 parallel: false,
                 prefer_local: false,

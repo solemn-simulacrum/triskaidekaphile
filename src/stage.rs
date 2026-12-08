@@ -100,6 +100,9 @@ impl Sources<'_> {
     }
 }
 
+/// Where a path to copy is, and what that store says about it.
+type Found = (Holder, PathInfo);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Holder {
     Executor(ExecutorId),
@@ -205,7 +208,7 @@ fn find_all(
     not: ExecutorId,
     paths: Vec<StorePath>,
     hold: &Mutex<Holdings>,
-) -> Result<Vec<(StorePath, (Holder, PathInfo))>, String> {
+) -> Result<Vec<(StorePath, Found)>, String> {
     let mut pending = paths;
     let mut found = Vec::new();
     let holders = (0..src.executors.len())

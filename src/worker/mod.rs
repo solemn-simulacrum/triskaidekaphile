@@ -10,6 +10,7 @@
 //! wants anyway, because each connection is its own daemon worker process with
 //! its own build slots.
 
+pub mod cgroup;
 pub mod procfs;
 pub mod wire;
 
@@ -345,6 +346,10 @@ pub struct Connection {
     child: Option<Child>,
     /// The process serving this connection, when it runs on this machine.
     worker_pid: Option<u32>,
+    /// The cgroup of a local `nix-daemon --stdio` child and its builders.
+    /// Declared after `child`'s owner fields are dropped in `Drop`, so the
+    /// tree has exited when it is removed.
+    cgroup: Option<cgroup::Cgroup>,
     pub minor: u64,
     pub daemon_version: String,
     pub trusted: Option<bool>,
@@ -405,6 +410,13 @@ impl Connection {
                 }
                 _ => None,
             },
+            // before the handshake, so nothing it does escapes accounting
+            cgroup: match t {
+                Transport::Stdio { argv } if argv[0] == "nix-daemon" => {
+                    child.as_ref().and_then(|c| cgroup::Cgroup::adopt(c.id()))
+                }
+                _ => None,
+            },
             child,
             minor: 0,
             daemon_version: String::new(),
@@ -427,6 +439,15 @@ impl Connection {
     /// when the worker runs on this machine.
     pub fn children_cpu(&self) -> Option<Duration> {
         procfs::children_cpu(self.worker_pid?)
+    }
+
+    /// Starts measuring the next op, when this connection has a cgroup.
+    pub fn usage_mark(&self) -> Option<cgroup::Mark> {
+        self.cgroup.as_ref()?.mark()
+    }
+
+    pub fn usage_since(&self, m: cgroup::Mark) -> Option<cgroup::Usage> {
+        self.cgroup.as_ref()?.since(m)
     }
 
     /// worker-protocol-connection.cc:BasicClientConnection::handshake.

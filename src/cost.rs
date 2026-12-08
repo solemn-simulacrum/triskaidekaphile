@@ -10,7 +10,7 @@
 use std::ops::{Add, Sub};
 use std::time::Duration;
 
-use crate::history::{History, JobKind};
+use crate::history::{History, JobKind, Sample, Subject, Tier};
 use crate::plan::{Class, Node, NodeId, Plan};
 
 /// Which budget a job is charged to. Network work (substitutes, and fetches
@@ -75,7 +75,10 @@ impl Sub for Resources {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Prior,
-    Learned,
+    /// A substitute's duration from the host's measured bandwidth.
+    Link,
+    /// From past jobs, found under this tier of key.
+    Learned(Tier),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -115,7 +118,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
     let est = match &node.class {
         Class::Substitute { download_bytes, .. } => {
             let (bps, source) = match h.link(link) {
-                Some(l) => (l.bytes_per_s, Source::Learned),
+                Some(l) => (l.bytes_per_s, Source::Link),
                 None => (prior::LINK_BYTES_PER_S, Source::Prior),
             };
             Estimate {
@@ -131,20 +134,17 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
             }
         }
         Class::Fetch { .. } => {
-            let past = h.job(JobKind::Fetch, &node.pname, &node.system);
-            let cores = past.and_then(|s| s.parallelism()).unwrap_or(0.0);
-            let duration = past.map_or(prior::FETCH, |s| s.wall());
-            let source = if past.is_some() {
-                Source::Learned
-            } else {
-                Source::Prior
-            };
+            let past = h.job(&subject(node, JobKind::Fetch));
+            let cores = past.and_then(|(s, _)| s.parallelism()).unwrap_or(0.0);
+            let duration = past.map_or(prior::FETCH, |(s, _)| s.wall());
+            let source = past.map_or(Source::Prior, |(_, t)| Source::Learned(t));
+            let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or(prior::SMALL_MEM_MB);
             if cores > prior::FETCH_CPU_LANE_CORES {
                 Estimate {
                     lane: Lane::Cpu,
                     charge: Resources {
                         cpu_milli: (cores * 1000.0) as u32,
-                        mem_mb: prior::SMALL_MEM_MB,
+                        mem_mb,
                         net_slots: 0,
                     },
                     duration,
@@ -155,7 +155,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                     lane: Lane::Net,
                     charge: Resources {
                         cpu_milli: 0,
-                        mem_mb: prior::SMALL_MEM_MB,
+                        mem_mb,
                         net_slots: 1,
                     },
                     duration,
@@ -164,9 +164,9 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
             }
         }
         Class::Build { .. } => {
-            let past = h.job(JobKind::Build, &node.pname, &node.system);
+            let past = h.job(&subject(node, JobKind::Build));
             let (cpu_milli, duration, source) = match past {
-                Some(s) => {
+                Some((s, tier)) => {
                     // a build that reported no CPU time keeps the prior's
                     // request but gets its learned duration
                     let cores = s.parallelism().unwrap_or(if node.parallel {
@@ -179,18 +179,21 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                     (
                         (cores * 1000.0).max(250.0) as u32,
                         s.wall(),
-                        Source::Learned,
+                        Source::Learned(tier),
                     )
                 }
                 None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
                 None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
                 None => (1000, prior::BUILD, Source::Prior),
             };
+            let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or_else(|| {
+                (cpu_milli * prior::MEM_MB_PER_CORE / 1000).max(prior::SMALL_MEM_MB)
+            });
             Estimate {
                 lane: Lane::Cpu,
                 charge: Resources {
                     cpu_milli,
-                    mem_mb: (cpu_milli * prior::MEM_MB_PER_CORE / 1000).max(prior::SMALL_MEM_MB),
+                    mem_mb,
                     net_slots: 0,
                 },
                 duration,
@@ -202,6 +205,22 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
         charge: est.charge.clamp_to(cap),
         ..est
     }
+}
+
+fn subject(node: &Node, kind: JobKind) -> Subject<'_> {
+    Subject {
+        kind,
+        system: &node.system,
+        pname: &node.pname,
+        shape: node.shape,
+    }
+}
+
+/// A measured peak plus a quarter for headroom: a peak is a high-water mark
+/// of one run, and the next run may reach a little higher.
+fn learned_mem(s: Option<&Sample>) -> Option<u32> {
+    let mb = s?.peak_mem_mb?;
+    Some(((mb * 1.25) as u32).max(64))
 }
 
 /// The longest expected path from each node to a root, the node itself
@@ -305,16 +324,28 @@ mod tests {
             (Lane::Cpu, 8000, Source::Prior)
         );
         h.record_job(
-            JobKind::Build,
-            "big",
-            "x86_64-linux",
-            Duration::from_secs(100),
-            Some(Duration::from_secs(300)),
+            &subject(n, JobKind::Build),
+            &crate::history::Measured {
+                wall: Duration::from_secs(100),
+                cpu: Some(Duration::from_secs(300)),
+                peak_mem: Some(800 << 20),
+                ..Default::default()
+            },
         );
         let warm = estimate(n, &h, "local", CAP);
         assert_eq!(
-            (warm.charge.cpu_milli, warm.duration, warm.source),
-            (3000, Duration::from_secs(100), Source::Learned)
+            (
+                warm.charge.cpu_milli,
+                warm.charge.mem_mb,
+                warm.duration,
+                warm.source
+            ),
+            (
+                3000,
+                1000,
+                Duration::from_secs(100),
+                Source::Learned(Tier::Pname)
+            )
         );
     }
 
@@ -326,11 +357,12 @@ mod tests {
         let mut h = History::default();
         assert_eq!(estimate(&p.nodes[0], &h, "local", CAP).lane, Lane::Net);
         h.record_job(
-            JobKind::Fetch,
-            "vendor",
-            "x86_64-linux",
-            Duration::from_secs(10),
-            Some(Duration::from_secs(20)),
+            &subject(&p.nodes[0], JobKind::Fetch),
+            &crate::history::Measured {
+                wall: Duration::from_secs(10),
+                cpu: Some(Duration::from_secs(20)),
+                ..Default::default()
+            },
         );
         let e = estimate(&p.nodes[0], &h, "local", CAP);
         assert_eq!(

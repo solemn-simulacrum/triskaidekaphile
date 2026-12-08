@@ -1,10 +1,17 @@
 //! What past runs measured, so the next run starts from costs instead of
 //! guesses.
 //!
-//! Keyed on class, pname and system, never on a drv path: a drv path
-//! changes with every edit beneath it, so its history is empty exactly when
-//! it is wanted. Two unrelated derivations can share a pname. That is fine for
-//! a prior and must not be treated as more.
+//! Never keyed on a drv path: a drv path changes with every edit beneath
+//! it, so its history is empty exactly when it is wanted. Two tiers instead,
+//! asked in order:
+//!
+//! 1. kind, system and pname: the same package at another version or over
+//!    other inputs;
+//! 2. kind, system and shape (`crate::store::shape`): another derivation
+//!    built the same way, such as the unpack build of a crate never seen.
+//!
+//! Both are coarse. Two unrelated derivations can share a pname or a shape.
+//! That is fine for a prior and must not be treated as more.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,6 +19,8 @@ use std::time::Duration;
 use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
+
+use crate::store::shape::Shape;
 
 const VERSION: u32 = 1;
 /// Weight of a new sample. High, because a build changes between nixpkgs
@@ -22,8 +31,44 @@ const ALPHA: f64 = 0.5;
 pub struct Sample {
     pub runs: u32,
     pub wall_s: f64,
-    /// Builder CPU seconds (user + system), when the daemon reported them.
+    /// Builder CPU seconds (user + system).
     pub cpu_s: Option<f64>,
+    /// Peak memory of the build's cgroup, page cache included, in MiB.
+    #[serde(default)]
+    pub peak_mem_mb: Option<f64>,
+    /// Bytes read and written at the block layer, in MiB.
+    #[serde(default)]
+    pub io_mb: Option<f64>,
+    /// Block-layer read and write operations.
+    #[serde(default)]
+    pub io_ops: Option<f64>,
+}
+
+/// What one finished job measured. Every field but `wall` depends on where
+/// it ran (`crate::worker::cgroup`, `crate::worker::procfs`).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Measured {
+    pub wall: Duration,
+    pub cpu: Option<Duration>,
+    pub peak_mem: Option<u64>,
+    pub io_bytes: Option<u64>,
+    pub io_ops: Option<u64>,
+}
+
+/// Which key a sample was found under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tier {
+    Pname,
+    Shape,
+}
+
+/// What a job is, as history knows it.
+#[derive(Debug, Clone, Copy)]
+pub struct Subject<'a> {
+    pub kind: JobKind,
+    pub system: &'a str,
+    pub pname: &'a str,
+    pub shape: Option<Shape>,
 }
 
 impl Sample {
@@ -35,6 +80,40 @@ impl Sample {
     pub fn parallelism(&self) -> Option<f64> {
         let cpu = self.cpu_s?;
         (self.wall_s > 0.05).then(|| cpu / self.wall_s)
+    }
+
+    /// Average block-layer operations per second over the build's life.
+    pub fn io_ops_per_s(&self) -> Option<f64> {
+        let ops = self.io_ops?;
+        (self.wall_s > 0.05).then(|| ops / self.wall_s)
+    }
+
+    fn update(&mut self, m: &Measured) {
+        fn mix(old: Option<f64>, new: Option<f64>) -> Option<f64> {
+            match (old, new) {
+                (Some(o), Some(n)) => Some(ewma(o, n)),
+                (o, n) => n.or(o),
+            }
+        }
+        const MIB: f64 = (1 << 20) as f64;
+        self.runs += 1;
+        self.wall_s = ewma(self.wall_s, m.wall.as_secs_f64());
+        self.cpu_s = mix(self.cpu_s, m.cpu.map(|c| c.as_secs_f64()));
+        self.peak_mem_mb = mix(self.peak_mem_mb, m.peak_mem.map(|b| b as f64 / MIB));
+        self.io_mb = mix(self.io_mb, m.io_bytes.map(|b| b as f64 / MIB));
+        self.io_ops = mix(self.io_ops, m.io_ops.map(|n| n as f64));
+    }
+
+    fn first(m: &Measured) -> Sample {
+        const MIB: f64 = (1 << 20) as f64;
+        Sample {
+            runs: 1,
+            wall_s: m.wall.as_secs_f64(),
+            cpu_s: m.cpu.map(|c| c.as_secs_f64()),
+            peak_mem_mb: m.peak_mem.map(|b| b as f64 / MIB),
+            io_mb: m.io_bytes.map(|b| b as f64 / MIB),
+            io_ops: m.io_ops.map(|n| n as f64),
+        }
     }
 }
 
@@ -65,12 +144,24 @@ pub enum JobKind {
     Build,
 }
 
-fn key(kind: JobKind, pname: &str, system: &str) -> String {
-    let k = match kind {
+fn kind_name(kind: JobKind) -> &'static str {
+    match kind {
         JobKind::Fetch => "fetch",
         JobKind::Build => "build",
-    };
-    format!("{k}:{system}:{pname}")
+    }
+}
+
+fn pname_key(s: &Subject) -> String {
+    format!("{}:{}:{}", kind_name(s.kind), s.system, s.pname)
+}
+
+fn shape_key(s: &Subject) -> Option<String> {
+    Some(format!(
+        "{}:{}:shape:{}",
+        kind_name(s.kind),
+        s.system,
+        s.shape?
+    ))
 }
 
 fn ewma(old: f64, new: f64) -> f64 {
@@ -113,35 +204,22 @@ impl History {
         fs::rename(tmp, path)
     }
 
-    pub fn job(&self, kind: JobKind, pname: &str, system: &str) -> Option<&Sample> {
-        self.jobs.get(&key(kind, pname, system))
+    /// The best sample for `s`: its pname's, else its shape's.
+    pub fn job(&self, s: &Subject) -> Option<(&Sample, Tier)> {
+        if let Some(x) = self.jobs.get(&pname_key(s)) {
+            return Some((x, Tier::Pname));
+        }
+        self.jobs.get(&shape_key(s)?).map(|x| (x, Tier::Shape))
     }
 
-    pub fn record_job(
-        &mut self,
-        kind: JobKind,
-        pname: &str,
-        system: &str,
-        wall: Duration,
-        cpu: Option<Duration>,
-    ) {
-        let wall_s = wall.as_secs_f64();
-        let cpu_s = cpu.map(|c| c.as_secs_f64());
-        self.jobs
-            .entry(key(kind, pname, system))
-            .and_modify(|s| {
-                s.runs += 1;
-                s.wall_s = ewma(s.wall_s, wall_s);
-                s.cpu_s = match (s.cpu_s, cpu_s) {
-                    (Some(o), Some(n)) => Some(ewma(o, n)),
-                    (o, n) => n.or(o),
-                };
-            })
-            .or_insert(Sample {
-                runs: 1,
-                wall_s,
-                cpu_s,
-            });
+    /// Records one job under both its pname and its shape.
+    pub fn record_job(&mut self, s: &Subject, m: &Measured) {
+        for k in [Some(pname_key(s)), shape_key(s)].into_iter().flatten() {
+            self.jobs
+                .entry(k)
+                .and_modify(|x| x.update(m))
+                .or_insert_with(|| Sample::first(m));
+        }
     }
 
     pub fn speed(&self, host: &str) -> Option<f64> {
@@ -195,36 +273,68 @@ mod tests {
         let path = dir.join("h.json");
         let mut h = History::default();
         let s = Duration::from_secs;
-        h.record_job(
-            JobKind::Build,
-            "ripgrep",
-            "x86_64-linux",
-            s(10),
-            Some(s(40)),
-        );
-        h.record_job(
-            JobKind::Build,
-            "ripgrep",
-            "x86_64-linux",
-            s(20),
-            Some(s(60)),
-        );
+        let rg = Subject {
+            kind: JobKind::Build,
+            system: "x86_64-linux",
+            pname: "ripgrep",
+            shape: Some(Shape(7)),
+        };
+        let m = |wall, cpu| Measured {
+            wall: s(wall),
+            cpu: Some(s(cpu)),
+            peak_mem: Some(512 << 20),
+            io_bytes: Some(10 << 20),
+            io_ops: Some(100),
+        };
+        h.record_job(&rg, &m(10, 40));
+        h.record_job(&rg, &m(20, 60));
         h.record_substitute("local", 100 << 20, s(2));
         h.save(&path).unwrap();
         let back = History::load(&path);
-        let j = back.job(JobKind::Build, "ripgrep", "x86_64-linux").unwrap();
-        assert_eq!(j.runs, 2);
-        assert_eq!(j.wall_s, 15.0);
+        let (j, tier) = back.job(&rg).unwrap();
+        assert_eq!((j.runs, j.wall_s, tier), (2, 15.0, Tier::Pname));
         assert_eq!(j.parallelism(), Some(50.0 / 15.0));
-        assert!(
-            back.job(JobKind::Fetch, "ripgrep", "x86_64-linux")
-                .is_none()
-        );
+        assert_eq!(j.peak_mem_mb, Some(512.0));
+        let fetch = Subject {
+            kind: JobKind::Fetch,
+            ..rg
+        };
+        assert!(back.job(&fetch).is_none());
         assert_eq!(
             back.link("local").unwrap().bytes_per_s,
             50.0 * (1 << 20) as f64
         );
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_unseen_pname_falls_back_to_its_shape() {
+        let mut h = History::default();
+        let seen = Subject {
+            kind: JobKind::Build,
+            system: "x86_64-linux",
+            pname: "cargo-package-serde",
+            shape: Some(Shape(42)),
+        };
+        h.record_job(
+            &seen,
+            &Measured {
+                wall: Duration::from_secs(3),
+                ..Measured::default()
+            },
+        );
+        let unseen = Subject {
+            pname: "cargo-package-tokio",
+            ..seen
+        };
+        let (j, tier) = h.job(&unseen).unwrap();
+        assert_eq!((j.wall_s, tier), (3.0, Tier::Shape));
+        let other = Subject {
+            pname: "x",
+            shape: Some(Shape(1)),
+            ..seen
+        };
+        assert!(h.job(&other).is_none());
     }
 
     #[test]

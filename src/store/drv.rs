@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use super::path::{DrvPath, OutputName, PathError, StorePath, pname_of};
+use super::shape::{self, Shape};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrvError {
@@ -79,6 +80,11 @@ pub struct Derivation {
     /// `preferLocalBuild`: a cold-start hint that the build is tiny.
     pub prefer_local: bool,
     pub required_features: BTreeSet<String>,
+    /// What the derivation is with its identity blanked out. Set from the
+    /// derivation alone at parse time; `crate::store::load_closure` folds in
+    /// the kinds of its inputs once those are read.
+    pub shape: Shape,
+    pub(crate) own_shape: u64,
 }
 
 impl Derivation {
@@ -135,9 +141,13 @@ impl Derivation {
         p.lit(b",")?;
         let system = p.string()?;
         p.lit(b",")?;
-        let _builder = p.string()?;
+        let builder = p.string()?;
         p.lit(b",")?;
-        p.list(|p| p.string().map(drop))?;
+        let mut args = Vec::new();
+        p.list(|p| {
+            args.push(p.string()?);
+            Ok(())
+        })?;
         p.lit(b",")?;
         let mut env = BTreeMap::new();
         p.list(|p| {
@@ -158,10 +168,17 @@ impl Derivation {
         let name = drv.name().to_string();
         let attr = |k: &str| env.get(k).map(String::as_str);
         let truthy = |k: &str| matches!(attr(k), Some("1"));
+        let pname = attr("pname")
+            .map(str::to_string)
+            .unwrap_or_else(|| pname_of(&name).to_string());
+        let version = attr("version")
+            .map(str::to_string)
+            .or_else(|| name.get(pname.len() + 1..).map(str::to_string));
+        let own_shape = shape::own(&name, &pname, version.as_deref(), &builder, &args, &env);
         Ok(Derivation {
-            pname: attr("pname")
-                .map(str::to_string)
-                .unwrap_or_else(|| pname_of(&name).to_string()),
+            pname,
+            shape: shape::with_inputs(own_shape, Vec::new()),
+            own_shape,
             parallel: truthy("enableParallelBuilding"),
             prefer_local: truthy("preferLocalBuild"),
             required_features: attr("requiredSystemFeatures")

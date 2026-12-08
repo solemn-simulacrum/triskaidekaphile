@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use vanalles::cost::{self, Estimate, Lane, Source};
 use vanalles::executor::{self, Executor, Query};
-use vanalles::history::History;
+use vanalles::history::{History, Tier};
 use vanalles::plan::{self, Class, NodeId, Plan};
 use vanalles::run::Driver;
 use vanalles::store::{self, path::DrvPath};
@@ -114,7 +114,9 @@ fn describe(e: &Estimate) -> String {
     };
     let src = match e.source {
         Source::Prior => "prior",
-        Source::Learned => "learned",
+        Source::Link => "link",
+        Source::Learned(Tier::Pname) => "learned:pname",
+        Source::Learned(Tier::Shape) => "learned:shape",
     };
     format!(
         "{lane:<9} mem {:>5}M  ~{:>7.1}s {src}",
@@ -160,11 +162,13 @@ fn print_plan(plan: &Plan, est: &dyn Fn(NodeId) -> Estimate, rank: &[Duration]) 
         let node = &plan.nodes[i];
         let id = NodeId(i as u32);
         println!(
-            "  {:<10} {:<50} {}  rank {:>7.1}s",
+            "  {:<10} {:<50} {}  rank {:>7.1}s  shape {}",
             node.class.label(),
             node.class.name(),
             describe(&est(id)),
-            rank[i].as_secs_f64()
+            rank[i].as_secs_f64(),
+            node.shape
+                .map_or_else(|| "-".to_string(), |s| s.to_string())
         );
     }
 }

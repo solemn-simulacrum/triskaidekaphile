@@ -311,6 +311,7 @@ mod tests {
                         K::Fetch => Class::Fetch { drv, wanted },
                     },
                     pname: name.to_string(),
+                    shape: None,
                     system: "x86_64-linux".into(),
                     parallel: false,
                     prefer_local: false,

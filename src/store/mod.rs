@@ -2,6 +2,7 @@
 
 pub mod drv;
 pub mod path;
+pub mod shape;
 
 use std::collections::BTreeMap;
 use std::{fs, io};
@@ -45,6 +46,23 @@ pub fn load_closure(roots: &[DrvPath]) -> Result<BTreeMap<DrvPath, Derivation>, 
                 .cloned(),
         );
         seen.insert(p, d);
+    }
+    // an input's kind is its pname, or one kind for every fixed-output
+    // input: two unpack builds of different crate tarballs are one shape
+    let kinds: BTreeMap<DrvPath, String> = seen
+        .iter()
+        .map(|(p, d)| {
+            let k = if d.is_fixed_output() {
+                "<fod>".to_string()
+            } else {
+                d.pname.clone()
+            };
+            (p.clone(), k)
+        })
+        .collect();
+    for d in seen.values_mut() {
+        let inputs = d.input_drvs.keys().map(|i| kinds[i].as_str()).collect();
+        d.shape = shape::with_inputs(d.own_shape, inputs);
     }
     Ok(seen)
 }

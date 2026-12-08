@@ -20,6 +20,7 @@ use std::fmt;
 
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, OutputName, StorePath, pname_of};
+use crate::store::shape::Shape;
 use crate::worker::Substitutable;
 
 /// What the store must do for one node.
@@ -80,6 +81,9 @@ impl NodeId {
 pub struct Node {
     pub class: Class,
     pub pname: String,
+    /// The derivation's shape; `None` for a substitute, which has no
+    /// derivation to read.
+    pub shape: Option<Shape>,
     pub system: String,
     pub parallel: bool,
     pub prefer_local: bool,
@@ -244,6 +248,7 @@ pub fn plan<Q: StoreQuery>(
                 Decision::Run(out.push(Node {
                     class,
                     pname: drv.pname.clone(),
+                    shape: Some(drv.shape),
                     system: drv.system.clone(),
                     parallel: drv.parallel,
                     prefer_local: drv.prefer_local,
@@ -273,6 +278,7 @@ pub fn plan<Q: StoreQuery>(
                 nar_bytes: s.nar_size,
             },
             pname: pname_of(path.name()).to_string(),
+            shape: None,
             system: String::new(),
             parallel: false,
             prefer_local: false,
@@ -441,6 +447,8 @@ pub(crate) mod tests {
                     parallel: false,
                     prefer_local: false,
                     required_features: BTreeSet::new(),
+                    shape: crate::store::shape::Shape(self.n as u64),
+                    own_shape: self.n as u64,
                 },
             );
             drv
