@@ -11,7 +11,7 @@ use std::ops::{Add, Sub};
 use std::time::Duration;
 
 use crate::history::{History, JobKind, Sample, Subject, Tier};
-use crate::plan::{Class, Node, NodeId, Plan};
+use crate::plan::{Class, Node, NodeId, Plan, Via};
 
 /// Which budget a job is charged to. Network work (substitutes, and fetches
 /// that are not CPU-bound) holds a network slot and no cpu; CPU work holds
@@ -109,6 +109,11 @@ pub mod prior {
     /// Fixed cost of a substitute: narinfo, connection, registration.
     pub const SUBSTITUTE_BASE: Duration = Duration::from_millis(300);
     pub const LINK_BYTES_PER_S: f64 = 25e6;
+    /// NAR bytes per second the daemon unpacks into the store: decompress,
+    /// hash, write. CPU-bound in the daemon on luna's spinning disk, at
+    /// 20-36 MB/s for llvm and rustc; flash and a faster CPU do more.
+    pub const UNPACK_BYTES_PER_S_HDD: f64 = 30e6;
+    pub const UNPACK_BYTES_PER_S: f64 = 150e6;
     /// Memory is not measured yet (docs/explanation/measurement.md), so a
     /// build's memory follows its cpu request: a GiB per core, the usual
     /// rule of thumb for compiles. A flat 2 GiB per build capped the
@@ -132,11 +137,12 @@ pub mod prior {
 pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
     let all_cores = cap.cpu_milli;
     let est = match &node.class {
-        Class::Substitute { download_bytes, .. } => {
-            let (bps, source) = match h.link(link) {
-                Some(l) => (l.bytes_per_s, Source::Link),
-                None => (prior::LINK_BYTES_PER_S, Source::Prior),
-            };
+        Class::Substitute {
+            download_bytes,
+            via: Via::Upstream,
+            ..
+        } => {
+            let (bps, source) = link_rate(h, link);
             Estimate {
                 lane: Lane::Net,
                 charge: Resources {
@@ -150,6 +156,39 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                 source,
             }
         }
+        Class::Prefetch { file_bytes, .. } => {
+            let (bps, source) = link_rate(h, link);
+            Estimate {
+                lane: Lane::Net,
+                // the file lands in the cache directory, not the store's disk
+                charge: Resources {
+                    cpu_milli: 0,
+                    mem_mb: 64,
+                    net_slots: 1,
+                    disk_iops: 0,
+                },
+                duration: prior::SUBSTITUTE_BASE
+                    + Duration::from_secs_f64(*file_bytes as f64 / bps),
+                source,
+            }
+        }
+        Class::Substitute {
+            nar_bytes,
+            via: Via::Cache,
+            ..
+        } => Estimate {
+            source: Source::Link,
+            // decompress from local disk and unpack into the store
+            lane: Lane::Cpu,
+            charge: Resources {
+                cpu_milli: 500,
+                mem_mb: prior::SMALL_MEM_MB / 2,
+                net_slots: 0,
+                disk_iops: prior::SUBSTITUTE_IOPS,
+            },
+            duration: Duration::from_millis(100)
+                + Duration::from_secs_f64(*nar_bytes as f64 / unpack_rate(h, link, cap)),
+        },
         Class::Fetch { .. } => {
             let past = h.job(&subject(node, JobKind::Fetch));
             let cores = past.and_then(|(s, _)| s.parallelism()).unwrap_or(0.0);
@@ -232,6 +271,28 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
     Estimate {
         charge: est.charge.clamp_to(cap),
         ..est
+    }
+}
+
+/// NAR bytes per second `host` unpacks, measured on imports from the NAR
+/// cache, or a prior from its disk.
+pub fn unpack_rate(h: &History, host: &str, cap: Resources) -> f64 {
+    match h.link(&format!("unpack:{host}")) {
+        Some(l) => l.bytes_per_s,
+        None if cap.disk_iops <= crate::executor::HDD_IOPS => prior::UNPACK_BYTES_PER_S_HDD,
+        None => prior::UNPACK_BYTES_PER_S,
+    }
+}
+
+/// Bytes per second one download gets on `host`'s link, measured or not.
+pub fn download_rate(h: &History, host: &str) -> f64 {
+    link_rate(h, host).0
+}
+
+fn link_rate(h: &History, link: &str) -> (f64, Source) {
+    match h.link(link) {
+        Some(l) => (l.bytes_per_s, Source::Link),
+        None => (prior::LINK_BYTES_PER_S, Source::Prior),
     }
 }
 

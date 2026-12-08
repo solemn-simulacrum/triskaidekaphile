@@ -155,7 +155,10 @@ impl Placer<'_> {
     pub fn place(&self, node: NodeId, views: &[ExecutorView]) -> Placement {
         // network work has no inputs to ship and fills the home store, which
         // is where the next consumer most likely runs
-        if matches!(self.plan.node(node).class, Class::Substitute { .. }) {
+        if matches!(
+            self.plan.node(node).class,
+            Class::Substitute { .. } | Class::Prefetch { .. }
+        ) {
             let home = &views[0];
             let est = (self.estimate)(node, home.id);
             return if est.charge.fits(home.used, home.cap) {

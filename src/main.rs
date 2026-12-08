@@ -1,5 +1,6 @@
 //! The command line. Everything it does is a call into the library.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -27,6 +28,8 @@ options:
                     (default: 250 for a spinning disk under a local store,
                     else unlimited)
   --history FILE    learned costs (default $XDG_STATE_HOME/vanalles/history.json)
+  --nar-cache DIR   keep prefetched NARs in DIR (default: a temporary directory)
+  --no-prefetch     let the daemon download substitutes, references first
   --trace FILE      write one JSON record per job (build only)
   --quiet           no per-job lines
 ";
@@ -36,6 +39,8 @@ struct Args {
     stores: Vec<String>,
     net_slots: u32,
     disk_iops: Option<u32>,
+    nar_cache: Option<PathBuf>,
+    prefetch: bool,
     history: PathBuf,
     trace: Option<PathBuf>,
     quiet: bool,
@@ -60,6 +65,8 @@ fn parse_args() -> Result<Args, String> {
         stores: Vec::new(),
         net_slots: 24,
         disk_iops: None,
+        nar_cache: None,
+        prefetch: true,
         history: History::default_path(),
         trace: None,
         quiet: false,
@@ -82,6 +89,8 @@ fn parse_args() -> Result<Args, String> {
                 )
             }
             "--history" => a.history = val("--history")?.into(),
+            "--nar-cache" => a.nar_cache = Some(val("--nar-cache")?.into()),
+            "--no-prefetch" => a.prefetch = false,
             "--trace" => a.trace = Some(val("--trace")?.into()),
             "--quiet" => a.quiet = true,
             "-h" | "--help" => return Err(USAGE.into()),
@@ -112,6 +121,25 @@ fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Ex
         cap.disk_iops = n;
     }
     Ok(Executor::new(url.to_string(), transport, cap))
+}
+
+/// `, Nix 2.x, trusted` from one connection, which also proves the store is
+/// reachable before anything is planned. Copying an unsigned path in and
+/// adding a substituter both need `trusted`.
+fn daemon_line(e: &Executor) -> String {
+    match e.checkout() {
+        Ok(c) => {
+            let trust = match c.trusted {
+                Some(true) => "trusted",
+                Some(false) => "NOT trusted",
+                None => "trust unknown",
+            };
+            let line = format!(", {}, {trust}", c.daemon_version);
+            e.give_back(c);
+            line
+        }
+        Err(err) => format!(", unreachable: {err}"),
+    }
 }
 
 /// Where a local store's files are: a chroot store's root, else the store.
@@ -161,10 +189,11 @@ fn print_plan(plan: &Plan, est: &dyn Fn(NodeId) -> Estimate, rank: &[Duration]) 
         })
         .sum();
     println!(
-        "{} jobs: {} substitute ({}), {} fetch, {} build; {} derivations already valid",
+        "{} jobs: {} substitute ({}), of them {} prefetched; {} fetch, {} build; {} derivations already valid",
         plan.nodes.len(),
-        plan.count("substitute"),
+        plan.count("substitute") + plan.count("import"),
         fmt_bytes(download),
+        plan.count("prefetch"),
         plan.count("fetch"),
         plan.count("build"),
         plan.already_valid,
@@ -207,13 +236,16 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match real_main(args) {
+    let code = match real_main(args) {
         Ok(code) => code,
         Err(e) => {
             eprintln!("vanalles: {e}");
             ExitCode::FAILURE
         }
-    }
+    };
+    // every connection, and so every daemon child, is gone by now
+    vanalles::worker::cgroup::cleanup();
+    code
 }
 
 fn real_main(args: Args) -> Result<ExitCode, String> {
@@ -226,19 +258,20 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     for e in &executors {
         let c = e.cap;
         eprintln!(
-            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s",
+            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s{}",
             e.name,
             c.cpu_milli / 1000,
             c.mem_mb,
             c.net_slots,
-            c.disk_iops
+            c.disk_iops,
+            daemon_line(e)
         );
     }
     let mut history = History::load(&args.history);
 
     let t = std::time::Instant::now();
     let drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
-    let plan =
+    let mut plan =
         plan::plan(&drvs, &args.drvs, &mut Query(&executors[0])).map_err(|e| e.to_string())?;
     eprintln!(
         "planned {} derivations against {} in {:.2}s",
@@ -246,6 +279,49 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         executors[0].name,
         t.elapsed().as_secs_f64()
     );
+
+    // prefetching fills a cache the home daemon reads from disk, so home
+    // must be on this machine
+    let agent = vanalles::prefetch::agent();
+    let mut nar_cache = None;
+    let mut infos = BTreeMap::new();
+    if args.prefetch && executors[0].host == "local" {
+        let t = std::time::Instant::now();
+        let subs = vanalles::prefetch::configured(&agent);
+        let paths: Vec<_> = plan
+            .nodes
+            .iter()
+            .filter_map(|n| match &n.class {
+                Class::Substitute { path, .. } => Some(path.clone()),
+                _ => None,
+            })
+            .collect();
+        infos = vanalles::prefetch::lookup_all(&subs, &paths, &agent);
+        let sizes = infos
+            .iter()
+            .map(|(p, i)| (p.clone(), i.file_bytes))
+            .collect();
+        let home = &executors[0];
+        let down = cost::download_rate(&history, &home.host);
+        let unpack = cost::unpack_rate(&history, &home.host, home.cap);
+        let worth = plan::worth_prefetching(&plan, &sizes, down, unpack);
+        let n = plan::add_prefetches(&mut plan, &worth);
+        eprintln!(
+            "prefetching {n} of {} substitutes ({} have a signed narinfo; {:.1} MB/s down, \
+             {:.1} MB/s unpack; narinfos in {:.2}s)",
+            paths.len(),
+            infos.len(),
+            down / 1e6,
+            unpack / 1e6,
+            t.elapsed().as_secs_f64()
+        );
+        if n > 0 && args.cmd == Cmd::Build {
+            nar_cache = Some(
+                vanalles::prefetch::NarCache::new(args.nar_cache.clone())
+                    .map_err(|e| format!("NAR cache: {e}"))?,
+            );
+        }
+    }
 
     let estimates: Vec<Vec<Estimate>> = executors
         .iter()
@@ -283,6 +359,11 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         estimates: &estimates,
         rank,
         quiet: args.quiet,
+        prefetch: nar_cache.as_ref().map(|cache| vanalles::run::Prefetching {
+            cache,
+            infos: &infos,
+            agent: &agent,
+        }),
     }
     .run();
     drop(roots);

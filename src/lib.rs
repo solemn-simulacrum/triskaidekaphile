@@ -9,6 +9,7 @@ pub mod executor;
 pub mod history;
 pub mod place;
 pub mod plan;
+pub mod prefetch;
 pub mod run;
 pub mod sched;
 pub mod stage;

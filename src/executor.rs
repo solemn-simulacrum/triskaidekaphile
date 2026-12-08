@@ -11,7 +11,7 @@ use std::thread;
 use crate::cost::Resources;
 use crate::plan::StoreQuery;
 use crate::store::path::StorePath;
-use crate::worker::{self, Connection, Substitutable, Transport};
+use crate::worker::{self, Connection, Options, Substitutable, Transport};
 
 pub struct Executor {
     /// The URL it was given.
@@ -40,10 +40,26 @@ impl Executor {
     }
 
     pub fn checkout(&self) -> worker::Result<Connection> {
-        if let Some(c) = self.idle.lock().expect("pool").pop() {
-            return Ok(c);
+        self.checkout_with(None)
+    }
+
+    /// An idle connection whose options are `opts`, or a new one that gets
+    /// them before anything else. Matching matters for more than the round
+    /// trip: a daemon worker reads its substituter list once, at first use,
+    /// so a connection that has asked a substituter anything can never be
+    /// pointed at vanalles' NAR cache afterwards.
+    pub fn checkout_with(&self, opts: Option<&Options>) -> worker::Result<Connection> {
+        {
+            let mut idle = self.idle.lock().expect("pool");
+            if let Some(i) = idle.iter().position(|c| c.options() == opts) {
+                return Ok(idle.swap_remove(i));
+            }
         }
-        Connection::open(&self.transport)
+        let mut c = Connection::open(&self.transport)?;
+        if let Some(o) = opts {
+            c.set_options(o)?;
+        }
+        Ok(c)
     }
 
     /// Only a connection whose last op ended cleanly comes back; one that

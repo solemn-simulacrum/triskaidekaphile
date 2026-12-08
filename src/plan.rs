@@ -26,12 +26,17 @@ use crate::worker::Substitutable;
 /// What the store must do for one node.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Class {
-    /// Fetch one path from a substituter. Its references are other nodes.
+    /// Make one path valid from a substituter. Its references are other
+    /// nodes.
     Substitute {
         path: StorePath,
         download_bytes: u64,
         nar_bytes: u64,
+        via: Via,
     },
+    /// Download one path's compressed NAR into vanalles' local cache, in
+    /// any order (`crate::prefetch`). Its substitute then reads it from there.
+    Prefetch { path: StorePath, file_bytes: u64 },
     /// Run a fixed-output derivation nobody caches: mostly network wait.
     Fetch {
         drv: DrvPath,
@@ -47,7 +52,13 @@ pub enum Class {
 impl Class {
     pub fn label(&self) -> &'static str {
         match self {
-            Class::Substitute { .. } => "substitute",
+            Class::Substitute {
+                via: Via::Upstream, ..
+            } => "substitute",
+            Class::Substitute {
+                via: Via::Cache, ..
+            } => "import",
+            Class::Prefetch { .. } => "prefetch",
             Class::Fetch { .. } => "fetch",
             Class::Build { .. } => "build",
         }
@@ -55,17 +66,26 @@ impl Class {
 
     pub fn name(&self) -> &str {
         match self {
-            Class::Substitute { path, .. } => path.name(),
+            Class::Substitute { path, .. } | Class::Prefetch { path, .. } => path.name(),
             Class::Fetch { drv, .. } | Class::Build { drv, .. } => drv.name(),
         }
     }
 
     pub fn drv(&self) -> Option<&DrvPath> {
         match self {
-            Class::Substitute { .. } => None,
+            Class::Substitute { .. } | Class::Prefetch { .. } => None,
             Class::Fetch { drv, .. } | Class::Build { drv, .. } => Some(drv),
         }
     }
+}
+
+/// Where a substitute's bytes come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Via {
+    /// The daemon downloads from its substituters, references first.
+    Upstream,
+    /// The daemon reads vanalles' local cache, which a prefetch filled.
+    Cache,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -276,6 +296,7 @@ pub fn plan<Q: StoreQuery>(
                 path: path.clone(),
                 download_bytes: s.download_size,
                 nar_bytes: s.nar_size,
+                via: Via::Upstream,
             },
             pname: pname_of(path.name()).to_string(),
             shape: None,
@@ -357,6 +378,105 @@ fn close_substitutes<Q: StoreQuery>(
         info.extend(subst);
     }
     Ok(())
+}
+
+/// The substitutes worth prefetching, of those that can be (`file_bytes`).
+///
+/// The daemon streams a substitute: download, decompression and unpacking
+/// overlap, once its references are valid. A prefetched one downloads at
+/// once but unpacks only after, which takes as long as the daemon's
+/// decompression, hashing and disk allow. With `r` when the references are
+/// valid, `d` the download and `u` the unpack:
+///
+/// ```text
+/// stream:   r + max(d, u)
+/// prefetch: max(d, r) + u
+/// ```
+///
+/// Prefetching wins only when a path would otherwise wait long for its
+/// references, and its unpack is short against that. `r` follows from the
+/// choices made for the references, so the walk goes references first.
+pub fn worth_prefetching(
+    plan: &Plan,
+    file_bytes: &BTreeMap<StorePath, u64>,
+    download_bps: f64,
+    unpack_bps: f64,
+) -> BTreeMap<StorePath, u64> {
+    let n = plan.nodes.len();
+    let mut finish = vec![0.0f64; n];
+    let mut left: Vec<usize> = plan.nodes.iter().map(|x| x.deps.len()).collect();
+    let mut todo: Vec<usize> = (0..n).filter(|&i| left[i] == 0).collect();
+    let mut chosen = BTreeMap::new();
+    while let Some(i) = todo.pop() {
+        let node = &plan.nodes[i];
+        let r = node.deps.iter().map(|d| finish[d.ix()]).fold(0.0, f64::max);
+        if let Class::Substitute {
+            path,
+            download_bytes,
+            nar_bytes,
+            ..
+        } = &node.class
+        {
+            let d = *download_bytes as f64 / download_bps;
+            let u = *nar_bytes as f64 / unpack_bps;
+            let stream = r + d.max(u);
+            let prefetch = d.max(r) + u;
+            finish[i] = match file_bytes.get(path) {
+                Some(&bytes) if prefetch < stream => {
+                    chosen.insert(path.clone(), bytes);
+                    prefetch
+                }
+                _ => stream,
+            };
+        } else {
+            // a build's own time does not matter here: only substitutes are
+            // chosen, and none waits on a build
+            finish[i] = r;
+        }
+        for &dep_of in &node.dependents {
+            left[dep_of.ix()] -= 1;
+            if left[dep_of.ix()] == 0 {
+                todo.push(dep_of.ix());
+            }
+        }
+    }
+    chosen
+}
+
+/// For every substitute whose NAR can be prefetched (`file_bytes`, from a
+/// signed narinfo), adds a prefetch node it depends on and reads the cache
+/// from then on. A prefetch depends on nothing, so every download can start
+/// at once; the substitute still waits for its references, as the store
+/// requires.
+pub fn add_prefetches(plan: &mut Plan, file_bytes: &BTreeMap<StorePath, u64>) -> usize {
+    let mut added = 0;
+    for i in 0..plan.nodes.len() {
+        let Class::Substitute { path, via, .. } = &mut plan.nodes[i].class else {
+            continue;
+        };
+        let Some(&bytes) = file_bytes.get(path) else {
+            continue;
+        };
+        *via = Via::Cache;
+        let path = path.clone();
+        let pname = plan.nodes[i].pname.clone();
+        let fetch = plan.push(Node {
+            class: Class::Prefetch {
+                path,
+                file_bytes: bytes,
+            },
+            pname,
+            shape: None,
+            system: String::new(),
+            parallel: false,
+            prefer_local: false,
+            deps: Vec::new(),
+            dependents: Vec::new(),
+        });
+        plan.edge(NodeId(i as u32), fetch);
+        added += 1;
+    }
+    added
 }
 
 #[cfg(test)]
@@ -528,6 +648,86 @@ pub(crate) mod tests {
         let gcc_node = find(&p, "gcc").unwrap();
         assert_eq!(gcc_node.deps.len(), 1, "glibc, not itself");
         assert_eq!(p.node(gcc_node.deps[0]).class.name(), "glibc");
+    }
+
+    #[test]
+    fn a_prefetch_has_no_dependencies_but_its_import_keeps_them() {
+        // gcc refers to glibc; both are substitutable, only gcc prefetchable
+        let mut g = Graph::default();
+        let glibc = g.add("glibc", false, &[]);
+        let gcc = g.add("gcc", false, &[&glibc]);
+        let app = g.add("app", false, &[&gcc]);
+        let mut s = FakeStore::default();
+        s.substitutable.extend([g.out(&gcc), g.out(&glibc)]);
+        s.references.insert(g.out(&gcc), vec![g.out(&glibc)]);
+        let mut p = plan(&g.drvs, &[app], &mut s).unwrap();
+        let added = add_prefetches(&mut p, &BTreeMap::from([(g.out(&gcc), 99)]));
+        assert_eq!(added, 1);
+        let pre = p
+            .nodes
+            .iter()
+            .find(|n| n.class.label() == "prefetch")
+            .unwrap();
+        assert!(pre.deps.is_empty());
+        let import = p
+            .nodes
+            .iter()
+            .find(|n| n.class.label() == "import")
+            .unwrap();
+        let deps: Vec<&str> = import
+            .deps
+            .iter()
+            .map(|d| p.node(*d).class.label())
+            .collect();
+        assert_eq!(import.class.name(), "gcc");
+        assert!(
+            deps.contains(&"prefetch") && deps.contains(&"substitute"),
+            "{deps:?}"
+        );
+    }
+
+    #[test]
+    fn prefetch_only_what_would_wait_long_for_its_references() {
+        // the bench's chain: rustc refers to llvm; a small libc under both
+        let mut g = Graph::default();
+        let libc = g.add("libc", false, &[]);
+        let llvm = g.add("llvm", false, &[&libc]);
+        let rustc = g.add("rustc", false, &[&llvm]);
+        let app = g.add("app", false, &[&rustc]);
+        let mut s = FakeStore::default();
+        s.substitutable
+            .extend([g.out(&libc), g.out(&llvm), g.out(&rustc)]);
+        s.references.insert(g.out(&llvm), vec![g.out(&libc)]);
+        s.references.insert(g.out(&rustc), vec![g.out(&llvm)]);
+        let mut p = plan(&g.drvs, &[app], &mut s).unwrap();
+        let sizes = |p: &mut Plan, name: &str, dl: u64, nar: u64| {
+            for n in &mut p.nodes {
+                if let Class::Substitute {
+                    path,
+                    download_bytes,
+                    nar_bytes,
+                    ..
+                } = &mut n.class
+                    && path.name() == name
+                {
+                    (*download_bytes, *nar_bytes) = (dl, nar);
+                }
+            }
+        };
+        sizes(&mut p, "libc", 1, 1);
+        sizes(&mut p, "llvm", 300, 100);
+        sizes(&mut p, "rustc", 600, 100);
+        let all: BTreeMap<StorePath, u64> = [g.out(&libc), g.out(&llvm), g.out(&rustc)]
+            .into_iter()
+            .map(|p| (p, 1))
+            .collect();
+        // 1 byte/s down, 1 byte/s unpack: llvm streams (its reference is
+        // ready at once), rustc prefetches (it would wait 300 s for llvm)
+        let chosen = worth_prefetching(&p, &all, 1.0, 1.0);
+        let names: Vec<&str> = chosen.keys().map(|p| p.name()).collect();
+        assert_eq!(names, ["rustc"]);
+        // a slow unpack makes even rustc better streamed
+        assert!(worth_prefetching(&p, &all, 1.0, 0.1).is_empty());
     }
 
     #[test]

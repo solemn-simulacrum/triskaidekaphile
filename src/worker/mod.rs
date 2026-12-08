@@ -197,6 +197,13 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// `VANALLES_LOG=1` prints what the daemons say: which substituter a path
+/// came from, what a build printed.
+fn log_daemon() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VANALLES_LOG").is_some_and(|v| v == "1"))
+}
+
 /// uds-remote-store.cc:getDaemonSocketPath.
 pub fn default_socket() -> PathBuf {
     if let Some(p) = std::env::var_os("NIX_DAEMON_SOCKET_PATH").filter(|v| !v.is_empty()) {
@@ -441,6 +448,11 @@ impl Connection {
         procfs::children_cpu(self.worker_pid?)
     }
 
+    /// The options last sent, `None` before any were.
+    pub fn options(&self) -> Option<&Options> {
+        self.options.as_ref()
+    }
+
     /// Starts measuring the next op, when this connection has a cgroup.
     pub fn usage_mark(&self) -> Option<cgroup::Mark> {
         self.cgroup.as_ref()?.mark()
@@ -504,6 +516,9 @@ impl Connection {
                 STDERR_LAST => return Ok(()),
                 STDERR_NEXT => {
                     let line = read_string(&mut self.from)?;
+                    if log_daemon() {
+                        eprintln!("daemon: {}", line.trim_end());
+                    }
                     if self.log_tail.len() == 20 {
                         self.log_tail.remove(0);
                     }
@@ -513,7 +528,10 @@ impl Connection {
                     read_u64(&mut self.from)?; // id
                     read_u64(&mut self.from)?; // level
                     read_u64(&mut self.from)?; // type
-                    read_string(&mut self.from)?;
+                    let text = read_string(&mut self.from)?;
+                    if log_daemon() && !text.is_empty() {
+                        eprintln!("daemon: {text}");
+                    }
                     self.skip_fields()?;
                     read_u64(&mut self.from)?; // parent
                 }

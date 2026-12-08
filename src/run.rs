@@ -17,7 +17,8 @@ use crate::cost::{Estimate, Lane, Resources, Source};
 use crate::executor::Executor;
 use crate::history::{History, JobKind, Measured, Subject, Tier};
 use crate::place::{NodeInputs, Placer};
-use crate::plan::{Class, NodeId, Plan};
+use crate::plan::{Class, NodeId, Plan, Via};
+use crate::prefetch::{NarCache, NarInfo};
 use crate::sched::{Admission, ExecutorId, Outcome, Scheduler, State};
 use crate::stage::{self, Holdings, Sources, Staged};
 use crate::store::drv::Derivation;
@@ -69,7 +70,7 @@ struct Done {
 
 fn job_kind(class: &Class) -> Option<JobKind> {
     match class {
-        Class::Substitute { .. } => None,
+        Class::Substitute { .. } | Class::Prefetch { .. } => None,
         Class::Fetch { .. } => Some(JobKind::Fetch),
         Class::Build { .. } => Some(JobKind::Build),
     }
@@ -79,6 +80,8 @@ fn job_kind(class: &Class) -> Option<JobKind> {
 fn request(class: &Class) -> Vec<DerivedPath> {
     match class {
         Class::Substitute { path, .. } => vec![DerivedPath::Opaque(path.clone())],
+        // not the daemon's: vanalles downloads it (`crate::prefetch`)
+        Class::Prefetch { .. } => Vec::new(),
         Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => vec![DerivedPath::Built {
             drv: drv.clone(),
             outputs: wanted.clone(),
@@ -87,9 +90,8 @@ fn request(class: &Class) -> Vec<DerivedPath> {
 }
 
 fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measured, String> {
-    let mut c = exec.checkout().map_err(|e| e.to_string())?;
+    let mut c = exec.checkout_with(Some(opts)).map_err(|e| e.to_string())?;
     let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, String>> {
-        c.set_options(opts)?;
         let mark = c.usage_mark();
         let before = c.children_cpu();
         let results = c.build_paths(req)?;
@@ -129,6 +131,13 @@ fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measure
     }
 }
 
+/// The NAR cache and what can be fetched into it.
+pub struct Prefetching<'a> {
+    pub cache: &'a NarCache,
+    pub infos: &'a BTreeMap<StorePath, NarInfo>,
+    pub agent: &'a ureq::Agent,
+}
+
 pub struct Driver<'a> {
     pub plan: &'a Plan,
     pub drvs: &'a BTreeMap<DrvPath, Derivation>,
@@ -140,6 +149,7 @@ pub struct Driver<'a> {
     pub estimates: &'a [Vec<Estimate>],
     pub rank: Vec<Duration>,
     pub quiet: bool,
+    pub prefetch: Option<Prefetching<'a>>,
 }
 
 impl Driver<'_> {
@@ -153,7 +163,9 @@ impl Driver<'_> {
             estimates,
             rank,
             quiet,
+            prefetch,
         } = self;
+        let prefetch = prefetch.as_ref();
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
         let holdings = Mutex::new(Holdings::new(executors.len()));
@@ -293,11 +305,22 @@ impl Driver<'_> {
                 for Admission { node, on, est } in admitted {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
-                    let opts = Options {
+                    let mut opts = Options {
                         // the limit is the machine, the charge is the request
                         cores: u64::from(exec.cap.cpu_milli / 1000),
                         ..Options::default()
                     };
+                    if let (
+                        Class::Substitute {
+                            via: Via::Cache, ..
+                        },
+                        Some(p),
+                    ) = (&n.class, prefetch)
+                    {
+                        opts.overrides
+                            .push(("extra-substituters".into(), p.cache.url()));
+                    }
+                    let class = n.class.clone();
                     if !quiet {
                         let lane = match est.lane {
                             Lane::Net => "net".to_string(),
@@ -320,10 +343,22 @@ impl Driver<'_> {
                         (tx.clone(), &holdings, &sources, &substitutable);
                     s.spawn(move || {
                         let started = t0.elapsed();
-                        let staged = stage::stage(sources, on, &need, substitutable, holdings);
-                        let (staged, result) = match staged {
-                            Ok(st) => (st, build(exec, &opts, &req)),
-                            Err(e) => (Staged::default(), Err(format!("staging inputs: {e}"))),
+                        let (staged, result) = if let Class::Prefetch { path, .. } = &class {
+                            let p = prefetch.expect("a prefetch node means prefetching is on");
+                            let r = p
+                                .cache
+                                .fetch(path, &p.infos[path], p.agent)
+                                .map(|bytes| Measured {
+                                    io_bytes: Some(bytes),
+                                    ..Measured::default()
+                                })
+                                .map_err(|e| format!("prefetch: {e}"));
+                            (Staged::default(), r)
+                        } else {
+                            match stage::stage(sources, on, &need, substitutable, holdings) {
+                                Ok(st) => (st, build(exec, &opts, &req)),
+                                Err(e) => (Staged::default(), Err(format!("staging inputs: {e}"))),
+                            }
                         };
                         let _ = tx.send(Done {
                             node,
@@ -361,15 +396,34 @@ impl Driver<'_> {
                     Ok(used) => {
                         let built = wall.saturating_sub(d.staged.took);
                         match (&n.class, job_kind(&n.class)) {
+                            (Class::Prefetch { .. }, _) => {
+                                if let Some(bytes) = used.io_bytes {
+                                    history.record_substitute(&exec.host, bytes, wall);
+                                }
+                            }
                             (
                                 Class::Substitute {
                                     path,
                                     download_bytes,
-                                    ..
+                                    nar_bytes,
+                                    via,
                                 },
                                 _,
                             ) => {
-                                history.record_substitute(&exec.host, *download_bytes, wall);
+                                // an import from the cache says nothing
+                                // about the link
+                                match via {
+                                    Via::Upstream => {
+                                        history.record_substitute(&exec.host, *download_bytes, wall)
+                                    }
+                                    // how fast this host unpacks, for the
+                                    // next prefetch-or-stream choice
+                                    Via::Cache => history.record_substitute(
+                                        &format!("unpack:{}", exec.host),
+                                        *nar_bytes,
+                                        wall,
+                                    ),
+                                }
                                 holdings
                                     .lock()
                                     .expect("holdings")

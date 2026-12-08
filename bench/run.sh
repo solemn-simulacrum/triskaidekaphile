@@ -10,6 +10,7 @@
 #   vanalles-cold  vanalles build with an empty history: priors only
 #   vanalles-warm  vanalles build with the history of every earlier warm run
 #   vanalles-warm-N, vanalles-cold-N: the same with N network slots (default 24)
+#   ...-np: the same without NAR prefetch
 # VANALLES_BENCH_VARIANTS picks others than these three.
 #
 # A warm-up round runs first and is not counted, so caching proxies between
@@ -78,8 +79,13 @@ builders ="
     nix build --store "$store" --no-link "$drv^*" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     ;;
   vanalles-*)
-    # vanalles-cold, vanalles-warm, or either with -N: N network slots
-    local kind=${variant#vanalles-} slots=24 history
+    # vanalles-cold, vanalles-warm, either with -N (N network slots) and/or
+    # -np (no NAR prefetch)
+    local kind=${variant#vanalles-} slots=24 history extra=()
+    if [[ $kind == *-np ]]; then
+      extra=(--no-prefetch)
+      kind=${kind%-np}
+    fi
     if [[ $kind == *-* ]]; then
       slots=${kind#*-}
       kind=${kind%%-*}
@@ -89,7 +95,7 @@ builders ="
     else
       history=$warm_history
     fi
-    "$vanalles" build --store "$store" --history "$history" --net-slots "$slots" \
+    "$vanalles" build --store "$store" --history "$history" --net-slots "$slots" "${extra[@]}" \
       --trace "$out/$variant-$round.trace.json" "$drv" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     if [ "$kind" = cold ]; then rm -f "$history"; fi
     ;;
