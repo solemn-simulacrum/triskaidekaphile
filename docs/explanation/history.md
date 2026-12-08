@@ -3,6 +3,25 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## A disk-short build holding the cpu lane
+
+*2026-12-08*
+
+With the disk dimension in, one warm run without prefetch took 178 s
+against 141 s for the others. An unpack build whose input was ready at 2 s
+started at 173 s, and at 60 s no build was running at all. A build had
+learned a disk charge near the whole disk from one sample. Writeback lands
+after a job, sometimes in the next job's window: one unpack build counted
+288 operations, its next run 3,159. It could not fit beside a single
+download. Its wait reserved the cpu lane, as every cpu job's wait did, and
+nothing below it in rank started until `rustc` finished downloading.
+
+Now a wait says what it is short of, and only a cpu job short of cpu
+reserves the lane (`sched::Short`). One I/O sample may move the learned
+rate by at most 4×. The run is in
+`bench/results/2026-12-08-precompile-prefetch-disk`, which was stopped after
+one round for this.
+
 ## Prefetching every substitute
 
 *2026-12-08*

@@ -10,7 +10,7 @@
 #   vanalles-cold  vanalles build with an empty history: priors only
 #   vanalles-warm  vanalles build with the history of every earlier warm run
 #   vanalles-warm-N, vanalles-cold-N: the same with N network slots (default 24)
-#   ...-np: the same without NAR prefetch
+#   ...-np: the same without NAR prefetch; ...-dN: with --disk-iops N
 # VANALLES_BENCH_VARIANTS picks others than these three.
 #
 # A warm-up round runs first and is not counted, so caching proxies between
@@ -80,17 +80,19 @@ builders ="
     nix build --store "$store" --no-link "$drv^*" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     ;;
   vanalles-*)
-    # vanalles-cold, vanalles-warm, either with -N (N network slots) and/or
-    # -np (no NAR prefetch)
-    local kind=${variant#vanalles-} slots=24 history extra=()
-    if [[ $kind == *-np ]]; then
-      extra=(--no-prefetch)
-      kind=${kind%-np}
-    fi
-    if [[ $kind == *-* ]]; then
-      slots=${kind#*-}
-      kind=${kind%%-*}
-    fi
+    # vanalles-cold, vanalles-warm, each with any of -N (N network slots),
+    # -np (no NAR prefetch) and -dN (N disk operations per second)
+    local kind=${variant#vanalles-} slots=24 history extra=() opt
+    local -a opts
+    IFS=- read -ra opts <<<"$kind"
+    kind=${opts[0]}
+    for opt in "${opts[@]:1}"; do
+      case $opt in
+      np) extra+=(--no-prefetch) ;;
+      d*) extra+=(--disk-iops "${opt#d}") ;;
+      *) slots=$opt ;;
+      esac
+    done
     if [ "$kind" = cold ]; then
       history=$(mktemp -u)
     else
