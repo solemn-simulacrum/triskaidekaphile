@@ -3,6 +3,32 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## A flat memory prior
+
+*2026-12-08*
+
+Every build asked for 2 GiB, because memory is not measured. With learned
+cpu requests, the 133 crate unpack builds ask for 0.27 cores each. So memory,
+not cpu, was what stopped a thirteenth one from starting. Worse, once `rustc`
+arrived, the critical `crane-utils` compile (3.8 cores, 2 GiB) did not fit
+beside twelve unpack builds in the 25.4 GiB budget, and waited 49 s with
+cpu to spare. The prior now follows the cpu request: 1 GiB per core, at least
+256 MiB.
+
+## The bench measured its own cleanup
+
+*2026-12-08*
+
+`bench/run.sh` deleted each chroot store (several GB) right after its run.
+On the btrfs `/pool`, the delete keeps the disk busy long after `rm`
+returns: I/O pressure stayed at 25–55% for minutes. The next run's unpack
+builds are I/O-bound and slowed from 5.7 s to 28.5 s each. Later runs in a
+set got slower whatever the variant: `nix` went from 147.8 s to 179.8 s
+within one set. The `unlock-first` set
+(`bench/results/2026-12-08-precompile-unlock-first`) is contaminated by
+this, and its 395 s warm run is the extreme. Stores are now deleted after
+the whole set, and each run waits for I/O pressure below 5%.
+
 ## Fewer network slots
 
 *2026-12-08*

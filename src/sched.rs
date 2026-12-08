@@ -169,7 +169,10 @@ impl Scheduler {
     /// critical downloads, arrives late, and its builds then compete with
     /// the critical compile for cpu that sat idle earlier. So while less than
     /// half the cpu is in use, a job that is the last missing input of a
-    /// build goes first, ahead of rank: it turns idle cpu into progress now.
+    /// build goes ahead of rank: it turns idle cpu into progress now. It
+    /// never goes ahead of the critical path itself (within 10% of the top
+    /// ready rank): the first version did, and the bench's critical
+    /// downloads started 30 s later for it (docs/explanation/history.md).
     pub fn admit(
         &mut self,
         mut place: impl FnMut(NodeId, &[ExecutorView]) -> Placement,
@@ -180,9 +183,12 @@ impl Scheduler {
             (u + e.used.cpu_milli, c + e.cap.cpu_milli)
         });
         let mut candidates: Vec<(Reverse<Duration>, NodeId)> = self.ready.iter().copied().collect();
-        if used * 2 < cap {
-            // stable: unlockers first, each group still in rank order
-            candidates.sort_by_key(|&(_, n)| !self.unlocks_a_build(n));
+        if used * 2 < cap
+            && let Some(&(Reverse(top), _)) = candidates.first()
+        {
+            let critical = top.mul_f64(0.9);
+            // stable: critical, then unlockers, then the rest, each in rank order
+            candidates.sort_by_key(|&(Reverse(r), n)| (r < critical, !self.unlocks_a_build(n)));
         }
         for key @ (_, node) in candidates {
             match place(node, &self.executors) {
@@ -463,6 +469,43 @@ mod tests {
             .map(|a| p.node(a.node).pname.as_str())
             .collect();
         assert_eq!(first, ["crate"]);
+    }
+
+    #[test]
+    fn an_unlocker_never_displaces_the_critical_path() {
+        // toolchain -> rustc -> compile is the critical chain; toolchain
+        // unlocks no build itself, while crate and tail each unlock one
+        let p = plan_of(&[
+            ("toolchain", K::Fetch, &[]),
+            ("rustc", K::Fetch, &[0]),
+            ("compile", K::Build, &[1]),
+            ("crate", K::Fetch, &[]),
+            ("unpack", K::Build, &[3]),
+            ("tail", K::Fetch, &[]),
+            ("tail-build", K::Build, &[5]),
+        ]);
+        let two_slots = Resources {
+            net_slots: 2,
+            ..CAP
+        };
+        let ests = [
+            est(Lane::Net, 0, 30),
+            est(Lane::Net, 0, 30),
+            est(Lane::Cpu, 4000, 60),
+            est(Lane::Net, 0, 1),
+            est(Lane::Cpu, 1000, 1),
+            est(Lane::Net, 0, 5),
+            est(Lane::Cpu, 1000, 5),
+        ];
+        let rank = crate::cost::ranks(&p, |n| ests[n.ix()].duration);
+        let mut s = Scheduler::new(&p, rank, &[two_slots]);
+        let first: Vec<&str> = s
+            .admit(first_fit(|n, _| ests[n.ix()]))
+            .iter()
+            .map(|a| p.node(a.node).pname.as_str())
+            .collect();
+        // the critical download first, then the better-ranked unlocker
+        assert_eq!(first, ["toolchain", "tail"]);
     }
 
     #[test]
