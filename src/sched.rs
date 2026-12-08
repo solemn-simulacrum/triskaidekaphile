@@ -89,6 +89,8 @@ pub struct Scheduler {
     rank: Vec<Duration>,
     deps_of: Vec<Vec<NodeId>>,
     dependents_of: Vec<Vec<NodeId>>,
+    /// Builds: the jobs whose readiness turns into cpu work.
+    is_build: Vec<bool>,
     /// Highest rank first, then lowest id for a stable order.
     ready: BTreeSet<(Reverse<Duration>, NodeId)>,
     executors: Vec<ExecutorView>,
@@ -103,6 +105,11 @@ impl Scheduler {
             rank,
             deps_of: plan.nodes.iter().map(|n| n.deps.clone()).collect(),
             dependents_of: plan.nodes.iter().map(|n| n.dependents.clone()).collect(),
+            is_build: plan
+                .nodes
+                .iter()
+                .map(|n| matches!(n.class, crate::plan::Class::Build { .. }))
+                .collect(),
             ready: BTreeSet::new(),
             executors: caps
                 .iter()
@@ -156,13 +163,27 @@ impl Scheduler {
     /// stream of small builds could keep a big one on the critical path
     /// waiting forever. Network jobs are never held back by it; that is the
     /// point of separate lanes.
+    ///
+    /// Rank assumes every job could run the moment its inputs are ready.
+    /// Lanes break that: network work with slack, held back behind the
+    /// critical downloads, arrives late, and its builds then compete with
+    /// the critical compile for cpu that sat idle earlier. So while less than
+    /// half the cpu is in use, a job that is the last missing input of a
+    /// build goes first, ahead of rank: it turns idle cpu into progress now.
     pub fn admit(
         &mut self,
         mut place: impl FnMut(NodeId, &[ExecutorView]) -> Placement,
     ) -> Vec<Admission> {
         let mut admitted = Vec::new();
         let mut cpu_reserved = vec![false; self.executors.len()];
-        let candidates: Vec<(Reverse<Duration>, NodeId)> = self.ready.iter().copied().collect();
+        let (used, cap) = self.executors.iter().fold((0, 0), |(u, c), e| {
+            (u + e.used.cpu_milli, c + e.cap.cpu_milli)
+        });
+        let mut candidates: Vec<(Reverse<Duration>, NodeId)> = self.ready.iter().copied().collect();
+        if used * 2 < cap {
+            // stable: unlockers first, each group still in rank order
+            candidates.sort_by_key(|&(_, n)| !self.unlocks_a_build(n));
+        }
         for key @ (_, node) in candidates {
             match place(node, &self.executors) {
                 Placement::Run { on, est } if cpu_reserved[on.ix()] && est.lane == Lane::Cpu => {}
@@ -188,6 +209,14 @@ impl Scheduler {
             }
         }
         admitted
+    }
+
+    /// True when `n` is not a build and is the last input some build waits for.
+    fn unlocks_a_build(&self, n: NodeId) -> bool {
+        !self.is_build[n.ix()]
+            && self.dependents_of[n.ix()].iter().any(|d| {
+                self.is_build[d.ix()] && self.state[d.ix()] == State::Blocked { waiting: 1 }
+            })
     }
 
     /// Records the end of a running job and unblocks what it was holding.
@@ -402,6 +431,38 @@ mod tests {
             .map(|a| p.node(a.node).pname.as_str())
             .collect();
         assert_eq!(first, ["small1", "dl"]);
+    }
+
+    #[test]
+    fn idle_cpu_pulls_the_download_that_unlocks_a_build_ahead_of_rank() {
+        // one net slot; "toolchain" leads to a long chain (high rank) but
+        // unlocks nothing yet, "crate" is the last input of a build
+        let p = plan_of(&[
+            ("toolchain", K::Fetch, &[]),
+            ("other", K::Fetch, &[]),
+            ("compile", K::Build, &[0, 1]),
+            ("crate", K::Fetch, &[]),
+            ("unpack", K::Build, &[3]),
+        ]);
+        let one_slot = Resources {
+            net_slots: 1,
+            ..CAP
+        };
+        let ests = [
+            est(Lane::Net, 0, 30),
+            est(Lane::Net, 0, 30),
+            est(Lane::Cpu, 4000, 60),
+            est(Lane::Net, 0, 1),
+            est(Lane::Cpu, 1000, 1),
+        ];
+        let rank = crate::cost::ranks(&p, |n| ests[n.ix()].duration);
+        let mut s = Scheduler::new(&p, rank, &[one_slot]);
+        let first: Vec<&str> = s
+            .admit(first_fit(|n, _| ests[n.ix()]))
+            .iter()
+            .map(|a| p.node(a.node).pname.as_str())
+            .collect();
+        assert_eq!(first, ["crate"]);
     }
 
     #[test]

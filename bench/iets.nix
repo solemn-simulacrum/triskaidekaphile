@@ -34,6 +34,7 @@ let
     overlays = [ ];
   };
 in
+# `pkgs` rides along so bench/precompile.nix can wrap parts of this build
 pkgs.callPackage "${iets}/nix/iets.nix" {
   craneLib = import crane { inherit pkgs; };
   sources = pkgs.callPackage "${iets}/nix/sources.nix" { };
@@ -45,3 +46,4 @@ pkgs.callPackage "${iets}/nix/iets.nix" {
     CARGO_PROFILE = profile;
   };
 }
+// { benchPkgs = pkgs; }

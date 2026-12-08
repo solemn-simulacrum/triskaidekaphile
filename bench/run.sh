@@ -8,17 +8,23 @@
 # Variants per round, in rotating order:
 #   nix            nix build --store DIR, nix.conf defaults (max-jobs, cores)
 #   vanalles-cold  vanalles build with an empty history: priors only
-#   vanalles-warm  vanalles build with the history of every earlier run
+#   vanalles-warm  vanalles build with the history of every earlier warm run
+#   vanalles-warm-N, vanalles-cold-N: the same with N network slots (default 24)
+# VANALLES_BENCH_VARIANTS picks others than these three.
 #
 # A warm-up round runs first and is not counted, so caching proxies between
-# this machine and the substituters are equally warm for every counted run.
+# this machine and the substituters are equally warm for every counted run,
+# and vanalles-warm has a history from its first counted run on.
+# VANALLES_BENCH_WARMUP lists its variants (default: nix vanalles-warm).
 set -euo pipefail
+# printf %.1f reads the locale's decimal separator; date +%s.%N writes a dot
+export LC_ALL=C
 
 rounds=${1:-3}
 drv_nix=${2:-bench/iets.nix}
 scratch=${VANALLES_BENCH_DIR:-/pool/dev/vanalles-bench}
 vanalles=${VANALLES:-target/release/vanalles}
-out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)
+out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)${VANALLES_BENCH_TAG:+-$VANALLES_BENCH_TAG}
 mkdir -p "$out" "$scratch"
 
 drv=$(nix-instantiate "$drv_nix" 2>/dev/null)
@@ -55,17 +61,21 @@ builders ="
   nix)
     nix build --store "$store" --no-link "$drv^*" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     ;;
-  vanalles-cold)
-    local h
-    h=$(mktemp)
-    rm -f "$h"
-    "$vanalles" build --store "$store" --history "$h" --trace "$out/$variant-$round.trace.json" \
-      "$drv" >/dev/null 2>"$out/$variant-$round.log" || status=$?
-    rm -f "$h"
-    ;;
-  vanalles-warm)
-    "$vanalles" build --store "$store" --history "$warm_history" \
+  vanalles-*)
+    # vanalles-cold, vanalles-warm, or either with -N: N network slots
+    local kind=${variant#vanalles-} slots=24 history
+    if [[ $kind == *-* ]]; then
+      slots=${kind#*-}
+      kind=${kind%%-*}
+    fi
+    if [ "$kind" = cold ]; then
+      history=$(mktemp -u)
+    else
+      history=$warm_history
+    fi
+    "$vanalles" build --store "$store" --history "$history" --net-slots "$slots" \
       --trace "$out/$variant-$round.trace.json" "$drv" >/dev/null 2>"$out/$variant-$round.log" || status=$?
+    if [ "$kind" = cold ]; then rm -f "$history"; fi
     ;;
   esac
   t1=$(date +%s.%N)
@@ -78,12 +88,14 @@ builders ="
 
 printf 'round\tvariant\twall_s\tstatus\n' >"$out/results.tsv"
 echo "warm-up (not counted):"
-run nix 0
-run vanalles-warm 0
-variants=(nix vanalles-cold vanalles-warm)
+for v in ${VANALLES_BENCH_WARMUP-nix vanalles-warm}; do
+  run "$v" 0
+done
+read -ra variants <<<"${VANALLES_BENCH_VARIANTS:-nix vanalles-cold vanalles-warm}"
+n=${#variants[@]}
 for r in $(seq 1 "$rounds"); do
-  for i in 0 1 2; do
-    run "${variants[$(((i + r) % 3))]}" "$r"
+  for i in $(seq 0 $((n - 1))); do
+    run "${variants[$(((i + r) % n))]}" "$r"
   done
 done
 echo "results in $out"

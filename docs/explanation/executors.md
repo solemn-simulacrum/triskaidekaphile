@@ -1,0 +1,114 @@
+# More than one executor
+
+What milestone 2 built, how it answers the questions in iets'
+[executors proposal](https://github.com/numtide/iets/blob/executors/docs/executors-proposal.md),
+and what it does not do yet.
+
+## An executor is a store
+
+An executor is anything the worker protocol reaches:
+
+- `daemon` or `unix:///path`: a daemon's socket.
+- `ssh-ng://host`: `ssh host nix-daemon --stdio`, the same command Nix's
+  ssh-ng store runs. `remote-program=` and `remote-store=` work as in Nix.
+- `/dir` or `local?root=/dir`: a chroot store, served by a local
+  `nix-daemon --stdio --store`.
+
+There is one `Connection` type over both transports. Capacity comes from the
+machine: `nproc` and `MemTotal`, read locally or once over ssh.
+
+The first `--store` is home. The plan is made against it, and the roots'
+outputs end up there.
+
+## Validity is per store
+
+This is the hard part of the proposal, and the prototype takes a position on
+it. Before a build or fetch runs on an executor, `stage` makes its inputs
+valid there:
+
+- the `.drv` closure and the input sources, which are in the local daemon,
+  where `nix-instantiate` wrote them;
+- the outputs it reads, wherever they were built.
+
+A missing path that a substituter has is fetched by the executor itself:
+`QueryValidPaths` with the substitute flag, which is Nix's
+`builders-use-substitutes`. Any other missing path is copied from a store
+that holds it, through vanalles: `NarFromPath` on the holder, streamed into
+`AddToStoreNar` on the destination, references first. This is the
+proposal's option 2, the client hop. It needs no cache credentials. It needs
+the destination to trust the client, since an input-addressed path built
+elsewhere has no signature the destination would accept. Option 3 (a cache
+as the hub) is not built: there is no push cache in this setup.
+
+So no output is copied home eagerly. It moves when a consumer is placed
+somewhere else, and the roots move home at the end.
+
+## The cost model
+
+For a ready job, each executor gets:
+
+```
+wait    until it has room for the job's charge, from its running jobs'
+        expected ends
+ship    per missing path: 0.5 ms locally, 5 ms over ssh (a round trip)
+        + bytes it must receive over the copy link
+        + bytes it must substitute over its own link
+run     expected duration × the host's measured speed
+```
+
+The lowest `wait + ship + run` wins. If that executor has no room now, the
+job waits for it. That is how a node stays where its inputs are when that is
+cheaper: an executor that built the input has nothing to ship. Ship counts
+paths and bytes, as the proposal measured. For typical nixpkgs paths the
+per-path cost is the larger term.
+
+What each store holds is asked once at the start, for every node's inputs,
+with one `QueryValidPaths` per executor. After that it is tracked as jobs and
+copies finish. Sizes come from `QueryPathInfo` when a holder answered,
+from the substituter's `narSize`, or from a guess: 4 KiB for a `.drv`,
+20 MiB for an output that has not been built yet.
+
+Substitutes always run at home. Network work has no inputs to ship, and home
+is where the next consumer most likely runs.
+
+`vanalles build` prints every multi-executor decision with all the terms:
+
+```
+place vanalles-fan-m2b-leaf2: local=wait 60.0+ship 0.0+run 60.0 *ssh:luna…=wait 0.0+ship 0.0+run 60.0
+place vanalles-fan-m2b: *local=wait 0.0+ship 0.1+run 60.0 ssh:luna…=wait 0.0+ship 11.9+run 60.0
+```
+
+## What was tested, and on what
+
+saturn and ganymede, the other two machines in the build pool, were offline
+on the tailnet when this was built (13 hours and 19 days). See
+[README.md](../../README.md#milestone-2-status). So the second executor in every test
+so far is luna itself over the tailnet:
+`ssh-ng://luna.tailaf2719.ts.net?remote-store=/pool/dev/vanalles-bench/r1`,
+which is an empty chroot store behind a real ssh session. This tests the
+transport, per-store validity, staging, copying both ways and the
+placement terms. It does not test speedup, because both executors share
+the same eight cores.
+
+The first run of the fan test (four 8-core leaves, then a root) sent one
+leaf to the empty remote store. Staging there copied 756 paths (the stdenv
+`.drv` closure and sources) in 24 s, about 32 ms per path over ssh. The
+root ran at home, after copying the remote leaf's output back.
+
+## Not done
+
+- **Subtrees.** Placement is per node and greedy. The proposal argues for
+  placing connected subtrees to cut fewer edges. Do that once traces from
+  real machines show which cuts the greedy rule makes.
+- **Batch uploads.** Staging sends one `AddToStoreNar` per path. On a
+  fresh executor the `.drv` closure is hundreds of paths. `AddMultipleToStore`
+  sends them in one framed stream, as iets does.
+- **`BuildDerivation`.** Sending the derivation inline would skip the `.drv`
+  closure upload entirely, as Nix's remote builders do. It needs the
+  whole ATerm (builder, args, env), which the parser drops today.
+- **Speed priors.** Every host starts at speed 1.0. A prior from core counts,
+  or a quick calibration build, would give the first placement something
+  to go on.
+- **Remote CPU time.** It is only measured locally (`measurement.md`).
+- **Liveness.** An executor that stops answering fails its jobs. It is not
+  routed around.
