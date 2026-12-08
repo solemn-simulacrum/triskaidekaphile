@@ -48,10 +48,26 @@ fresh_store() {
   nix copy --to "$store" --derivation "$drv" 2>/dev/null
 }
 
+# Deleting a multi-GB store on btrfs keeps the disk busy long after rm
+# returns, and the next run's unpack builds are I/O-bound: the first
+# precompile sets got slower run after run for this. So stores are kept
+# until the end, and each run waits for the disk to go quiet first.
+quiet_disk() {
+  sync
+  local i some
+  for i in $(seq 1 60); do
+    some=$(awk '/^some/ { sub("avg10=", "", $2); print int($2) }' /proc/pressure/io)
+    [ "$some" -lt 5 ] && return 0
+    sleep 5
+  done
+  echo "disk still busy (io pressure ${some}%) after 5 min; running anyway" >&2
+}
+
 run() {
   local variant=$1 round=$2
   local store=$scratch/$variant-$round
   fresh_store "$store"
+  quiet_disk
   # the daemon's builds remote-dispatch nothing, and build where we can write
   export NIX_CONFIG="build-dir = $store-build
 builders ="
@@ -82,9 +98,9 @@ builders ="
   local wall
   wall=$(echo "$t1 - $t0" | bc)
   printf '%s\t%s\t%.1f\t%s\n' "$round" "$variant" "$wall" "$status" | tee -a "$out/results.tsv"
-  chmod -R u+w "$store" "$store-build" 2>/dev/null || true
-  rm -rf "${store:?}" "${store:?}-build"
+  used+=("$store")
 }
+used=()
 
 printf 'round\tvariant\twall_s\tstatus\n' >"$out/results.tsv"
 echo "warm-up (not counted):"
@@ -97,5 +113,9 @@ for r in $(seq 1 "$rounds"); do
   for i in $(seq 0 $((n - 1))); do
     run "${variants[$(((i + r) % n))]}" "$r"
   done
+done
+for store in "${used[@]}"; do
+  chmod -R u+w "$store" "$store-build" 2>/dev/null || true
+  rm -rf "${store:?}" "${store:?}-build"
 done
 echo "results in $out"

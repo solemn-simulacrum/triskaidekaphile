@@ -61,6 +61,14 @@ lane: no lower-ranked CPU job starts before it. Without the reservation, a
 stream of small builds could keep a big build on the critical path waiting
 forever. Network jobs are not held back by it.
 
+**Feed idle cpu.** Upward rank assumes a job can start as soon as its inputs
+are ready, and two lanes break that. With learned costs, the toolchain
+downloads rank above every crate download and fill the network lane. The cpu
+idles, then the crates' unpack builds arrive together and compete with the
+critical compile. So while less than half the cpu is in use, a job that is
+the last missing input of a build goes first, ahead of rank.
+[history.md](history.md) has the trace that showed it.
+
 ## What it costs
 
 - **A cold run is pessimistic.** With no history, a build that sets
@@ -69,7 +77,11 @@ forever. Network jobs are not held back by it.
   together. The first run is the price of the second.
 - **One request per node.** Each request starts a goal in the daemon. That
   is cheap on a unix socket and over a long-lived ssh connection, but it is
-  not free. `docs/explanation/bench.md` has the numbers.
+  not free.
+- **References first.** The daemon substitutes a path's references before it
+  downloads the path. On the bench, `rustc` cannot start downloading until
+  `llvm-lib` is valid: 70–90 s of downloads in series on the critical path,
+  which no ordering of whole substitutions can shorten.
 - **The reservation is strict.** It is not EASY backfilling. A small job that
   would finish before the big one could start still waits. This is
   conservative, and it is the next thing to change once traces show the

@@ -31,7 +31,7 @@ That overhead is real time the job costs, so it belongs in the estimate.
 
 The daemon reports a build's user and system CPU time (worker protocol 1.37)
 only when it runs builds in cgroups. That is `use-cgroups`, which needs the
-`cgroups` experimental feature, and most machines run without it. Luna does.
+`cgroups` experimental feature. Most machines run without it, luna among them.
 
 The fallback reads the daemon worker from outside. The worker behind a
 connection is the process that reaps the builder. When a process is reaped,
@@ -60,10 +60,14 @@ what its CPU request is learned from.
 
 Not measured. A reaper's `/proc/PID/stat` has no peak RSS for its children.
 That figure is only in `getrusage(RUSAGE_CHILDREN)`, which only the reaper
-can call. The memory dimension runs on priors: 2 GiB for a build and 256 MiB
-for a fetch, against 80% of the machine's RAM. That caps cold concurrency
-at about twelve builds on a 31 GB machine. The fix is the daemon's cgroup
+can call. So the memory dimension runs on a prior derived from the cpu
+request: 1 GiB per core, at least 256 MiB, against 80% of the machine's RAM.
+A cold parallel build asks for 8 GiB on an 8-core machine, and a learned
+0.27-core unpack build asks for 256 MiB. The fix is the daemon's cgroup
 accounting, or a cgroup that vanalles owns when it runs the daemon itself.
+
+An earlier flat 2 GiB per build was the binding limit on the bench: twelve
+unpack builds at once, with cpu to spare ([history.md](history.md)).
 
 ## Priors
 
@@ -75,8 +79,8 @@ Each prior is chosen on the slow, large side. A cold run then oversizes jobs
 | substitute | net | 0 | 128 MiB | 0.3 s + bytes / 25 MB/s |
 | fetch | net | 0 | 256 MiB | 10 s |
 | build, `preferLocalBuild` | cpu | 0.25 | 256 MiB | 1 s |
-| build, `enableParallelBuilding` | cpu | all cores | 2 GiB | 60 s |
-| build | cpu | 1 | 2 GiB | 60 s |
+| build, `enableParallelBuilding` | cpu | all cores | 1 GiB per core | 60 s |
+| build | cpu | 1 | 1 GiB | 60 s |
 
 `preferLocalBuild` and `enableParallelBuilding` are only used before there
 is history. Once a pname has samples, the measured numbers replace them.

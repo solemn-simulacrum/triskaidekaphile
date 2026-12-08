@@ -89,6 +89,7 @@ DRV paths
 | Where do the costs come from, and how wrong can they be? | `docs/explanation/measurement.md` |
 | How does the bench stay repeatable? | `docs/explanation/bench.md` |
 | What does more than one executor take? | `docs/explanation/executors.md` |
+| What was tried and measured, and why it went? | `docs/explanation/history.md` |
 
 ## Conventions
 

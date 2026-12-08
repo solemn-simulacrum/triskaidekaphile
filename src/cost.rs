@@ -97,7 +97,12 @@ pub mod prior {
     /// Fixed cost of a substitute: narinfo, connection, registration.
     pub const SUBSTITUTE_BASE: Duration = Duration::from_millis(300);
     pub const LINK_BYTES_PER_S: f64 = 25e6;
-    pub const BUILD_MEM_MB: u32 = 2048;
+    /// Memory is not measured yet (docs/explanation/measurement.md), so a
+    /// build's memory follows its cpu request: a GiB per core, the usual
+    /// rule of thumb for compiles. A flat 2 GiB per build capped the
+    /// crate unpack builds (0.27 cores each) at twelve at once on the bench
+    /// (docs/explanation/history.md). Remove once peak memory is learned.
+    pub const MEM_MB_PER_CORE: u32 = 1024;
     pub const SMALL_MEM_MB: u32 = 256;
     /// A fetch averaging more than half a core goes to the cpu lane.
     pub const FETCH_CPU_LANE_CORES: f64 = 0.5;
@@ -185,11 +190,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                 lane: Lane::Cpu,
                 charge: Resources {
                     cpu_milli,
-                    mem_mb: if node.prefer_local {
-                        prior::SMALL_MEM_MB
-                    } else {
-                        prior::BUILD_MEM_MB
-                    },
+                    mem_mb: (cpu_milli * prior::MEM_MB_PER_CORE / 1000).max(prior::SMALL_MEM_MB),
                     net_slots: 0,
                 },
                 duration,
