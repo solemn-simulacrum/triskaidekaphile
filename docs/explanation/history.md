@@ -3,6 +3,25 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## Disk capacity: 250, 1,000 or unlimited
+
+*2026-12-08*
+
+**Question.** 250 operations per second for a spinning disk was a guess.
+Before the disk dimension existed, eight unpack builds and 24 downloads at
+once, nominally over 1,000 ops/s by the measured rates, ran fine. So is 250
+too strict?
+
+**Result.** No: it is the best of the three
+(`bench/results/2026-12-08-precompile-disk-sweep`, warm runs). 250 averaged
+154.0 s, 1,000 averaged 169.4 s, and unlimited 155.0 s once a network
+outlier is set aside (197.3 s with it). Without a cap, about 30 unpack builds
+run at once, and the critical `llvm-lib` substitution slows from 25–33 s to
+41–60 s. A block-operation count is a rough measure of a spinning disk's
+load, since merged sequential writes cost less than they count. It is still
+good enough to keep the disk from being oversubscribed. The default stays at
+250.
+
 ## A disk-short build holding the cpu lane
 
 *2026-12-08*

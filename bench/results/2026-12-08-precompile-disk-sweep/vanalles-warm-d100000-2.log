@@ -1,0 +1,1112 @@
+executor /pool/dev/vanalles-bench/vanalles-warm-d100000-2: 8 cores, 25426 MiB, 24 net slots, 100000 disk ops/s, 2.35.6, trusted
+planned 1544 derivations against /pool/dev/vanalles-bench/vanalles-warm-d100000-2 in 0.80s
+prefetching 75 of 314 substitutes (75 worth it, 75 with a signed narinfo; 4.2 MB/s down, 24.8 MB/s unpack; 0.35s)
+[    0.0s] start substitute libunistring-1.4.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   libidn2-2.3.8 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start substitute xgcc-16.2.0-libgcc (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   gcc-16.2.0-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start substitute gcc-16.2.0-libgcc (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   libxml2-2.15.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   zlib-1.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   libffi-3.8.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   bash-5.3p20 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start substitute linux-headers-7.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   glibc-2.44-57-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   gmp-6.3.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   isl-0.20 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   mpfr-4.2.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   libmpc-1.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   gmp-with-cxx-6.3.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   coreutils-9.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   acl-2.4.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   pcre2-10.49 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   attr-2.6.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   gawk-5.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   gnutar-1.35 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   xz-5.8.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] start prefetch   findutils-4.11.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.0s] done  prefetch   libidn2-2.3.8 in 0.0s (expected 0.3s) [1/554]
+[    0.0s] start prefetch   gnumake-4.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.1s] done  prefetch   gnumake-4.4.1 in 0.1s (expected 0.4s) [2/554]
+[    0.1s] start prefetch   diffutils-3.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.1s] done  prefetch   libffi-3.8.0 in 0.1s (expected 0.3s) [3/554]
+[    0.1s] start prefetch   ed-1.22.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.1s] done  prefetch   acl-2.4.0 in 0.1s (expected 0.3s) [4/554]
+[    0.1s] start prefetch   bzip2-1.0.8 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.2s] done  prefetch   attr-2.6.0 in 0.2s (expected 0.3s) [5/554]
+[    0.2s] start prefetch   gnugrep-3.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.2s] done  prefetch   bzip2-1.0.8 in 0.1s (expected 0.3s) [6/554]
+[    0.2s] start prefetch   gnused-4.10 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.2s] done  prefetch   zlib-1.4 in 0.2s (expected 0.3s) [7/554]
+[    0.2s] start prefetch   patch-2.8.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.3s] done  prefetch   libmpc-1.4.1 in 0.3s (expected 0.3s) [8/554]
+[    0.3s] start prefetch   patchelf-0.15.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.4s] done  prefetch   gmp-with-cxx-6.3.0 in 0.4s (expected 0.4s) [9/554]
+[    0.4s] start prefetch   gzip-1.15 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.5s] done  prefetch   mpfr-4.2.2 in 0.4s (expected 0.4s) [10/554]
+[    0.5s] start prefetch   xz-5.8.4-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.5s] done  prefetch   xz-5.8.4 in 0.5s (expected 0.4s) [11/554]
+[    0.5s] start prefetch   bzip2-1.0.8-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.5s] done  prefetch   patch-2.8.1 in 0.2s (expected 0.3s) [12/554]
+[    0.5s] start substitute gnu-config-2024-01-01 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.5s] done  prefetch   patchelf-0.15.2 in 0.3s (expected 0.3s) [13/554]
+[    0.5s] start prefetch   update-autotools-gnu-config-scripts-hook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   coreutils-9.12 in 0.6s (expected 0.5s) [14/554]
+[    0.6s] start prefetch   stdenv-linux-no-cc (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   gzip-1.15 in 0.2s (expected 0.3s) [15/554]
+[    0.6s] start substitute crate-toml-1.1.4+spec-1.1.0.tar.gz (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   gnused-4.10 in 0.4s (expected 0.3s) [16/554]
+[    0.6s] start prefetch   cargo-1.99.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   ed-1.22.6 in 0.5s (expected 0.3s) [17/554]
+[    0.6s] start prefetch   openssl-3.5.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   bzip2-1.0.8-bin in 0.1s (expected 0.3s) [18/554]
+[    0.6s] start prefetch   binutils-2.46-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   bash-5.3p20 in 0.6s (expected 0.4s) [19/554]
+[    0.6s] start prefetch   sqlite-3.54.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   xz-5.8.4-bin in 0.2s (expected 0.3s) [20/554]
+[    0.6s] start prefetch   krb5-1.22.3-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.6s] done  prefetch   update-autotools-gnu-config-scripts-hook in 0.1s (expected 0.3s) [21/554]
+[    0.6s] start substitute syn-3.0.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.7s] done  prefetch   stdenv-linux-no-cc in 0.1s (expected 0.3s) [22/554]
+[    0.7s] start substitute winnow-1.0.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.8s] done  prefetch   gnugrep-3.12 in 0.6s (expected 0.4s) [23/554]
+[    0.8s] start substitute hashbrown-0.17.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.9s] done  prefetch   diffutils-3.12 in 0.8s (expected 0.4s) [24/554]
+[    0.9s] start substitute serde_json-1.0.151 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    0.9s] done  prefetch   gmp-6.3.0 in 0.9s (expected 0.4s) [25/554]
+[    0.9s] start substitute indexmap-2.14.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.0s] done  prefetch   sqlite-3.54.0 in 0.4s (expected 0.6s) [26/554]
+[    1.0s] start substitute memchr-2.8.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.1s] done  prefetch   libxml2-2.15.4 in 1.1s (expected 0.4s) [27/554]
+[    1.1s] start substitute pretty_assertions-1.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.1s] done  prefetch   findutils-4.11.0 in 1.1s (expected 0.4s) [28/554]
+[    1.1s] start substitute yansi-1.0.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.1s] done  prefetch   binutils-2.46-lib in 0.5s (expected 0.5s) [29/554]
+[    1.1s] start substitute toml_edit-0.25.13+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.2s] done  prefetch   gawk-5.4.1 in 1.2s (expected 0.5s) [30/554]
+[    1.2s] start substitute serde-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.3s] done  substitute gcc-16.2.0-libgcc in 1.3s (expected 0.3s) [31/554]
+[    1.3s] start substitute proc-macro2-1.0.106 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.3s] done  substitute crate-toml-1.1.4+spec-1.1.0.tar.gz in 0.7s (expected 0.3s) [32/554]
+[    1.3s] start substitute unicode-ident-1.0.24 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.3s] done  prefetch   pcre2-10.49 in 1.3s (expected 0.4s) [33/554]
+[    1.3s] start substitute serde_core-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.3s] done  substitute gnu-config-2024-01-01 in 0.8s (expected 0.3s) [34/554]
+[    1.3s] start import     update-autotools-gnu-config-scripts-hook (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.3s] start substitute serde_derive-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.4s] done  substitute xgcc-16.2.0-libgcc in 1.4s (expected 0.3s) [35/554]
+[    1.4s] start substitute diff-0.1.13 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.4s] done  substitute libunistring-1.4.2 in 1.4s (expected 0.4s) [36/554]
+[    1.5s] start import     libidn2-2.3.8 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.5s] start substitute anyhow-1.0.104 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.5s] done  prefetch   gnutar-1.35 in 1.4s (expected 0.4s) [37/554]
+[    1.5s] start substitute toml_parser-1.1.3+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.5s] done  prefetch   krb5-1.22.3-lib in 0.9s (expected 0.5s) [38/554]
+[    1.5s] start substitute quote-1.0.45 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.5s] done  prefetch   glibc-2.44-57-bin in 1.5s (expected 0.5s) [39/554]
+[    1.5s] start substitute zmij-1.0.21 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.6s] done  prefetch   isl-0.20 in 1.6s (expected 0.5s) [40/554]
+[    1.6s] start substitute toml_datetime-1.1.1+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.8s] done  import     update-autotools-gnu-config-scripts-hook in 0.5s (expected 0.1s) [41/554]
+[    1.9s] done  substitute anyhow-1.0.104 in 0.5s (expected 0.3s) [42/554]
+[    1.9s] start substitute toml_writer-1.1.2+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.9s] done  substitute yansi-1.0.1 in 0.8s (expected 0.3s) [43/554]
+[    1.9s] start substitute itoa-1.0.18 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    1.9s] done  substitute proc-macro2-1.0.106 in 0.7s (expected 0.3s) [44/554]
+[    1.9s] start substitute serde_spanned-1.1.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  substitute unicode-ident-1.0.24 in 0.7s (expected 0.3s) [45/554]
+[    2.0s] start substitute equivalent-1.0.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  substitute serde_derive-1.0.229 in 0.7s (expected 0.3s) [46/554]
+[    2.0s] start prefetch   keyutils-1.6.3-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  substitute diff-0.1.13 in 0.6s (expected 0.3s) [47/554]
+[    2.0s] start prefetch   zstd-1.5.7 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  substitute pretty_assertions-1.4.1 in 0.9s (expected 0.3s) [48/554]
+[    2.0s] start prefetch   brotli-1.2.1-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  prefetch   keyutils-1.6.3-lib in 0.0s (expected 0.3s) [49/554]
+[    2.0s] start prefetch   libgit2-1.9.7-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.0s] done  substitute indexmap-2.14.0 in 1.1s (expected 0.3s) [50/554]
+[    2.0s] start prefetch   ngtcp2-1.26.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute hashbrown-0.17.0 in 1.2s (expected 0.3s) [51/554]
+[    2.1s] start prefetch   libssh2-1.11.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute serde_core-1.0.229 in 0.8s (expected 0.3s) [52/554]
+[    2.1s] start prefetch   nghttp3-1.19.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  prefetch   gcc-16.2.0-lib in 2.1s (expected 0.9s) [53/554]
+[    2.1s] start prefetch   llhttp-9.4.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute toml_edit-0.25.13+spec-1.1.0 in 1.0s (expected 0.3s) [54/554]
+[    2.1s] start prefetch   nghttp2-1.70.0-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute toml_writer-1.1.2+spec-1.1.0 in 0.2s (expected 0.3s) [55/554]
+[    2.1s] start substitute publicsuffix-list-0-unstable-2026-10-22 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute winnow-1.0.1 in 1.5s (expected 0.3s) [56/554]
+[    2.1s] start prefetch   libpsl-0.23.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute memchr-2.8.0 in 1.1s (expected 0.3s) [57/554]
+[    2.1s] start prefetch   curl-8.23.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute itoa-1.0.18 in 0.2s (expected 0.3s) [58/554]
+[    2.1s] start prefetch   rustc-wrapper-1.99.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute serde_spanned-1.1.1 in 0.2s (expected 0.3s) [59/554]
+[    2.1s] start prefetch   expand-response-params (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.1s] done  substitute equivalent-1.0.2 in 0.2s (expected 0.3s) [60/554]
+[    2.1s] start prefetch   cargo-auditable-0.7.7 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  prefetch   llhttp-9.4.4 in 0.0s (expected 0.3s) [61/554]
+[    2.2s] start prefetch   diffutils-3.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute serde_json-1.0.151 in 1.2s (expected 0.3s) [62/554]
+[    2.2s] start prefetch   stdenv-linux (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute toml_parser-1.1.3+spec-1.1.0 in 0.7s (expected 0.3s) [63/554]
+[    2.2s] start prefetch   auditable-cargo-1.99.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute serde-1.0.229 in 0.9s (expected 0.3s) [64/554]
+[    2.2s] start prefetch   cargo-setup-hook.sh (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute zmij-1.0.21 in 0.6s (expected 0.3s) [65/554]
+[    2.2s] start prefetch   cargo-build-hook.sh (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute quote-1.0.45 in 0.6s (expected 0.3s) [66/554]
+[    2.2s] start prefetch   cargo-check-hook.sh (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  import     libidn2-2.3.8 in 0.7s (expected 0.1s) [67/554]
+[    2.2s] done  substitute toml_datetime-1.1.1+spec-1.1.0 in 0.6s (expected 0.3s) [68/554]
+[    2.2s] start substitute glibc-2.44-57 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute syn-3.0.3 in 1.5s (expected 0.4s) [69/554]
+[    2.2s] start substitute cargo-install-hook.sh (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  substitute publicsuffix-list-0-unstable-2026-10-22 in 0.1s (expected 0.3s) [70/554]
+[    2.2s] start substitute writable-tmpdir-as-home-hook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.2s] done  prefetch   zstd-1.5.7 in 0.2s (expected 0.4s) [71/554]
+[    2.2s] start prefetch   openssl-3.5.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  prefetch   ngtcp2-1.26.0 in 0.2s (expected 0.3s) [72/554]
+[    2.3s] start prefetch   krb5-1.22.3-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  substitute cargo-install-hook.sh in 0.1s (expected 0.3s) [73/554]
+[    2.3s] start prefetch   openssl-3.5.9-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  prefetch   brotli-1.2.1-lib in 0.3s (expected 0.4s) [74/554]
+[    2.3s] start prefetch   krb5-1.22.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  substitute writable-tmpdir-as-home-hook in 0.1s (expected 0.3s) [75/554]
+[    2.3s] start prefetch   nghttp2-1.70.0-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  prefetch   nghttp3-1.19.0 in 0.2s (expected 0.3s) [76/554]
+[    2.3s] start prefetch   libssh2-1.11.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  prefetch   libssh2-1.11.1 in 0.3s (expected 0.3s) [77/554]
+[    2.3s] start prefetch   curl-8.23.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.3s] done  prefetch   rustc-wrapper-1.99.1 in 0.2s (expected 0.3s) [78/554]
+[    2.3s] start substitute nghttp2-1.70.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   expand-response-params in 0.2s (expected 0.3s) [79/554]
+[    2.4s] start prefetch   curl-8.23.0-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  substitute linux-headers-7.3 in 2.4s (expected 0.8s) [80/554]
+[    2.4s] start substitute zlib-1.4-static (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   stdenv-linux in 0.2s (expected 0.3s) [81/554]
+[    2.4s] start prefetch   zlib-1.4-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   auditable-cargo-1.99.1 in 0.2s (expected 0.3s) [82/554]
+[    2.4s] start prefetch   libssh2-1.11.1-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   nghttp2-1.70.0-lib in 0.3s (expected 0.3s) [83/554]
+[    2.4s] start substitute curl-8.23.0-man (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   cargo-setup-hook.sh in 0.3s (expected 0.3s) [84/554]
+[    2.4s] start prefetch   curl-8.23.0-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   cargo-build-hook.sh in 0.3s (expected 0.3s) [85/554]
+[    2.4s] start substitute cargo-src-libc-0.2.191 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.4s] done  prefetch   cargo-check-hook.sh in 0.3s (expected 0.3s) [86/554]
+[    2.4s] start substitute cargo-src-tokio-1.54.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.5s] done  prefetch   libpsl-0.23.3 in 0.3s (expected 0.3s) [87/554]
+[    2.5s] start substitute cargo-src-rustix-1.1.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.5s] done  substitute nghttp2-1.70.0 in 0.1s (expected 0.3s) [88/554]
+[    2.5s] start substitute cargo-src-prost-reflect-0.16.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.5s] done  substitute zlib-1.4-static in 0.1s (expected 0.3s) [89/554]
+[    2.5s] start substitute cargo-src-zstd-sys-2.2.0+zstd.1.6.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.5s] done  prefetch   libssh2-1.11.1-dev in 0.1s (expected 0.3s) [90/554]
+[    2.5s] start substitute cargo-src-libmimalloc-sys-0.1.49 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.6s] done  prefetch   zlib-1.4-dev in 0.2s (expected 0.3s) [91/554]
+[    2.6s] start substitute cargo-src-pin-project-1.1.13 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.6s] done  substitute curl-8.23.0-man in 0.2s (expected 0.3s) [92/554]
+[    2.6s] start substitute cargo-src-dashu-int-0.6.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.6s] done  prefetch   krb5-1.22.3 in 0.3s (expected 0.4s) [93/554]
+[    2.6s] start substitute cargo-src-libm-0.2.16 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.6s] done  prefetch   diffutils-3.12 in 0.5s (expected 0.4s) [94/554]
+[    2.6s] start substitute cargo-src-regex-automata-0.4.18 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.7s] done  prefetch   curl-8.23.0-dev in 0.3s (expected 0.3s) [95/554]
+[    2.7s] start substitute cargo-src-tower-0.5.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.7s] done  prefetch   libssh2-1.11.1 in 0.4s (expected 0.3s) [96/554]
+[    2.7s] start substitute cargo-src-syn-3.0.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.7s] done  substitute cargo-src-pin-project-1.1.13 in 0.2s (expected 0.3s) [97/554]
+[    2.7s] start substitute cargo-src-syn-2.0.119 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.8s] done  prefetch   curl-8.23.0-bin in 0.4s (expected 0.3s) [98/554]
+[    2.8s] start substitute cargo-src-tokio-util-0.7.19 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    2.9s] done  prefetch   nghttp2-1.70.0-lib in 0.6s (expected 0.3s) [99/554]
+[    2.9s] start substitute cargo-src-hyper-1.13.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.0s] done  substitute cargo-src-tower-0.5.3 in 0.3s (expected 0.3s) [100/554]
+[    3.0s] start substitute cargo-src-hyper-util-0.1.21 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.0s] done  substitute cargo-src-libm-0.2.16 in 0.3s (expected 0.3s) [101/554]
+[    3.0s] start substitute cargo-src-itertools-0.14.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.1s] done  prefetch   libgit2-1.9.7-lib in 1.1s (expected 0.5s) [102/554]
+[    3.1s] start substitute cargo-src-zlib-rs-0.6.8 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  substitute cargo-src-hyper-util-0.1.21 in 0.2s (expected 0.3s) [103/554]
+[    3.2s] start substitute cargo-src-pulldown-cmark-0.13.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  substitute cargo-src-tokio-util-0.7.19 in 0.4s (expected 0.3s) [104/554]
+[    3.2s] start substitute cargo-src-tonic-0.14.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  substitute cargo-src-syn-2.0.119 in 0.5s (expected 0.4s) [105/554]
+[    3.2s] start substitute cargo-src-miette-7.6.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  substitute cargo-src-hyper-1.13.0 in 0.3s (expected 0.3s) [106/554]
+[    3.2s] start substitute cargo-src-core-foundation-sys-0.8.7 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  prefetch   curl-8.23.0 in 1.1s (expected 0.4s) [107/554]
+[    3.2s] start substitute cargo-src-num-modular-0.6.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.2s] done  substitute cargo-src-dashu-int-0.6.2 in 0.6s (expected 0.4s) [108/554]
+[    3.2s] start substitute cargo-src-logos-codegen-0.16.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.3s] done  substitute cargo-src-itertools-0.14.0 in 0.3s (expected 0.3s) [109/554]
+[    3.3s] start substitute cargo-src-h2-0.4.19 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.3s] done  substitute cargo-src-zstd-sys-2.2.0+zstd.1.6.0 in 0.8s (expected 0.5s) [110/554]
+[    3.3s] start substitute cargo-src-serde_json-1.0.154 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  prefetch   curl-8.23.0 in 1.0s (expected 0.4s) [111/554]
+[    3.4s] start substitute cargo-src-rand-0.10.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  substitute cargo-src-core-foundation-sys-0.8.7 in 0.2s (expected 0.3s) [112/554]
+[    3.4s] start substitute cargo-src-indexmap-2.14.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  substitute cargo-src-num-modular-0.6.5 in 0.2s (expected 0.3s) [113/554]
+[    3.4s] start substitute cargo-src-prettyplease-0.2.37 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  prefetch   krb5-1.22.3-lib in 1.2s (expected 0.5s) [114/554]
+[    3.4s] start substitute cargo-src-rustls-webpki-0.103.16 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  substitute cargo-src-tonic-0.14.9 in 0.2s (expected 0.3s) [115/554]
+[    3.4s] start substitute cargo-src-security-framework-3.7.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.4s] done  substitute cargo-src-prost-reflect-0.16.5 in 1.0s (expected 0.3s) [116/554]
+[    3.5s] start substitute cargo-src-windows_i686_gnu-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.5s] done  substitute cargo-src-miette-7.6.0 in 0.3s (expected 0.3s) [117/554]
+[    3.5s] start substitute cargo-src-hashbrown-0.17.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.5s] done  substitute cargo-src-pulldown-cmark-0.13.4 in 0.3s (expected 0.3s) [118/554]
+[    3.5s] start substitute cargo-src-rstest-0.28.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-indexmap-2.14.2 in 0.2s (expected 0.3s) [119/554]
+[    3.6s] start substitute cargo-src-base64-0.22.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-zlib-rs-0.6.8 in 0.5s (expected 0.4s) [120/554]
+[    3.6s] start substitute cargo-src-protox-0.10.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-rand-0.10.4 in 0.2s (expected 0.3s) [121/554]
+[    3.6s] start substitute cargo-src-zstd-0.14.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-tokio-1.54.1 in 1.2s (expected 0.5s) [122/554]
+[    3.6s] start substitute cargo-src-http-1.5.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-prettyplease-0.2.37 in 0.2s (expected 0.3s) [123/554]
+[    3.6s] start substitute cargo-src-tar-0.4.46 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-serde_json-1.0.154 in 0.3s (expected 0.3s) [124/554]
+[    3.6s] start substitute cargo-src-prost-build-0.14.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.6s] done  substitute cargo-src-security-framework-3.7.0 in 0.2s (expected 0.3s) [125/554]
+[    3.6s] start substitute cargo-src-async-trait-0.1.92 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.7s] done  substitute cargo-src-rustix-1.1.6 in 1.2s (expected 0.4s) [126/554]
+[    3.7s] start substitute cargo-src-tokio-stream-0.1.19 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.7s] done  prefetch   openssl-3.5.9 in 3.1s (expected 1.0s) [127/554]
+[    3.7s] start substitute cargo-src-miette-derive-7.6.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-zstd-0.14.5 in 0.2s (expected 0.3s) [128/554]
+[    3.8s] start substitute cargo-src-cc-1.4.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-prost-build-0.14.4 in 0.2s (expected 0.3s) [129/554]
+[    3.8s] start substitute cargo-src-rstest_macros-0.28.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-async-trait-0.1.92 in 0.2s (expected 0.3s) [130/554]
+[    3.8s] start substitute cargo-src-protox-parse-0.10.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-tar-0.4.46 in 0.2s (expected 0.3s) [131/554]
+[    3.8s] start substitute cargo-src-http-body-util-0.1.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  prefetch   openssl-3.5.9-bin in 1.5s (expected 0.4s) [132/554]
+[    3.8s] start substitute cargo-src-windows_x86_64_gnullvm-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-h2-0.4.19 in 0.5s (expected 0.3s) [133/554]
+[    3.8s] start substitute cargo-src-rand_core-0.10.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-http-1.5.0 in 0.2s (expected 0.3s) [134/554]
+[    3.8s] start substitute cargo-src-libbz2-rs-sys-0.2.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-base64-0.22.1 in 0.3s (expected 0.3s) [135/554]
+[    3.8s] start substitute cargo-src-unicode-width-0.1.14 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.8s] done  substitute cargo-src-syn-3.0.5 in 1.1s (expected 0.4s) [136/554]
+[    3.8s] start substitute cargo-src-tokio-rustls-0.26.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-tokio-stream-0.1.19 in 0.2s (expected 0.3s) [137/554]
+[    3.9s] start substitute cargo-src-bzip2-0.6.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-miette-derive-7.6.0 in 0.1s (expected 0.3s) [138/554]
+[    3.9s] start substitute cargo-src-prost-derive-0.14.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-hashbrown-0.17.2 in 0.4s (expected 0.3s) [139/554]
+[    3.9s] start substitute cargo-src-prost-0.14.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-http-body-util-0.1.5 in 0.1s (expected 0.3s) [140/554]
+[    3.9s] start substitute cargo-src-logos-0.16.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-libbz2-rs-sys-0.2.5 in 0.1s (expected 0.3s) [141/554]
+[    3.9s] start substitute cargo-src-security-framework-sys-2.17.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-rand_core-0.10.1 in 0.1s (expected 0.3s) [142/554]
+[    3.9s] start substitute cargo-src-pin-project-internal-1.1.13 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    3.9s] done  substitute cargo-src-tokio-rustls-0.26.6 in 0.1s (expected 0.3s) [143/554]
+[    3.9s] start substitute cargo-src-httpdate-1.0.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-logos-codegen-0.16.1 in 0.7s (expected 0.3s) [144/554]
+[    4.0s] start substitute cargo-src-find-msvc-tools-0.1.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  prefetch   openssl-3.5.9 in 1.8s (expected 1.0s) [145/554]
+[    4.0s] start substitute cargo-src-md-5-0.11.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-bzip2-0.6.1 in 0.1s (expected 0.3s) [146/554]
+[    4.0s] start substitute cargo-src-digest-0.11.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-regex-automata-0.4.18 in 1.4s (expected 0.5s) [147/554]
+[    4.0s] start substitute cargo-src-unicase-2.9.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-prost-derive-0.14.6 in 0.1s (expected 0.3s) [148/554]
+[    4.0s] start substitute cargo-src-hyper-timeout-0.5.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-prost-0.14.6 in 0.1s (expected 0.3s) [149/554]
+[    4.0s] start substitute cargo-src-pkg-config-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-httpdate-1.0.3 in 0.1s (expected 0.3s) [150/554]
+[    4.0s] start substitute cargo-src-bitflags-2.13.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.0s] done  substitute cargo-src-security-framework-sys-2.17.0 in 0.1s (expected 0.3s) [151/554]
+[    4.1s] start substitute cargo-src-core-foundation-0.10.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  prefetch   cargo-auditable-0.7.7 in 1.9s (expected 0.5s) [152/554]
+[    4.1s] start substitute cargo-src-rustls-native-certs-0.8.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-pin-project-internal-1.1.13 in 0.1s (expected 0.3s) [153/554]
+[    4.1s] start substitute cargo-src-tonic-prost-build-0.14.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-find-msvc-tools-0.1.12 in 0.1s (expected 0.3s) [154/554]
+[    4.1s] start substitute cargo-src-http-body-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-md-5-0.11.0 in 0.1s (expected 0.3s) [155/554]
+[    4.1s] start substitute cargo-src-jobserver-0.1.35 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-digest-0.11.3 in 0.1s (expected 0.3s) [156/554]
+[    4.1s] start substitute cargo-src-const-oid-0.10.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-unicase-2.9.0 in 0.1s (expected 0.3s) [157/554]
+[    4.1s] start substitute cargo-src-cpufeatures-0.3.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-rustls-webpki-0.103.16 in 0.7s (expected 0.3s) [158/554]
+[    4.1s] start substitute cargo-src-either-1.18.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.1s] done  substitute cargo-src-unicode-width-0.1.14 in 0.3s (expected 0.3s) [159/554]
+[    4.1s] start substitute cargo-src-glob-0.3.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-bitflags-2.13.2 in 0.1s (expected 0.3s) [160/554]
+[    4.2s] start substitute cargo-src-tonic-build-0.14.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-core-foundation-0.10.1 in 0.1s (expected 0.3s) [161/554]
+[    4.2s] start substitute cargo-src-fixedbitset-0.5.7 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-windows_i686_gnu-0.52.6 in 0.7s (expected 0.5s) [162/554]
+[    4.2s] start substitute cargo-src-dashu-base-0.6.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-rstest-0.28.0 in 0.6s (expected 0.3s) [163/554]
+[    4.2s] start substitute cargo-src-relative-path-1.9.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-tonic-prost-build-0.14.9 in 0.1s (expected 0.3s) [164/554]
+[    4.2s] start substitute cargo-src-prost-types-0.14.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-pkg-config-0.3.34 in 0.1s (expected 0.3s) [165/554]
+[    4.2s] start substitute cargo-src-sha1-0.11.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-http-body-1.1.0 in 0.1s (expected 0.3s) [166/554]
+[    4.2s] start substitute cargo-src-multimap-0.10.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-windows_x86_64_gnullvm-0.52.6 in 0.4s (expected 0.4s) [167/554]
+[    4.2s] start substitute cargo-src-futures-channel-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-jobserver-0.1.35 in 0.1s (expected 0.3s) [168/554]
+[    4.2s] start substitute cargo-src-cty-0.2.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-protox-0.10.0 in 0.6s (expected 0.3s) [169/554]
+[    4.2s] start substitute cargo-src-socket2-0.6.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-libc-0.2.191 in 1.8s (expected 0.5s) [170/554]
+[    4.2s] start substitute cargo-src-block-buffer-0.12.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-cpufeatures-0.3.1 in 0.1s (expected 0.3s) [171/554]
+[    4.2s] start substitute cargo-src-pulldown-cmark-to-cmark-22.0.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-either-1.18.0 in 0.1s (expected 0.3s) [172/554]
+[    4.2s] start substitute cargo-src-zstd-safe-8.4.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-glob-0.3.4 in 0.1s (expected 0.3s) [173/554]
+[    4.2s] start substitute cargo-src-static_assertions-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-tonic-build-0.14.9 in 0.1s (expected 0.3s) [174/554]
+[    4.2s] start substitute cargo-src-lock_api-0.4.14 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-const-oid-0.10.2 in 0.1s (expected 0.3s) [175/554]
+[    4.2s] start substitute cargo-src-alloc-no-stdlib-3.0.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-fixedbitset-0.5.7 in 0.1s (expected 0.3s) [176/554]
+[    4.2s] start substitute cargo-src-smallvec-1.16.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-dashu-base-0.6.1 in 0.1s (expected 0.3s) [177/554]
+[    4.2s] start substitute cargo-src-filetime-0.2.29 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-futures-channel-0.3.34 in 0.1s (expected 0.3s) [178/554]
+[    4.2s] start substitute cargo-src-alloc-stdlib-0.3.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-multimap-0.10.1 in 0.1s (expected 0.3s) [179/554]
+[    4.2s] start substitute cargo-src-atomic-waker-1.1.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-sha1-0.11.0 in 0.1s (expected 0.3s) [180/554]
+[    4.2s] start substitute cargo-src-tower-service-0.3.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.2s] done  substitute cargo-src-relative-path-1.9.3 in 0.1s (expected 0.3s) [181/554]
+[    4.2s] start substitute cargo-src-tower-layer-0.3.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-rstest_macros-0.28.0 in 0.5s (expected 0.3s) [182/554]
+[    4.3s] start substitute cargo-src-tonic-prost-0.14.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-block-buffer-0.12.1 in 0.1s (expected 0.3s) [183/554]
+[    4.3s] start substitute cargo-src-schannel-0.1.29 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-static_assertions-1.1.0 in 0.1s (expected 0.3s) [184/554]
+[    4.3s] start substitute cargo-src-crypto-common-0.2.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-lock_api-0.4.14 in 0.1s (expected 0.3s) [185/554]
+[    4.3s] start substitute cargo-src-hybrid-array-0.4.15 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-socket2-0.6.5 in 0.1s (expected 0.3s) [186/554]
+[    4.3s] start substitute cargo-src-openssl-probe-0.2.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-alloc-no-stdlib-3.0.0 in 0.1s (expected 0.3s) [187/554]
+[    4.3s] start substitute cargo-src-tokio-macros-2.7.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-smallvec-1.16.6 in 0.1s (expected 0.3s) [188/554]
+[    4.3s] start substitute cargo-src-percent-encoding-2.3.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-zstd-safe-8.4.0 in 0.1s (expected 0.3s) [189/554]
+[    4.3s] start substitute cargo-src-try-lock-0.2.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-prost-types-0.14.4 in 0.1s (expected 0.3s) [190/554]
+[    4.3s] start substitute cargo-src-sync_wrapper-1.0.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-filetime-0.2.29 in 0.1s (expected 0.3s) [191/554]
+[    4.3s] start substitute cargo-src-want-0.3.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-protox-parse-0.10.0 in 0.5s (expected 0.3s) [192/554]
+[    4.3s] start substitute cargo-src-futures-sink-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-pulldown-cmark-to-cmark-22.0.1 in 0.1s (expected 0.3s) [193/554]
+[    4.3s] start substitute cargo-src-logos-derive-0.16.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-tower-service-0.3.3 in 0.1s (expected 0.3s) [194/554]
+[    4.3s] start substitute cargo-src-mimalloc-0.1.52 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-logos-0.16.1 in 0.4s (expected 0.3s) [195/554]
+[    4.3s] start substitute cargo-package-windows-sys-0.52.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-cc-1.4.5 in 0.6s (expected 0.3s) [196/554]
+[    4.3s] start substitute cargo-package-windows-sys-0.61.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-tonic-prost-0.14.9 in 0.1s (expected 0.3s) [197/554]
+[    4.3s] start substitute cargo-package-ring-0.17.14 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-atomic-waker-1.1.2 in 0.1s (expected 0.3s) [198/554]
+[    4.3s] start substitute cargo-package-linux-raw-sys-0.12.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-openssl-probe-0.2.1 in 0.1s (expected 0.3s) [199/554]
+[    4.3s] start substitute cargo-package-windows_i686_msvc-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-schannel-0.1.29 in 0.1s (expected 0.3s) [200/554]
+[    4.3s] start substitute cargo-package-windows_x86_64_gnu-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-tower-layer-0.3.3 in 0.1s (expected 0.3s) [201/554]
+[    4.3s] start substitute cargo-package-windows_aarch64_msvc-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.3s] done  substitute cargo-src-crypto-common-0.2.2 in 0.1s (expected 0.3s) [202/554]
+[    4.4s] start substitute cargo-package-windows_x86_64_msvc-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-alloc-stdlib-0.3.0 in 0.1s (expected 0.3s) [203/554]
+[    4.4s] start substitute cargo-package-petgraph-0.8.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-futures-sink-0.3.34 in 0.1s (expected 0.3s) [204/554]
+[    4.4s] start substitute cargo-package-tracing-0.1.44 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-hybrid-array-0.4.15 in 0.1s (expected 0.3s) [205/554]
+[    4.4s] start substitute cargo-package-windows_i686_gnullvm-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-libmimalloc-sys-0.1.49 in 1.8s (expected 0.4s) [206/554]
+[    4.4s] start substitute cargo-package-windows_aarch64_gnullvm-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-tokio-macros-2.7.2 in 0.1s (expected 0.3s) [207/554]
+[    4.4s] start substitute cargo-package-regex-syntax-0.8.11 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-try-lock-0.2.5 in 0.1s (expected 0.3s) [208/554]
+[    4.4s] start substitute cargo-package-winnow-1.0.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-sync_wrapper-1.0.2 in 0.1s (expected 0.3s) [209/554]
+[    4.4s] start substitute cargo-package-aho-corasick-1.1.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-logos-derive-0.16.1 in 0.1s (expected 0.3s) [210/554]
+[    4.4s] start substitute cargo-package-futures-util-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-want-0.3.2 in 0.1s (expected 0.3s) [211/554]
+[    4.4s] start substitute cargo-package-hashbrown-0.15.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-percent-encoding-2.3.2 in 0.1s (expected 0.3s) [212/554]
+[    4.4s] start substitute cargo-package-regex-1.13.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-mimalloc-0.1.52 in 0.1s (expected 0.3s) [213/554]
+[    4.4s] start substitute cargo-package-mio-1.2.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-hyper-timeout-0.5.2 in 0.4s (expected 0.3s) [214/554]
+[    4.4s] start substitute cargo-package-base64-0.23.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.4s] done  substitute cargo-src-cty-0.2.2 in 0.2s (expected 0.3s) [215/554]
+[    4.4s] start substitute cargo-package-typenum-1.20.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.7s] done  substitute cargo-src-rustls-native-certs-0.8.5 in 0.7s (expected 0.3s) [216/554]
+[    4.7s] start substitute cargo-package-memchr-2.8.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.8s] done  substitute cargo-package-base64-0.23.1 in 0.4s (expected 0.3s) [217/554]
+[    4.8s] start substitute cargo-package-serde-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.8s] done  substitute cargo-package-aho-corasick-1.1.5 in 0.4s (expected 0.3s) [218/554]
+[    4.8s] start substitute cargo-package-bytes-1.12.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.9s] done  substitute cargo-package-mio-1.2.3 in 0.5s (expected 0.3s) [219/554]
+[    4.9s] start substitute cargo-package-miniz_oxide-0.9.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.9s] done  substitute cargo-package-hashbrown-0.15.5 in 0.5s (expected 0.3s) [220/554]
+[    4.9s] start substitute cargo-package-miniz_oxide-0.8.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    4.9s] done  substitute cargo-package-regex-1.13.1 in 0.5s (expected 0.3s) [221/554]
+[    4.9s] start substitute cargo-package-r-efi-6.0.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.0s] done  substitute cargo-package-typenum-1.20.1 in 0.5s (expected 0.3s) [222/554]
+[    5.0s] start substitute cargo-package-serde_derive-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.0s] done  substitute cargo-package-futures-util-0.3.34 in 0.6s (expected 0.3s) [223/554]
+[    5.0s] start substitute cargo-package-serde_core-1.0.229 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.0s] done  substitute cargo-package-winnow-1.0.4 in 0.6s (expected 0.3s) [224/554]
+[    5.0s] start substitute cargo-package-tracing-core-0.1.36 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.1s] done  substitute cargo-package-miniz_oxide-0.8.9 in 0.2s (expected 0.3s) [225/554]
+[    5.1s] start substitute cargo-package-proc-macro2-1.0.107 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.1s] done  substitute cargo-package-serde-1.0.229 in 0.3s (expected 0.3s) [226/554]
+[    5.1s] start substitute cargo-package-log-0.4.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.1s] done  substitute cargo-package-bytes-1.12.1 in 0.3s (expected 0.3s) [227/554]
+[    5.1s] start substitute cargo-package-unicode-ident-1.0.24 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.1s] done  substitute cargo-package-r-efi-6.0.0 in 0.2s (expected 0.3s) [228/554]
+[    5.1s] start substitute cargo-package-getrandom-0.4.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.2s] done  substitute cargo-package-serde_derive-1.0.229 in 0.2s (expected 0.3s) [229/554]
+[    5.2s] start substitute cargo-package-anyhow-1.0.104 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.2s] done  substitute cargo-package-regex-syntax-0.8.11 in 0.8s (expected 0.4s) [230/554]
+[    5.2s] start substitute cargo-package-httparse-1.10.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.2s] done  substitute cargo-package-serde_core-1.0.229 in 0.2s (expected 0.3s) [231/554]
+[    5.2s] start substitute cargo-package-parking_lot-0.12.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.2s] done  substitute cargo-package-miniz_oxide-0.9.1 in 0.3s (expected 0.3s) [232/554]
+[    5.2s] start substitute cargo-package-tempfile-3.27.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.2s] done  substitute cargo-package-tracing-core-0.1.36 in 0.2s (expected 0.3s) [233/554]
+[    5.2s] start substitute cargo-package-tracing-attributes-0.1.31 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.3s] done  substitute cargo-package-proc-macro2-1.0.107 in 0.2s (expected 0.3s) [234/554]
+[    5.3s] start substitute cargo-package-getrandom-0.2.17 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.3s] done  substitute cargo-package-log-0.4.34 in 0.2s (expected 0.3s) [235/554]
+[    5.3s] start substitute cargo-package-rustls-pki-types-1.15.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.3s] done  substitute cargo-package-unicode-ident-1.0.24 in 0.2s (expected 0.3s) [236/554]
+[    5.3s] start substitute cargo-package-once_cell-1.21.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.3s] done  substitute cargo-package-getrandom-0.4.3 in 0.2s (expected 0.3s) [237/554]
+[    5.3s] start substitute cargo-package-parking_lot_core-0.9.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.4s] done  substitute cargo-package-httparse-1.10.1 in 0.2s (expected 0.3s) [238/554]
+[    5.4s] start substitute cargo-package-arrayvec-0.7.8 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.4s] done  substitute cargo-package-anyhow-1.0.104 in 0.2s (expected 0.3s) [239/554]
+[    5.4s] start substitute cargo-package-semver-1.0.28 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.4s] done  substitute cargo-package-tempfile-3.27.0 in 0.2s (expected 0.3s) [240/554]
+[    5.4s] start substitute cargo-package-pin-project-lite-0.2.17 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.5s] done  substitute cargo-package-tracing-attributes-0.1.31 in 0.2s (expected 0.3s) [241/554]
+[    5.5s] start substitute cargo-package-quote-1.0.47 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.5s] done  substitute cargo-package-memchr-2.8.3 in 0.8s (expected 0.3s) [242/554]
+[    5.5s] start substitute cargo-package-redox_syscall-0.5.18 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.6s] done  substitute cargo-package-parking_lot-0.12.5 in 0.4s (expected 0.3s) [243/554]
+[    5.6s] start substitute cargo-package-thiserror-2.0.20 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.6s] done  substitute cargo-package-getrandom-0.2.17 in 0.3s (expected 0.3s) [244/554]
+[    5.6s] start substitute cargo-package-wasi-0.11.1+wasi-snapshot-preview1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.7s] done  substitute cargo-package-rustls-pki-types-1.15.1 in 0.4s (expected 0.3s) [245/554]
+[    5.7s] start substitute cargo-package-zmij-1.0.23 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.7s] done  substitute cargo-package-parking_lot_core-0.9.12 in 0.4s (expected 0.3s) [246/554]
+[    5.7s] start substitute cargo-package-zeroize-1.9.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.7s] done  substitute cargo-package-once_cell-1.21.4 in 0.4s (expected 0.3s) [247/554]
+[    5.7s] start substitute cargo-package-thiserror-impl-2.0.20 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.7s] done  substitute cargo-package-windows_aarch64_gnullvm-0.52.6 in 1.4s (expected 0.4s) [248/554]
+[    5.7s] start substitute cargo-package-foldhash-0.1.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.8s] done  substitute cargo-package-windows_i686_gnullvm-0.52.6 in 1.4s (expected 0.4s) [249/554]
+[    5.8s] start substitute cargo-package-fastrand-2.5.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.8s] done  substitute cargo-package-arrayvec-0.7.8 in 0.4s (expected 0.3s) [250/554]
+[    5.8s] start substitute cargo-package-rustversion-1.0.23 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.8s] done  substitute cargo-package-semver-1.0.28 in 0.4s (expected 0.3s) [251/554]
+[    5.8s] start substitute cargo-package-slab-0.4.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.9s] done  substitute cargo-package-windows_x86_64_msvc-0.52.6 in 1.5s (expected 0.5s) [252/554]
+[    5.9s] start substitute cargo-package-shlex-2.0.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.9s] done  substitute cargo-package-quote-1.0.47 in 0.4s (expected 0.3s) [253/554]
+[    5.9s] start substitute cargo-package-simd-adler32-0.3.10 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.9s] done  substitute cargo-package-wasi-0.11.1+wasi-snapshot-preview1 in 0.3s (expected 0.3s) [254/554]
+[    5.9s] start substitute cargo-package-subtle-2.6.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    5.9s] done  substitute cargo-package-redox_syscall-0.5.18 in 0.4s (expected 0.3s) [255/554]
+[    5.9s] start substitute cargo-package-futures-core-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.0s] done  substitute cargo-package-zeroize-1.9.0 in 0.3s (expected 0.3s) [256/554]
+[    6.0s] start substitute cargo-package-untrusted-0.9.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.0s] done  substitute cargo-package-zmij-1.0.23 in 0.3s (expected 0.3s) [257/554]
+[    6.0s] start substitute cargo-package-adler2-2.0.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.0s] done  substitute cargo-package-windows_i686_msvc-0.52.6 in 1.7s (expected 0.5s) [258/554]
+[    6.0s] start substitute cargo-package-rustc_version-0.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.0s] done  substitute cargo-package-thiserror-impl-2.0.20 in 0.3s (expected 0.3s) [259/554]
+[    6.0s] start substitute cargo-package-errno-0.3.14 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.0s] done  substitute cargo-package-fastrand-2.5.0 in 0.3s (expected 0.3s) [260/554]
+[    6.0s] start substitute cargo-package-scopeguard-1.2.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.1s] done  substitute cargo-package-foldhash-0.1.5 in 0.3s (expected 0.3s) [261/554]
+[    6.1s] start substitute cargo-package-futures-task-0.3.34 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.1s] done  substitute cargo-package-slab-0.4.12 in 0.3s (expected 0.3s) [262/554]
+[    6.1s] start substitute cargo-package-heck-0.5.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.1s] done  substitute cargo-package-shlex-2.0.1 in 0.2s (expected 0.3s) [263/554]
+[    6.1s] start substitute cargo-package-fnv-1.0.7 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.1s] done  substitute cargo-package-simd-adler32-0.3.10 in 0.2s (expected 0.3s) [264/554]
+[    6.1s] start substitute cargo-package-cfg-if-1.0.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.1s] done  substitute cargo-package-subtle-2.6.1 in 0.2s (expected 0.3s) [265/554]
+[    6.1s] start substitute cargo-package-equivalent-1.0.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-tracing-0.1.44 in 1.8s (expected 0.4s) [266/554]
+[    6.2s] start substitute cargo-package-windows-targets-0.52.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-futures-core-0.3.34 in 0.2s (expected 0.3s) [267/554]
+[    6.2s] start substitute cargo-package-windows-link-0.2.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-windows_aarch64_msvc-0.52.6 in 1.8s (expected 0.5s) [268/554]
+[    6.2s] start substitute cargo-package-rustc-hash-2.1.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-rustversion-1.0.23 in 0.4s (expected 0.3s) [269/554]
+[    6.2s] start substitute dummyBuild.rs (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-pin-project-lite-0.2.17 in 0.8s (expected 0.3s) [270/554]
+[    6.2s] start prefetch   xxhash-0.8.4 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-windows_x86_64_gnu-0.52.6 in 1.9s (expected 0.5s) [271/554]
+[    6.2s] start prefetch   lz4-1.10.0-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.2s] done  substitute cargo-package-thiserror-2.0.20 in 0.7s (expected 0.3s) [272/554]
+[    6.2s] start prefetch   zstd-1.5.7-bin (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-scopeguard-1.2.0 in 0.2s (expected 0.3s) [273/554]
+[    6.3s] start prefetch   popt-1.19 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-errno-0.3.14 in 0.2s (expected 0.3s) [274/554]
+[    6.3s] start prefetch   rsync-3.5.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-adler2-2.0.1 in 0.3s (expected 0.3s) [275/554]
+[    6.3s] start prefetch   zstd-1.5.7-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-rustc_version-0.4.1 in 0.2s (expected 0.3s) [276/554]
+[    6.3s] start substitute inheritCargoArtifactsHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-untrusted-0.9.0 in 0.3s (expected 0.3s) [277/554]
+[    6.3s] start substitute installCargoArtifactsHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-fnv-1.0.7 in 0.2s (expected 0.3s) [278/554]
+[    6.3s] start substitute configureCargoCommonVarsHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-heck-0.5.0 in 0.2s (expected 0.3s) [279/554]
+[    6.3s] start substitute configureCargoVendoredDepsHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-futures-task-0.3.34 in 0.2s (expected 0.3s) [280/554]
+[    6.3s] start substitute cargoHelperFunctionsHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-windows-targets-0.52.6 in 0.1s (expected 0.3s) [281/554]
+[    6.3s] start substitute replaceCargoLockHook (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    6.3s] done  substitute cargo-package-windows-link-0.2.1 in 0.1s (expected 0.3s) [282/554]
+[    6.3s] done  substitute cargo-package-rustc-hash-2.1.3 in 0.1s (expected 0.3s) [283/554]
+[    6.3s] done  substitute dummyBuild.rs in 0.1s (expected 0.3s) [284/554]
+[    6.3s] done  substitute cargo-package-equivalent-1.0.2 in 0.2s (expected 0.3s) [285/554]
+[    6.3s] done  substitute inheritCargoArtifactsHook in 0.1s (expected 0.3s) [286/554]
+[    6.3s] done  substitute cargo-package-cfg-if-1.0.4 in 0.2s (expected 0.3s) [287/554]
+[    6.3s] done  prefetch   xxhash-0.8.4 in 0.1s (expected 0.3s) [288/554]
+[    6.3s] done  substitute installCargoArtifactsHook in 0.1s (expected 0.3s) [289/554]
+[    6.4s] done  prefetch   lz4-1.10.0-lib in 0.1s (expected 0.3s) [290/554]
+[    6.4s] done  substitute configureCargoVendoredDepsHook in 0.1s (expected 0.3s) [291/554]
+[    6.4s] done  substitute replaceCargoLockHook in 0.1s (expected 0.3s) [292/554]
+[    6.4s] done  prefetch   popt-1.19 in 0.1s (expected 0.3s) [293/554]
+[    6.4s] done  substitute configureCargoCommonVarsHook in 0.1s (expected 0.3s) [294/554]
+[    6.4s] done  substitute cargoHelperFunctionsHook in 0.1s (expected 0.3s) [295/554]
+[    6.4s] done  substitute cargo-package-petgraph-0.8.3 in 2.1s (expected 0.5s) [296/554]
+[    6.4s] done  prefetch   zstd-1.5.7-dev in 0.2s (expected 0.3s) [297/554]
+[    6.4s] done  prefetch   zstd-1.5.7-bin in 0.2s (expected 0.3s) [298/554]
+[    6.5s] done  substitute cargo-package-ring-0.17.14 in 2.1s (expected 0.7s) [299/554]
+[    6.5s] done  substitute cargo-package-linux-raw-sys-0.12.1 in 2.2s (expected 0.6s) [300/554]
+[    6.6s] done  substitute cargo-package-windows-sys-0.52.0 in 2.3s (expected 1.0s) [301/554]
+[    6.6s] done  prefetch   rsync-3.5.2 in 0.4s (expected 0.4s) [302/554]
+[    6.8s] done  prefetch   cargo-1.99.1 in 6.2s (expected 2.4s) [303/554]
+[    7.1s] done  substitute cargo-package-windows-sys-0.61.2 in 2.7s (expected 1.0s) [304/554]
+[    7.2s] done  substitute glibc-2.44-57 in 5.0s (expected 2.3s) [305/554]
+[    7.2s] start import     gcc-16.2.0-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     libxml2-2.15.4 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     zlib-1.4 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     libffi-3.8.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     bash-5.3p20 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     glibc-2.44-57-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     gmp-6.3.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     acl-2.4.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     attr-2.6.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     pcre2-10.49 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     gawk-5.4.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     xz-5.8.4 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     ed-1.22.6 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     bzip2-1.0.8 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     gnumake-4.4.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.2s] start import     gnused-4.10 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.3s] done  import     libxml2-2.15.4 in 0.1s (expected 0.2s) [306/554]
+[    7.3s] start import     gzip-1.15 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.5s] done  import     bzip2-1.0.8 in 0.3s (expected 0.1s) [307/554]
+[    7.6s] start import     bzip2-1.0.8-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.5s] done  import     gzip-1.15 in 0.2s (expected 0.1s) [308/554]
+[    7.6s] start import     openssl-3.5.9 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.7s] done  import     gmp-6.3.0 in 0.5s (expected 0.1s) [309/554]
+[    7.7s] start import     mpfr-4.2.2 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.7s] done  import     bzip2-1.0.8-bin in 0.1s (expected 0.1s) [310/554]
+[    7.7s] start import     isl-0.20 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.7s] done  import     libffi-3.8.0 in 0.6s (expected 0.1s) [311/554]
+[    7.7s] start import     keyutils-1.6.3-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.8s] done  import     attr-2.6.0 in 0.6s (expected 0.1s) [312/554]
+[    7.8s] start import     brotli-1.2.1-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.8s] done  import     keyutils-1.6.3-lib in 0.1s (expected 0.1s) [313/554]
+[    7.8s] start import     llhttp-9.4.4 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.9s] done  import     mpfr-4.2.2 in 0.2s (expected 0.1s) [314/554]
+[    7.9s] start import     libmpc-1.4.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.9s] done  import     zlib-1.4 in 0.7s (expected 0.1s) [315/554]
+[    7.9s] start substitute file-5.48 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.9s] start import     binutils-2.46-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.9s] done  import     llhttp-9.4.4 in 0.1s (expected 0.1s) [316/554]
+[    7.9s] start import     sqlite-3.54.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    7.9s] done  import     ed-1.22.6 in 0.7s (expected 0.1s) [317/554]
+[    7.9s] start import     patch-2.8.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.0s] done  import     libmpc-1.4.1 in 0.1s (expected 0.1s) [318/554]
+[    8.0s] start import     nghttp3-1.19.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.0s] done  import     patch-2.8.1 in 0.1s (expected 0.1s) [319/554]
+[    8.0s] start import     nghttp2-1.70.0-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.0s] done  import     brotli-1.2.1-lib in 0.2s (expected 0.1s) [320/554]
+[    8.0s] start import     libpsl-0.23.3 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.1s] done  import     acl-2.4.0 in 0.9s (expected 0.1s) [321/554]
+[    8.1s] start import     gnutar-1.35 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.1s] done  import     gnused-4.10 in 0.9s (expected 0.1s) [322/554]
+[    8.1s] start import     expand-response-params (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.1s] done  import     nghttp3-1.19.0 in 0.1s (expected 0.1s) [323/554]
+[    8.1s] start import     openssl-3.5.9 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.1s] done  import     pcre2-10.49 in 0.9s (expected 0.2s) [324/554]
+[    8.1s] start import     gnugrep-3.12 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     libpsl-0.23.3 in 0.1s (expected 0.1s) [325/554]
+[    8.2s] start import     nghttp2-1.70.0-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     expand-response-params in 0.1s (expected 0.1s) [326/554]
+[    8.2s] start import     zlib-1.4-dev (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     nghttp2-1.70.0-lib in 0.1s (expected 0.1s) [327/554]
+[    8.2s] start import     xxhash-0.8.4 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     glibc-2.44-57-bin in 1.0s (expected 0.2s) [328/554]
+[    8.2s] start substitute glibc-2.44-57-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] start import     lz4-1.10.0-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     bash-5.3p20 in 1.1s (expected 0.2s) [329/554]
+[    8.2s] start import     popt-1.19 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.2s] done  import     zlib-1.4-dev in 0.1s (expected 0.1s) [330/554]
+[    8.3s] done  import     nghttp2-1.70.0-lib in 0.1s (expected 0.1s) [331/554]
+[    8.3s] start substitute nghttp2-1.70.0-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.3s] done  import     isl-0.20 in 0.6s (expected 0.2s) [332/554]
+[    8.3s] done  import     lz4-1.10.0-lib in 0.1s (expected 0.1s) [333/554]
+[    8.3s] done  import     xz-5.8.4 in 1.1s (expected 0.1s) [334/554]
+[    8.3s] start import     xz-5.8.4-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.3s] done  import     binutils-2.46-lib in 0.4s (expected 0.2s) [335/554]
+[    8.3s] done  import     xxhash-0.8.4 in 0.2s (expected 0.1s) [336/554]
+[    8.4s] done  import     xz-5.8.4-bin in 0.1s (expected 0.1s) [337/554]
+[    8.4s] done  import     gnumake-4.4.1 in 1.2s (expected 0.2s) [338/554]
+[    8.4s] done  substitute nghttp2-1.70.0-dev in 0.2s (expected 0.3s) [339/554]
+[    8.4s] done  import     sqlite-3.54.0 in 0.5s (expected 0.4s) [340/554]
+[    8.5s] done  import     gcc-16.2.0-lib in 1.3s (expected 0.5s) [341/554]
+[    8.5s] start substitute llvm-23.1.5-lib (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] start import     gmp-with-cxx-6.3.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] start import     patchelf-0.15.2 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] start substitute binutils-2.46 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] start import     zstd-1.5.7 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] start import     cargo-auditable-0.7.7 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.5s] done  import     gawk-5.4.1 in 1.4s (expected 0.2s) [342/554]
+[    8.5s] done  import     patchelf-0.15.2 in 0.1s (expected 0.1s) [343/554]
+[    8.6s] done  import     popt-1.19 in 0.3s (expected 0.1s) [344/554]
+[    8.6s] done  import     gmp-with-cxx-6.3.0 in 0.1s (expected 0.1s) [345/554]
+[    8.6s] start import     coreutils-9.12 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] done  import     zstd-1.5.7 in 0.1s (expected 0.1s) [346/554]
+[    8.6s] done  import     gnugrep-3.12 in 0.5s (expected 0.1s) [347/554]
+[    8.6s] start import     zstd-1.5.7-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] done  import     openssl-3.5.9 in 1.0s (expected 0.5s) [348/554]
+[    8.6s] start import     krb5-1.22.3-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] start import     libssh2-1.11.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] start import     ngtcp2-1.26.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] start import     rsync-3.5.2 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.6s] done  import     gnutar-1.35 in 0.6s (expected 0.2s) [349/554]
+[    8.7s] done  import     zstd-1.5.7-bin in 0.1s (expected 0.1s) [350/554]
+[    8.7s] start import     zstd-1.5.7-dev (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.7s] done  import     libssh2-1.11.1 in 0.1s (expected 0.1s) [351/554]
+[    8.7s] start import     libgit2-1.9.7-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.7s] done  import     cargo-auditable-0.7.7 in 0.2s (expected 0.2s) [352/554]
+[    8.7s] done  import     ngtcp2-1.26.0 in 0.1s (expected 0.1s) [353/554]
+[    8.7s] done  substitute file-5.48 in 0.8s (expected 0.4s) [354/554]
+[    8.7s] done  import     rsync-3.5.2 in 0.1s (expected 0.1s) [355/554]
+[    8.7s] done  import     zstd-1.5.7-dev in 0.0s (expected 0.1s) [356/554]
+[    8.8s] done  import     coreutils-9.12 in 0.2s (expected 0.2s) [357/554]
+[    8.8s] start import     findutils-4.11.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.8s] start import     diffutils-3.12 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.8s] start import     diffutils-3.12 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.8s] done  import     libgit2-1.9.7-lib in 0.1s (expected 0.2s) [358/554]
+[    8.9s] done  import     openssl-3.5.9 in 0.7s (expected 0.5s) [359/554]
+[    8.9s] start import     krb5-1.22.3-lib (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.9s] start import     openssl-3.5.9-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.9s] start import     libssh2-1.11.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.9s] done  import     krb5-1.22.3-lib in 0.3s (expected 0.2s) [360/554]
+[    8.9s] start import     curl-8.23.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    8.9s] done  import     libssh2-1.11.1 in 0.1s (expected 0.1s) [361/554]
+[    9.0s] done  import     openssl-3.5.9-bin in 0.1s (expected 0.2s) [362/554]
+[    9.0s] start substitute openssl-3.5.9-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.0s] done  import     curl-8.23.0 in 0.1s (expected 0.2s) [363/554]
+[    9.0s] done  import     diffutils-3.12 in 0.3s (expected 0.2s) [364/554]
+[    9.0s] done  import     diffutils-3.12 in 0.3s (expected 0.2s) [365/554]
+[    9.0s] done  import     findutils-4.11.0 in 0.3s (expected 0.2s) [366/554]
+[    9.0s] start import     stdenv-linux-no-cc (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.0s] done  substitute glibc-2.44-57-dev in 0.8s (expected 0.4s) [367/554]
+[    9.0s] start substitute gcc-16.2.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.0s] done  import     stdenv-linux-no-cc in 0.0s (expected 0.1s) [368/554]
+[    9.0s] start build      toml-1.1.4+spec-1.1.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.1s] start build      dummy.rs (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.1s] done  import     krb5-1.22.3-lib in 0.2s (expected 0.2s) [369/554]
+[    9.1s] start import     krb5-1.22.3 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.1s] start import     curl-8.23.0 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.1s] done  substitute openssl-3.5.9-dev in 0.1s (expected 0.4s) [370/554]
+[    9.1s] start import     libssh2-1.11.1-dev (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.1s] done  import     curl-8.23.0 in 0.1s (expected 0.1s) [371/554]
+[    9.1s] start import     curl-8.23.0-bin (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.2s] done  import     krb5-1.22.3 in 0.1s (expected 0.2s) [372/554]
+[    9.2s] start substitute krb5-1.22.3-dev (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.2s] done  import     libssh2-1.11.1-dev in 0.0s (expected 0.1s) [373/554]
+[    9.2s] done  import     curl-8.23.0-bin in 0.0s (expected 0.1s) [374/554]
+[    9.3s] done  substitute krb5-1.22.3-dev in 0.1s (expected 0.3s) [375/554]
+[    9.3s] start import     curl-8.23.0-dev (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.3s] done  import     curl-8.23.0-dev in 0.0s (expected 0.1s) [376/554]
+[    9.3s] start fetch      cargo-src-windows-sys-0.101.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.3s] start fetch      cargo-src-hegeltest-c-0.53.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-hegeltest-0.54.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-rustls-0.23.47 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-lzma-rust2-0.26.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-blake3-1.8.9 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-rawzip-0.5.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-brotli-decompressor-6.4.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-flate2-1.1.11 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.4s] start fetch      cargo-src-sha2-0.11.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-toml-1.2.3+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-hegeltest-macros-0.54.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-crc32fast-1.5.6 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-toml_parser-1.1.7+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-webpki-roots-1.0.12 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-itoa-1.0.19 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-lz4_flex-0.14.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.5s] start fetch      cargo-src-twox-hash-2.1.5 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.6s] start fetch      cargo-src-toml_datetime-1.1.3+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.6s] start fetch      cargo-src-toml_writer-1.2.0+spec-1.1.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.6s] start fetch      cargo-src-serde_spanned-1.1.3 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[    9.9s] done  build      dummy.rs in 0.8s (expected 1.8s) [377/554]
+[   10.7s] done  build      toml-1.1.4+spec-1.1.0 in 1.6s (expected 2.4s) [378/554]
+[   10.7s] start build      cargo-vendor-dir (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   11.8s] done  fetch      cargo-src-flate2-1.1.11 in 2.4s (expected 3.9s) [379/554]
+[   11.8s] start fetch      cargo-src-constant_time_eq-0.6.2 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   12.0s] done  fetch      cargo-src-lzma-rust2-0.26.0 in 2.6s (expected 4.0s) [380/554]
+[   12.0s] start fetch      cargo-src-windows-link-0.101.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   12.0s] done  fetch      cargo-src-sha2-0.11.3 in 2.6s (expected 3.9s) [381/554]
+[   12.1s] done  fetch      cargo-src-blake3-1.8.9 in 2.7s (expected 4.0s) [382/554]
+[   12.4s] done  fetch      cargo-src-hegeltest-0.54.3 in 3.0s (expected 3.9s) [383/554]
+[   12.4s] done  fetch      cargo-src-toml_datetime-1.1.3+spec-1.1.0 in 2.8s (expected 3.4s) [384/554]
+[   12.4s] done  fetch      cargo-src-hegeltest-c-0.53.3 in 3.1s (expected 4.0s) [385/554]
+[   12.5s] done  fetch      cargo-src-hegeltest-macros-0.54.3 in 3.0s (expected 3.9s) [386/554]
+[   12.5s] done  fetch      cargo-src-serde_spanned-1.1.3 in 2.9s (expected 3.3s) [387/554]
+[   12.5s] done  fetch      cargo-src-toml-1.2.3+spec-1.1.0 in 3.0s (expected 4.0s) [388/554]
+[   12.5s] done  fetch      cargo-src-lz4_flex-0.14.2 in 2.9s (expected 3.6s) [389/554]
+[   12.5s] done  fetch      cargo-src-twox-hash-2.1.5 in 2.9s (expected 3.8s) [390/554]
+[   12.5s] done  fetch      cargo-src-rustls-0.23.47 in 3.1s (expected 4.0s) [391/554]
+[   12.5s] done  fetch      cargo-src-brotli-decompressor-6.4.1 in 3.1s (expected 4.1s) [392/554]
+[   12.5s] done  fetch      cargo-src-crc32fast-1.5.6 in 3.0s (expected 4.0s) [393/554]
+[   12.5s] done  fetch      cargo-src-toml_parser-1.1.7+spec-1.1.0 in 3.0s (expected 3.7s) [394/554]
+[   12.5s] done  fetch      cargo-src-webpki-roots-1.0.12 in 3.0s (expected 3.9s) [395/554]
+[   12.5s] done  fetch      cargo-src-toml_writer-1.2.0+spec-1.1.0 in 3.0s (expected 3.9s) [396/554]
+[   12.5s] done  fetch      cargo-src-itoa-1.0.19 in 3.0s (expected 3.8s) [397/554]
+[   12.6s] done  fetch      cargo-src-rawzip-0.5.3 in 3.1s (expected 3.8s) [398/554]
+[   12.6s] done  fetch      cargo-src-windows-sys-0.101.0 in 3.2s (expected 4.1s) [399/554]
+[   12.6s] done  substitute binutils-2.46 in 4.1s (expected 1.7s) [400/554]
+[   12.6s] start substitute binutils-wrapper-2.46 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   12.6s] done  build      cargo-vendor-dir in 1.9s (expected 2.2s) [401/554]
+[   12.7s] done  substitute binutils-wrapper-2.46 in 0.1s (expected 0.3s) [402/554]
+[   12.8s] done  fetch      cargo-src-constant_time_eq-0.6.2 in 0.9s (expected 1.5s) [403/554]
+[   12.8s] done  fetch      cargo-src-windows-link-0.101.0 in 0.9s (expected 1.2s) [404/554]
+[   24.3s] done  substitute gcc-16.2.0 in 15.3s (expected 17.5s) [405/554]
+[   24.3s] start substitute gcc-wrapper-16.2.0 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] done  substitute gcc-wrapper-16.2.0 in 2.0s (expected 0.3s) [406/554]
+[   26.4s] start import     stdenv-linux (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start import     cargo-setup-hook.sh (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start import     cargo-build-hook.sh (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start import     cargo-check-hook.sh (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] done  import     cargo-build-hook.sh in 0.0s (expected 0.1s) [407/554]
+[   26.4s] done  import     cargo-check-hook.sh in 0.0s (expected 0.1s) [408/554]
+[   26.4s] done  import     cargo-setup-hook.sh in 0.0s (expected 0.1s) [409/554]
+[   26.4s] done  import     stdenv-linux in 0.0s (expected 0.1s) [410/554]
+[   26.4s] start build      cargo-package-libc-0.2.191 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start build      cargo-package-tokio-1.54.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start build      cargo-package-windows-sys-0.101.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start build      cargo-package-hegeltest-c-0.53.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.4s] start build      cargo-package-rustix-1.1.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-hegeltest-0.54.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-prost-reflect-0.16.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-zstd-sys-2.2.0+zstd.1.6.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-libmimalloc-sys-0.1.49 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-rustls-0.23.47 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-pin-project-1.1.13 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-dashu-int-0.6.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-libm-0.2.16 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-regex-automata-0.4.18 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-tower-0.5.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.5s] start build      cargo-package-syn-2.0.119 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-syn-3.0.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-lzma-rust2-0.26.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-blake3-1.8.9 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-rawzip-0.5.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-tokio-util-0.7.19 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-hyper-1.13.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.6s] start build      cargo-package-hyper-util-0.1.21 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.7s] start build      cargo-package-itertools-0.14.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.7s] start build      cargo-package-zlib-rs-0.6.8 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.7s] start build      cargo-package-brotli-decompressor-6.4.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.7s] start build      cargo-package-flate2-1.1.11 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.7s] start build      cargo-package-pulldown-cmark-0.13.4 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.8s] start build      cargo-package-tonic-0.14.9 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.8s] start build      cargo-package-miette-7.6.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.8s] start build      cargo-package-core-foundation-sys-0.8.7 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   26.9s] start build      cargo-package-num-modular-0.6.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   37.9s] done  build      cargo-package-num-modular-0.6.5 in 11.0s (expected 11.5s) [411/554]
+[   37.9s] start build      cargo-package-logos-codegen-0.16.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   39.0s] done  build      cargo-package-pulldown-cmark-0.13.4 in 12.2s (expected 12.4s) [412/554]
+[   39.0s] start build      cargo-package-h2-0.4.19 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   39.1s] done  build      cargo-package-core-foundation-sys-0.8.7 in 12.3s (expected 11.8s) [413/554]
+[   39.1s] start build      cargo-package-serde_json-1.0.154 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   39.3s] done  build      cargo-package-zlib-rs-0.6.8 in 12.6s (expected 12.8s) [414/554]
+[   39.3s] start build      cargo-package-rand-0.10.4 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   39.3s] done  build      cargo-package-miette-7.6.0 in 12.5s (expected 11.9s) [415/554]
+[   39.3s] start build      cargo-package-indexmap-2.14.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   40.1s] done  build      cargo-package-brotli-decompressor-6.4.1 in 13.4s (expected 12.7s) [416/554]
+[   40.1s] start build      cargo-package-prettyplease-0.2.37 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   40.1s] done  build      cargo-package-flate2-1.1.11 in 13.3s (expected 12.7s) [417/554]
+[   40.1s] start build      cargo-package-rustls-webpki-0.103.16 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   40.1s] done  build      cargo-package-hyper-1.13.0 in 13.5s (expected 13.7s) [418/554]
+[   40.1s] start build      cargo-package-security-framework-3.7.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   40.3s] done  build      cargo-package-hyper-util-0.1.21 in 13.6s (expected 13.4s) [419/554]
+[   40.3s] start build      cargo-package-windows_i686_gnu-0.52.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   41.2s] done  build      cargo-package-blake3-1.8.9 in 14.6s (expected 14.1s) [420/554]
+[   41.2s] start build      cargo-package-rstest-0.28.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   41.4s] done  build      cargo-package-tonic-0.14.9 in 14.6s (expected 12.1s) [421/554]
+[   41.4s] start build      cargo-package-hashbrown-0.17.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   41.4s] done  build      cargo-package-itertools-0.14.0 in 14.8s (expected 13.2s) [422/554]
+[   41.4s] start build      cargo-package-base64-0.22.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   41.5s] done  build      cargo-package-tokio-util-0.7.19 in 14.8s (expected 13.8s) [423/554]
+[   41.5s] start build      cargo-package-protox-0.10.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   41.5s] done  build      cargo-package-rawzip-0.5.3 in 14.9s (expected 14.0s) [424/554]
+[   41.5s] start build      cargo-package-zstd-0.14.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   43.2s] done  build      cargo-package-syn-2.0.119 in 16.6s (expected 15.7s) [425/554]
+[   43.2s] start build      cargo-package-sha2-0.11.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   43.4s] done  build      cargo-package-lzma-rust2-0.26.0 in 16.8s (expected 14.7s) [426/554]
+[   43.4s] start build      cargo-package-http-1.5.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   43.8s] done  build      cargo-package-syn-3.0.5 in 17.2s (expected 15.7s) [427/554]
+[   43.8s] start build      cargo-package-toml-1.2.3+spec-1.1.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   45.1s] done  build      cargo-package-regex-automata-0.4.18 in 18.6s (expected 16.8s) [428/554]
+[   45.1s] start build      cargo-package-tar-0.4.46 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   46.2s] done  build      cargo-package-rustls-0.23.47 in 19.7s (expected 18.8s) [429/554]
+[   46.2s] start build      cargo-package-prost-build-0.14.4 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   46.4s] done  build      cargo-package-libm-0.2.16 in 19.8s (expected 17.6s) [430/554]
+[   46.4s] start build      cargo-package-hegeltest-macros-0.54.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.2s] done  build      cargo-package-prettyplease-0.2.37 in 7.1s (expected 8.9s) [431/554]
+[   47.2s] start build      cargo-package-async-trait-0.1.92 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.2s] done  build      cargo-package-rand-0.10.4 in 7.9s (expected 9.1s) [432/554]
+[   47.2s] start build      cargo-package-tokio-stream-0.1.19 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.3s] done  build      cargo-package-tower-0.5.3 in 20.8s (expected 16.1s) [433/554]
+[   47.3s] start build      cargo-package-crc32fast-1.5.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.5s] done  build      cargo-package-zstd-sys-2.2.0+zstd.1.6.0 in 21.0s (expected 19.4s) [434/554]
+[   47.5s] start build      cargo-package-miette-derive-7.6.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.5s] done  build      cargo-package-logos-codegen-0.16.1 in 9.6s (expected 9.4s) [435/554]
+[   47.5s] start build      cargo-package-cc-1.4.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.6s] done  build      cargo-package-rustls-webpki-0.103.16 in 7.5s (expected 8.7s) [436/554]
+[   47.6s] start build      cargo-package-rstest_macros-0.28.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.7s] done  build      cargo-package-security-framework-3.7.0 in 7.6s (expected 8.5s) [437/554]
+[   47.7s] start build      cargo-package-http-body-util-0.1.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.7s] done  build      cargo-package-dashu-int-0.6.2 in 21.2s (expected 17.7s) [438/554]
+[   47.7s] start build      cargo-package-protox-parse-0.10.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   47.7s] done  build      cargo-package-indexmap-2.14.2 in 8.4s (expected 9.1s) [439/554]
+[   47.8s] start build      cargo-package-rand_core-0.10.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.0s] done  build      cargo-package-windows_i686_gnu-0.52.6 in 7.7s (expected 8.3s) [440/554]
+[   48.0s] start build      cargo-package-libbz2-rs-sys-0.2.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.0s] done  build      cargo-package-libmimalloc-sys-0.1.49 in 21.5s (expected 19.1s) [441/554]
+[   48.0s] start build      cargo-package-windows_x86_64_gnullvm-0.52.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.0s] done  build      cargo-package-base64-0.22.1 in 6.6s (expected 8.2s) [442/554]
+[   48.0s] start build      cargo-package-toml_parser-1.1.7+spec-1.1.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.1s] done  build      cargo-package-zstd-0.14.5 in 6.6s (expected 8.1s) [443/554]
+[   48.1s] start build      cargo-package-tokio-rustls-0.26.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.2s] done  build      cargo-package-protox-0.10.0 in 6.7s (expected 8.2s) [444/554]
+[   48.2s] start build      cargo-package-unicode-width-0.1.14 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.4s] done  build      cargo-package-hashbrown-0.17.2 in 7.0s (expected 8.3s) [445/554]
+[   48.4s] start build      cargo-package-bzip2-0.6.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.5s] done  build      cargo-package-http-1.5.0 in 5.1s (expected 7.3s) [446/554]
+[   48.5s] start build      cargo-package-prost-derive-0.14.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.7s] done  build      cargo-package-pin-project-1.1.13 in 22.2s (expected 18.8s) [447/554]
+[   48.7s] start build      cargo-package-prost-0.14.6 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   48.8s] done  build      cargo-package-serde_json-1.0.154 in 9.6s (expected 9.2s) [448/554]
+[   48.8s] start build      cargo-package-logos-0.16.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   49.0s] done  build      cargo-package-prost-reflect-0.16.5 in 22.5s (expected 20.0s) [449/554]
+[   49.0s] start build      cargo-package-security-framework-sys-2.17.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   49.3s] done  build      cargo-package-h2-0.4.19 in 10.3s (expected 9.3s) [450/554]
+[   49.3s] start build      cargo-package-pin-project-internal-1.1.13 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   49.3s] done  build      cargo-package-sha2-0.11.3 in 6.1s (expected 7.3s) [451/554]
+[   49.3s] start build      cargo-package-httpdate-1.0.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   49.3s] done  build      cargo-package-toml-1.2.3+spec-1.1.0 in 5.6s (expected 7.0s) [452/554]
+[   49.4s] start build      cargo-package-webpki-roots-1.0.12 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   49.4s] done  build      cargo-package-tar-0.4.46 in 4.3s (expected 6.8s) [453/554]
+[   49.4s] start build      cargo-package-find-msvc-tools-0.1.12 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   51.0s] done  build      cargo-package-rstest-0.28.0 in 9.8s (expected 8.3s) [454/554]
+[   51.0s] start build      cargo-package-md-5-0.11.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   51.4s] done  build      cargo-package-hegeltest-macros-0.54.3 in 5.0s (expected 6.7s) [455/554]
+[   51.4s] start build      cargo-package-digest-0.11.3 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   52.8s] done  build      cargo-package-crc32fast-1.5.6 in 5.5s (expected 6.3s) [456/554]
+[   52.8s] start build      cargo-package-unicase-2.9.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   52.8s] done  build      cargo-package-miette-derive-7.6.0 in 5.3s (expected 6.1s) [457/554]
+[   52.8s] start build      cargo-package-hyper-timeout-0.5.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.2s] done  build      cargo-package-prost-build-0.14.4 in 6.9s (expected 6.8s) [458/554]
+[   53.2s] start build      cargo-package-pkg-config-0.3.34 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.3s] done  build      cargo-package-http-body-util-0.1.5 in 5.6s (expected 6.0s) [459/554]
+[   53.3s] start build      cargo-package-bitflags-2.13.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.5s] done  build      cargo-package-rand_core-0.10.1 in 5.8s (expected 5.9s) [460/554]
+[   53.5s] start build      cargo-package-core-foundation-0.10.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.6s] done  build      cargo-package-protox-parse-0.10.0 in 5.9s (expected 6.0s) [461/554]
+[   53.6s] start build      cargo-package-rustls-native-certs-0.8.5 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.6s] done  build      cargo-package-libbz2-rs-sys-0.2.5 in 5.6s (expected 5.9s) [462/554]
+[   53.6s] start build      cargo-package-toml_datetime-1.1.3+spec-1.1.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.7s] done  build      cargo-package-prost-derive-0.14.6 in 5.1s (expected 5.7s) [463/554]
+[   53.7s] start build      cargo-package-itoa-1.0.19 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.8s] done  build      cargo-package-tokio-rustls-0.26.6 in 5.7s (expected 5.7s) [464/554]
+[   53.8s] start build      cargo-package-lz4_flex-0.14.2 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.8s] done  build      cargo-package-cc-1.4.5 in 6.3s (expected 6.0s) [465/554]
+[   53.8s] start build      cargo-package-tonic-prost-build-0.14.9 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   53.9s] done  build      cargo-package-toml_parser-1.1.7+spec-1.1.0 in 5.8s (expected 5.8s) [466/554]
+[   53.9s] start build      cargo-package-http-body-1.1.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.0s] done  build      cargo-package-bzip2-0.6.1 in 5.6s (expected 5.7s) [467/554]
+[   54.0s] start build      cargo-package-jobserver-0.1.35 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.0s] done  build      cargo-package-windows_x86_64_gnullvm-0.52.6 in 6.0s (expected 5.9s) [468/554]
+[   54.1s] done  build      cargo-package-pin-project-internal-1.1.13 in 4.7s (expected 5.5s) [469/554]
+[   54.1s] start build      cargo-package-const-oid-0.10.2 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.1s] done  build      cargo-package-prost-0.14.6 in 5.4s (expected 5.7s) [470/554]
+[   54.1s] start build      cargo-package-twox-hash-2.1.5 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.1s] done  build      cargo-package-security-framework-sys-2.17.0 in 5.1s (expected 5.5s) [471/554]
+[   54.1s] start build      cargo-package-cpufeatures-0.3.1 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.2s] done  build      cargo-package-httpdate-1.0.3 in 4.8s (expected 5.4s) [472/554]
+[   54.2s] start build      cargo-package-either-1.18.0 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.2s] done  build      cargo-package-find-msvc-tools-0.1.12 in 4.8s (expected 5.3s) [473/554]
+[   54.2s] start build      cargo-package-glob-0.3.4 (0.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.2s] done  build      cargo-package-logos-0.16.1 in 5.4s (expected 5.6s) [474/554]
+[   54.2s] start build      cargo-package-tonic-build-0.14.9 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.3s] done  build      cargo-package-async-trait-0.1.92 in 7.1s (expected 6.6s) [475/554]
+[   54.3s] start build      cargo-package-fixedbitset-0.5.7 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.5s] done  build      cargo-package-unicode-width-0.1.14 in 6.3s (expected 5.7s) [476/554]
+[   54.5s] start build      cargo-package-dashu-base-0.6.1 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.6s] done  build      cargo-package-rstest_macros-0.28.0 in 7.0s (expected 6.0s) [477/554]
+[   54.6s] start build      cargo-package-constant_time_eq-0.6.2 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.6s] done  build      cargo-package-webpki-roots-1.0.12 in 5.3s (expected 5.3s) [478/554]
+[   54.6s] start build      cargo-package-relative-path-1.9.3 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   54.9s] done  build      cargo-package-tokio-stream-0.1.19 in 7.7s (expected 6.3s) [479/554]
+[   54.9s] start build      cargo-package-toml_writer-1.2.0+spec-1.1.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   55.2s] done  build      cargo-package-md-5-0.11.0 in 4.2s (expected 5.3s) [480/554]
+[   55.2s] start build      cargo-package-prost-types-0.14.4 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   55.6s] done  build      cargo-package-digest-0.11.3 in 4.1s (expected 5.2s) [481/554]
+[   55.6s] start build      cargo-package-sha1-0.11.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   56.2s] done  build      cargo-package-hegeltest-0.54.3 in 29.8s (expected 26.0s) [482/554]
+[   56.2s] start build      cargo-package-multimap-0.10.1 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   56.5s] done  build      cargo-package-unicase-2.9.0 in 3.7s (expected 5.1s) [483/554]
+[   56.5s] start build      cargo-package-cty-0.2.2 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   57.0s] done  build      cargo-package-hyper-timeout-0.5.2 in 4.2s (expected 5.1s) [484/554]
+[   58.3s] done  build      cargo-package-pkg-config-0.3.34 in 5.1s (expected 5.0s) [485/554]
+[   58.3s] start build      cargo-package-futures-channel-0.3.34 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   58.9s] done  build      cargo-package-rustls-native-certs-0.8.5 in 5.3s (expected 4.9s) [486/554]
+[   58.9s] start build      cargo-package-block-buffer-0.12.1 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   59.1s] done  build      cargo-package-itoa-1.0.19 in 5.4s (expected 4.9s) [487/554]
+[   59.1s] start build      cargo-package-socket2-0.6.5 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   59.3s] done  build      cargo-package-toml_datetime-1.1.3+spec-1.1.0 in 5.6s (expected 4.9s) [488/554]
+[   59.3s] start build      cargo-package-pulldown-cmark-to-cmark-22.0.1 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.1s] done  build      cargo-package-tonic-build-0.14.9 in 5.9s (expected 4.3s) [489/554]
+[   60.1s] start build      cargo-package-static_assertions-1.1.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.3s] done  build      cargo-package-cpufeatures-0.3.1 in 6.1s (expected 4.5s) [490/554]
+[   60.3s] start build      cargo-package-zstd-safe-8.4.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.3s] done  build      cargo-package-rustix-1.1.6 in 33.8s (expected 29.3s) [491/554]
+[   60.3s] start build      cargo-package-lock_api-0.4.14 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.3s] done  build      cargo-package-hegeltest-c-0.53.3 in 33.9s (expected 34.5s) [492/554]
+[   60.4s] done  build      cargo-package-tonic-prost-build-0.14.9 in 6.6s (expected 4.8s) [493/554]
+[   60.4s] start build      cargo-package-alloc-no-stdlib-3.0.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.4s] done  build      cargo-package-http-body-1.1.0 in 6.6s (expected 4.7s) [494/554]
+[   60.4s] start build      cargo-package-smallvec-1.16.6 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.6s] done  build      cargo-package-jobserver-0.1.35 in 6.5s (expected 4.7s) [495/554]
+[   60.6s] start build      cargo-package-filetime-0.2.29 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.6s] done  build      cargo-package-dashu-base-0.6.1 in 6.1s (expected 4.3s) [496/554]
+[   60.6s] start build      cargo-package-alloc-stdlib-0.3.0 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.6s] done  build      cargo-package-either-1.18.0 in 6.5s (expected 4.4s) [497/554]
+[   60.6s] start build      cargo-package-atomic-waker-1.1.2 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.6s] done  build      cargo-package-const-oid-0.10.2 in 6.5s (expected 4.6s) [498/554]
+[   60.6s] done  build      cargo-package-toml_writer-1.2.0+spec-1.1.0 in 5.7s (expected 4.0s) [499/554]
+[   60.6s] start build      cargo-package-tower-service-0.3.3 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.6s] done  build      cargo-package-core-foundation-0.10.1 in 7.1s (expected 4.9s) [500/554]
+[   60.6s] start build      cargo-package-tower-layer-0.3.3 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.7s] done  build      cargo-package-fixedbitset-0.5.7 in 6.4s (expected 4.3s) [501/554]
+[   60.7s] start build      cargo-package-tonic-prost-0.14.9 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.8s] done  build      cargo-package-glob-0.3.4 in 6.6s (expected 4.4s) [502/554]
+[   60.8s] start build      cargo-package-serde_spanned-1.1.3 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   60.8s] done  build      cargo-package-prost-types-0.14.4 in 5.6s (expected 4.0s) [503/554]
+[   61.0s] done  build      cargo-package-relative-path-1.9.3 in 6.3s (expected 4.1s) [504/554]
+[   61.0s] start build      cargo-package-crypto-common-0.2.2 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.0s] done  build      cargo-package-twox-hash-2.1.5 in 6.9s (expected 4.5s) [505/554]
+[   61.0s] start build      cargo-package-schannel-0.1.29 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.0s] done  build      cargo-package-cty-0.2.2 in 4.5s (expected 3.9s) [506/554]
+[   61.0s] start build      cargo-package-hybrid-array-0.4.15 (0.3 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.5s] done  build      cargo-package-constant_time_eq-0.6.2 in 6.9s (expected 4.2s) [507/554]
+[   61.6s] done  build      cargo-package-lz4_flex-0.14.2 in 7.8s (expected 4.8s) [508/554]
+[   61.6s] start build      cargo-package-openssl-probe-0.2.1 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.6s] done  build      cargo-package-sha1-0.11.0 in 6.0s (expected 3.9s) [509/554]
+[   61.6s] start build      cargo-package-windows-link-0.101.0 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.9s] done  build      cargo-package-bitflags-2.13.2 in 8.6s (expected 4.9s) [510/554]
+[   61.9s] start build      cargo-package-tokio-macros-2.7.2 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   61.9s] done  build      cargo-package-multimap-0.10.1 in 5.7s (expected 3.9s) [511/554]
+[   62.1s] done  build      cargo-package-socket2-0.6.5 in 3.0s (expected 3.8s) [512/554]
+[   62.1s] start build      cargo-package-percent-encoding-2.3.2 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   62.5s] done  build      cargo-package-block-buffer-0.12.1 in 3.6s (expected 3.8s) [513/554]
+[   62.5s] start build      cargo-package-try-lock-0.2.5 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   62.5s] done  build      cargo-package-pulldown-cmark-to-cmark-22.0.1 in 3.3s (expected 3.8s) [514/554]
+[   63.0s] done  build      cargo-package-futures-channel-0.3.34 in 4.6s (expected 3.9s) [515/554]
+[   63.0s] start build      cargo-package-sync_wrapper-1.0.2 (0.4 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   64.4s] done  build      cargo-package-lock_api-0.4.14 in 4.1s (expected 3.7s) [516/554]
+[   64.5s] done  build      cargo-package-atomic-waker-1.1.2 in 3.9s (expected 3.5s) [517/554]
+[   64.5s] start build      cargo-package-want-0.3.2 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   64.6s] done  build      cargo-package-smallvec-1.16.6 in 4.1s (expected 3.6s) [518/554]
+[   64.6s] start build      cargo-package-futures-sink-0.3.34 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   64.7s] done  build      cargo-package-tower-service-0.3.3 in 4.1s (expected 3.4s) [519/554]
+[   64.7s] done  build      cargo-package-zstd-safe-8.4.0 in 4.5s (expected 3.8s) [520/554]
+[   64.7s] start build      cargo-package-logos-derive-0.16.1 (0.6 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   64.8s] done  build      cargo-package-alloc-stdlib-0.3.0 in 4.2s (expected 3.6s) [521/554]
+[   64.8s] done  build      cargo-package-static_assertions-1.1.0 in 4.7s (expected 3.8s) [522/554]
+[   64.9s] done  build      cargo-package-alloc-no-stdlib-3.0.0 in 4.5s (expected 3.6s) [523/554]
+[   64.9s] start build      cargo-package-mimalloc-0.1.52 (0.8 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   64.9s] done  build      cargo-package-windows-link-0.101.0 in 3.3s (expected 2.9s) [524/554]
+[   65.0s] done  build      cargo-package-tonic-prost-0.14.9 in 4.2s (expected 3.3s) [525/554]
+[   65.0s] done  build      cargo-package-serde_spanned-1.1.3 in 4.2s (expected 3.3s) [526/554]
+[   65.0s] done  build      cargo-package-tower-layer-0.3.3 in 4.4s (expected 3.4s) [527/554]
+[   65.1s] done  build      cargo-package-openssl-probe-0.2.1 in 3.5s (expected 3.0s) [528/554]
+[   65.1s] done  build      cargo-package-tokio-macros-2.7.2 in 3.2s (expected 2.7s) [529/554]
+[   65.1s] done  build      cargo-package-crypto-common-0.2.2 in 4.1s (expected 3.3s) [530/554]
+[   65.1s] done  build      cargo-package-percent-encoding-2.3.2 in 3.0s (expected 2.7s) [531/554]
+[   65.2s] done  build      cargo-package-filetime-0.2.29 in 4.6s (expected 3.6s) [532/554]
+[   65.3s] done  build      cargo-package-hybrid-array-0.4.15 in 4.2s (expected 3.1s) [533/554]
+[   65.3s] done  build      cargo-package-schannel-0.1.29 in 4.3s (expected 3.3s) [534/554]
+[   65.3s] done  build      cargo-package-try-lock-0.2.5 in 2.8s (expected 2.3s) [535/554]
+[   65.4s] done  build      cargo-package-sync_wrapper-1.0.2 in 2.4s (expected 2.3s) [536/554]
+[   65.6s] done  build      cargo-package-windows-sys-0.101.0 in 39.2s (expected 37.3s) [537/554]
+[   65.7s] done  build      cargo-package-tokio-1.54.1 in 39.2s (expected 39.1s) [538/554]
+[   65.7s] done  build      cargo-package-libc-0.2.191 in 39.3s (expected 39.3s) [539/554]
+[   65.7s] done  substitute llvm-23.1.5-lib in 57.3s (expected 27.7s) [540/554]
+[   65.7s] start substitute rustc-1.99.1 (net) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   65.8s] done  build      cargo-package-want-0.3.2 in 1.3s (expected 2.2s) [541/554]
+[   65.8s] done  build      cargo-package-futures-sink-0.3.34 in 1.2s (expected 2.0s) [542/554]
+[   65.9s] done  build      cargo-package-logos-derive-0.16.1 in 1.2s (expected 1.5s) [543/554]
+[   66.0s] done  build      cargo-package-mimalloc-0.1.52 in 1.1s (expected 1.2s) [544/554]
+[   66.0s] start build      vendor-registry (0.9 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   67.4s] done  build      vendor-registry in 1.4s (expected 1.7s) [545/554]
+[   67.4s] start build      vendor-cargo-deps (0.9 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[   67.7s] done  build      vendor-cargo-deps in 0.3s (expected 0.4s) [546/554]
+[  212.3s] done  substitute rustc-1.99.1 in 146.5s (expected 63.1s) [547/554]
+[  212.3s] start import     rustc-wrapper-1.99.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  212.3s] done  import     rustc-wrapper-1.99.1 in 0.0s (expected 0.1s) [548/554]
+[  212.3s] start import     cargo-1.99.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  213.1s] done  import     cargo-1.99.1 in 0.9s (expected 1.6s) [549/554]
+[  213.1s] start import     auditable-cargo-1.99.1 (0.5 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  213.1s] done  import     auditable-cargo-1.99.1 in 0.0s (expected 0.1s) [550/554]
+[  213.1s] start build      crane-utils-0.0.1 (4.2 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  278.7s] done  build      crane-utils-0.0.1 in 65.6s (expected 65.8s) [551/554]
+[  278.7s] start build      Cargo.toml (0.9 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  279.1s] done  build      Cargo.toml in 0.4s (expected 0.4s) [552/554]
+[  279.1s] start build      source (0.9 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  279.6s] done  build      source in 0.5s (expected 0.5s) [553/554]
+[  279.6s] start build      iets-precompile (0.9 cores) on /pool/dev/vanalles-bench/vanalles-warm-d100000-2
+[  280.1s] done  build      iets-precompile in 0.5s (expected 0.5s) [554/554]
+554 jobs in 280.1s, 0 failed, 0 skipped

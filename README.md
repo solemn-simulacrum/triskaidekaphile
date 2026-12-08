@@ -28,8 +28,12 @@ Nix's scheduling is static in three places:
    `/etc/nix/machines`. Nothing in them measures where the inputs already are,
    what the link carries or how fast the machine really is.
 
-vanalles gives every job a resource vector (cpu, memory, network slot),
-starting from a pessimistic prior and learned per pname from past runs. A job
+vanalles gives every job a resource vector (cpu, memory, network slot, disk
+operations per second), starting from a pessimistic prior and learned from
+past runs. History is keyed on the pname, and below that on the
+derivation's *shape* (what it is with its name, version and store paths
+blanked), so a derivation never built before but built the same way as one
+that was (another crate's unpack build, say) starts from measured costs. A job
 is admitted while every dimension has room. Network work and CPU work are
 charged to separate budgets. Ready jobs go critical-path first.
 [docs/explanation/scheduling.md](docs/explanation/scheduling.md) has the
@@ -40,80 +44,99 @@ reasoning, and [ARCHITECTURE.md](ARCHITECTURE.md) is the map of the code.
 **Milestone 1 (one executor): works, benched below.** `plan` reads the
 closure, asks the store and its substituters, and classifies every node as a
 substitute (one per store path, with its missing references as nodes), a
-fetch or a build. It prints counts, the critical path and each node's
-charge. `build` runs the plan with one `BuildPathsWithResults` per node,
-records wall and CPU time per pname, and records bandwidth per host.
+fetch or a build. It prints counts, the critical path, and each node's charge
+and where it came from. `build` runs the plan with one daemon request per
+node. Each job's cpu, peak memory and block I/O are measured from a cgroup of
+its own (local chroot stores; cpu only for the system daemon) and recorded
+per pname and per shape. NARs are downloaded out of reference order into a
+local cache, where that beats letting the daemon stream them.
 
 **Milestone 2 (several executors): works, tested on luna and saturn, not
 benched.** See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: vanalles is not faster than `nix build` yet.** With no
-history it ties. With learned costs it is 8% slower on the bench below, for a
-reason the traces pin down: there is no disk dimension.
+**Short version: vanalles is not faster than `nix build` here.** On the
+precompile bench, the best configuration is 12% slower than `nix build`:
+154.0 s against 138.0 s. The traces say why: the critical path is
+`llvm-lib`'s download and unpack, then `rustc`'s, then the `crane-utils`
+compile, and the store has to register them in that order whatever runs
+around them. Meanwhile everything vanalles adds (a request per node,
+startup, contention it allows on the disk) costs a little. Nix's three runs
+in this set were within 1.4 s of each other. What vanalles does better
+shows in the traces (the downloads overlap, the unpack builds stay off the
+critical compile), not yet in the total.
 
-All runs are on luna: 8 cores, 31 GiB, btrfs, Determinate Nix 3.24.5
-(Nix 2.35.6). Each run uses a fresh, empty chroot store, so everything is
-fetched or built every time. The method is in
+All runs are on luna: 8 cores, 31 GiB, a spinning disk under the chroot
+stores, Determinate Nix 3.24.5 (Nix 2.35.6). Each run uses a fresh, empty
+chroot store, so everything is fetched or built every time. The method is in
 [docs/explanation/bench.md](docs/explanation/bench.md). Seconds of wall
-time, 3 counted rounds, rotating order, after one uncounted warm-up:
+time, 3 counted rounds, rotating order, after one uncounted warm-up.
 
 **Precompile** (`bench/precompile.nix`): everything numtide/iets' build does
-before its dependency compile. That is 325 substitutes (523 MiB), 23 crate
-downloads no cache has, 133 crate unpack builds, and `crane-utils`, a Rust
-compile of about 65 s at 4 cores. 479 jobs.
+before its dependency compile. That is 314 substitutes (about 520 MiB), 23
+crate downloads no cache has, 133 crate unpack builds, and `crane-utils`, a
+Rust compile of about 65 s at 4 cores. About 480 jobs.
 
-| variant | mean | min | max |
+The latest set, all vanalles variants with learned history, at commit
+`ea8141a`, `bench/results/2026-12-08-precompile-disk-sweep`:
+
+| variant | mean | runs |
+|---|---|---|
+| `nix build` | 138.0 | 138.8, 137.8, 137.4 |
+| vanalles, disk 250 ops/s (the default for a spinning disk), prefetch | **154.0** | 147.6, 160.5, 153.8 |
+| vanalles, disk 1,000 ops/s, prefetch | 169.4 | 175.9, 158.6, 173.7 |
+| vanalles, disk unlimited, prefetch | 155.0 * | 151.6, 158.3, (281.9) |
+| vanalles, disk unlimited, no prefetch | 168.3 | 166.8, 160.2, 178.0 |
+
+\* Without one run where `rustc` downloaded alone at 1.8 MB/s for 147 s,
+with nothing else running, against 5–7 MB/s in the other runs: a network
+problem outside the scheduler. With it the mean is 197.3.
+
+What the four changes of this round did:
+
+- **Prefetch** (`src/prefetch.rs`) is worth about 13 s: 155.0 against
+  168.3 at unlimited disk. Prefetching *every* substitute was worse than
+  none (91 s against 70–90 s to reach `crane-utils`), because the daemon
+  unpacks a NAR at 20–36 MB/s, CPU-bound, and streams that unpack during its
+  own download. Only paths where `max(d, r) + u < r + max(d, u)` are
+  prefetched now ([history.md](docs/explanation/history.md#prefetching-every-substitute)).
+- **The disk dimension** helps once costs are learned: 250 ops/s beats
+  1,000 and unlimited. Without a cap, about 30 unpack builds run at once,
+  and the critical `llvm-lib` substitution slows from 25–33 s to 41–60 s on
+  the shared disk. With no history it hurt, because the priors made the
+  downloads alone fill the disk budget. An earlier set at 250 ops/s, round
+  1 only: `nix` 141.9, cold 151.6, warm 158.1
+  (`bench/results/2026-12-08-precompile-final`).
+- **Shapes**: all 133 crate unpack builds share one learned profile, so a
+  new crate starts from measured costs, not a 60 s prior.
+- **Batched staging** is a milestone 2 change; see below.
+
+Two bugs the bench found this round:
+
+- A build that learned a large disk charge from one noisy sample reserved
+  the cpu lane while it waited for disk, and the cpu idled behind a single
+  download (unpack builds done at 174 s instead of 74 s). Only a cpu
+  shortage reserves the cpu lane now.
+- Background services held luna's I/O pressure near 10%, above the bench's
+  5% "quiet disk" threshold, so every run waited 5 minutes. It is 15% now.
+
+Earlier sets, before these changes, all at commit `1291274` or earlier:
+
+| set | `nix build` | vanalles, empty history | vanalles, learned history |
 |---|---|---|---|
-| `nix build` | 143.9 | 140.6 | 146.2 |
-| vanalles, empty history | 143.5 | 140.0 | 145.7 |
-| vanalles, learned history | 155.0 | 153.1 | 156.8 |
+| `precompile-critical-first` | 143.9 | 143.5 | 155.0 |
+| full build (`iets`, `dev` profile), 1 round | 841.3 | 838.2 | 868.8 |
 
-`bench/results/2026-12-08-precompile-critical-first`, at commit `1291274`.
+In the full build, the compiles (about 750 s) run alone whatever the
+scheduler does. With thin LTO (`profile = "release"`), one vanalles run
+took 1660 s, of which the dependency compile was 921 s and the final crate
+583 s. No `nix` run was timed for comparison.
 
-**Full build** (`bench/iets.nix`, cargo `dev` profile): the same, plus the
-dependency compile and the iets crate. 491 jobs. One counted round, because
-a run takes about 14 minutes and the compiles (about 750 s of it) run alone
-whatever the scheduler does:
-
-| variant | wall |
-|---|---|
-| `nix build` | 841.3 |
-| vanalles, empty history | 838.2 |
-| vanalles, learned history | 868.8 |
-
-`bench/results/2026-12-08-iets`, at commit `9e5b8cc`. With thin LTO
-(`profile = "release"`), one vanalles run took 1660 s, of which the
-dependency compile was 921 s and the final crate 583 s. No `nix` run was
-timed for comparison.
-
-What the traces show (`--trace`, `bench/summary.sh`):
-
-- **The critical path is a chain of downloads, and vanalles cannot shorten
-  it.** `llvm-lib` (about 30 s), then `rustc` (35–55 s), then `crane-utils`.
-  The daemon substitutes a path's references before it downloads the path,
-  so `rustc` cannot start until `llvm-lib` is valid.
-- **The learned history makes things worse here.** A crate unpack build uses
-  0.25 cores and a lot of disk. Charged what it measured, about 27 run at
-  once, and their disk traffic slows the critical `llvm-lib` substitution
-  from about 30 s to 40–53 s. With no history, each is charged a core, so
-  eight run at once, which is Nix's `max-jobs` by coincidence. The resource
-  vector needs its disk dimension, and that needs cgroup accounting to
-  measure ([history.md](docs/explanation/history.md#learned-cpu-requests-on-io-bound-builds)).
-- **Four things were measured on the way.** Fewer network slots:
-  worse. Feeding idle cpu ahead of rank: right idea, but it displaced the
-  critical downloads. A flat 2 GiB memory prior: it was the binding limit,
-  and once kept the critical compile waiting 49 s with cpu free. And the
-  bench itself: deleting each store on btrfs slowed the next run by up to
-  2.5×. Each is in [history.md](docs/explanation/history.md). Earlier
-  result sets are kept under `bench/results/`. The
-  `unlock-first` set is contaminated by the disk problem and should not be
-  read as data.
-
-Planning the 1,544-derivation closure takes 0.8 s with a warm narinfo
-cache, and 10 s with a cold one, because the daemon asks nine substituters
-one path at a time.
+Everything tried, with its numbers, is in
+[docs/explanation/history.md](docs/explanation/history.md). The
+`unlock-first` set is contaminated by the bench deleting stores between runs
+and should not be read as data.
 
 ## Milestone 2 status
 
@@ -122,7 +145,9 @@ chroot store, or `ssh-ng://host` (`ssh host nix-daemon --stdio`, the same
 command Nix runs). Placement picks the executor with the lowest
 `wait + ship + run`. Before a job runs, its inputs are made valid on its
 executor: substitutable paths are fetched by the executor itself, and
-anything else is copied through vanalles. Details:
+anything else is copied through vanalles, in one `AddMultipleToStore` stream
+per holder: 756 paths (81 MB) into an empty store over ssh in 7.9 s, against
+24.0 s one path at a time. Details:
 [docs/explanation/executors.md](docs/explanation/executors.md).
 
 Tested on two machines: luna's daemon as home plus
@@ -143,6 +168,9 @@ ssh executors, which the proxy does forward.
 
 Reachability on 2026-12-08:
 
+- Callisto is online on the tailnet (same LAN), but ssh as `cramt` is
+  refused (`Permission denied (publickey)`). It needs `cramt`'s key accepted
+  there and `cramt` in `trusted-users` before it can be an executor.
 - saturn was offline when this thread started (last seen 13 h before) and
   came up later in the day. ganymede was offline throughout (last seen 19
   days before).
