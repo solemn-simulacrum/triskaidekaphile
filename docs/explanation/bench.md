@@ -58,6 +58,16 @@ caches through two caching proxies (`127.0.0.1:37515`, `:37516`). The first
 fetch through them is slower than every later one, and the warm-up absorbs
 that for both tools.
 
+## A quiet disk
+
+Each store is several GB on a btrfs filesystem. Deleting one keeps the disk
+busy for minutes after `rm` returns. The crate unpack builds are I/O-bound,
+and they slowed from about 6 s to 28 s each in the run after a delete. So
+stores are deleted only after the whole set. Before each run, the script
+calls `sync` and waits until `/proc/pressure/io` shows under 5% for the last
+10 seconds. Without this, spread within one variant was up to 2.5×. With
+it, the last precompile set's spread is under 4 s per variant.
+
 ## What it cannot show
 
 - The network is shared. Other traffic on the link lands in some runs and

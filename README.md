@@ -47,7 +47,59 @@ records wall and CPU time per pname, and records bandwidth per host.
 **Milestone 2 (several executors): works, but only tested against luna
 itself.** See [Milestone 2 status](#milestone-2-status).
 
-BENCH_PLACEHOLDER
+## Bench numbers
+
+**Short version: vanalles is not faster than `nix build` yet.** With no
+history it ties. With learned costs it is 8% slower on the bench below, for a
+reason the traces pin down: there is no disk dimension.
+
+All runs are on luna: 8 cores, 31 GiB, btrfs, Determinate Nix 3.24.5
+(Nix 2.35.6). Each run uses a fresh, empty chroot store, so everything is
+fetched or built every time. The method is in
+[docs/explanation/bench.md](docs/explanation/bench.md). Seconds of wall
+time, 3 counted rounds, rotating order, after one uncounted warm-up:
+
+**Precompile** (`bench/precompile.nix`): everything numtide/iets' build does
+before its dependency compile. That is 325 substitutes (523 MiB), 23 crate
+downloads no cache has, 133 crate unpack builds, and `crane-utils`, a Rust
+compile of about 65 s at 4 cores. 479 jobs.
+
+| variant | mean | min | max |
+|---|---|---|---|
+| `nix build` | 143.9 | 140.6 | 146.2 |
+| vanalles, empty history | 143.5 | 140.0 | 145.7 |
+| vanalles, learned history | 155.0 | 153.1 | 156.8 |
+
+`bench/results/2026-12-08-precompile-critical-first`, at commit `1291274`.
+
+FULL_BENCH_PLACEHOLDER
+
+What the traces show (`--trace`, `bench/summary.sh`):
+
+- **The critical path is a chain of downloads, and vanalles cannot shorten
+  it.** `llvm-lib` (about 30 s), then `rustc` (35–55 s), then `crane-utils`.
+  The daemon substitutes a path's references before it downloads the path,
+  so `rustc` cannot start until `llvm-lib` is valid.
+- **The learned history makes things worse here.** A crate unpack build uses
+  0.25 cores and a lot of disk. Charged what it measured, about 27 run at
+  once, and their disk traffic slows the critical `llvm-lib` substitution
+  from about 30 s to 40–53 s. With no history, each is charged a core, so
+  eight run at once, which is Nix's `max-jobs` by coincidence. The resource
+  vector needs its disk dimension, and that needs cgroup accounting to
+  measure ([history.md](docs/explanation/history.md#learned-cpu-requests-on-io-bound-builds)).
+- **Four things were measured on the way.** Fewer network slots:
+  worse. Feeding idle cpu ahead of rank: right idea, but it displaced the
+  critical downloads. A flat 2 GiB memory prior: it was the binding limit,
+  and once kept the critical compile waiting 49 s with cpu free. And the
+  bench itself: deleting each store on btrfs slowed the next run by up to
+  2.5×. Each is in [history.md](docs/explanation/history.md). Earlier
+  result sets are kept under `bench/results/`. The
+  `unlock-first` set is contaminated by the disk problem and should not be
+  read as data.
+
+Planning the 1,544-derivation closure takes 0.8 s with a warm narinfo
+cache, and 10 s with a cold one, because the daemon asks nine substituters
+one path at a time.
 
 ## Milestone 2 status
 

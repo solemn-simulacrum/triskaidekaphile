@@ -3,6 +3,35 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## Learned cpu requests on I/O-bound builds
+
+*2026-12-08, open*
+
+**Observation.** On the precompile bench (`critical-first` set, quiet disk),
+cold ties `nix build` (143.5 s against 143.9 s) and warm loses (155.0 s).
+The warm runs are steady (153.1–156.8 s), so this is not noise.
+
+**Cause.** A crate unpack build uses 0.25 cores of cpu and much more disk.
+Warm runs charge what they measured, so about 27 run at once. Their disk
+traffic slows the critical `llvm-lib` substitution, which writes to the
+same disk: 40–53 s warm against about 30 s cold. Cold runs charge one core
+each, so eight run at once, which happens to be Nix's `max-jobs`.
+
+**Next.** The resource vector needs the disk dimension it was designed with.
+Disk traffic of reaped children is no more visible in `/proc` than their
+peak memory, so both wait for cgroup accounting
+([measurement.md](measurement.md)).
+
+## Unlockers ahead of the critical path
+
+*2026-12-08*
+
+The first "feed idle cpu" rule put every unlocker ahead of rank. Once memory
+no longer capped the unpack builds, the cpu was idle at the start, and the
+crate downloads took the network lane ahead of `llvm-lib`. `rustc` started
+at 58–63 s instead of 28 s. Now the jobs within 10% of the top ready rank go
+first, then the unlockers, then the rest.
+
 ## A flat memory prior
 
 *2026-12-08*
