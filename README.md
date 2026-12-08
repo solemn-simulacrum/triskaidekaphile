@@ -44,8 +44,8 @@ fetch or a build. It prints counts, the critical path and each node's
 charge. `build` runs the plan with one `BuildPathsWithResults` per node,
 records wall and CPU time per pname, and records bandwidth per host.
 
-**Milestone 2 (several executors): works, but only tested against luna
-itself.** See [Milestone 2 status](#milestone-2-status).
+**Milestone 2 (several executors): works, tested on luna and saturn, not
+benched.** See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
@@ -125,26 +125,40 @@ executor: substitutable paths are fetched by the executor itself, and
 anything else is copied through vanalles. Details:
 [docs/explanation/executors.md](docs/explanation/executors.md).
 
-The build pool is not reachable. On 2026-12-08:
+Tested on two machines: luna's daemon as home plus
+`ssh-ng://saturn.tailaf2719.ts.net` (16 cores), on a fan of four 15-second
+8-core builds and a root. Two leaves ran on each machine at once, and the
+whole build took 31.8 s. On luna alone the leaves run one at a time, about
+60 s. saturn received the new `.drv` files, and its outputs came home
+before the root built. This is not a comparison with Nix's own offloading
+to the build pool. That bench is still to do.
 
-- `saturn.tailaf2719.ts.net` and `ganymede.tailaf2719.ts.net` were offline on
-  the tailnet (last seen 13 h and 19 days before). `ssh` to them timed out,
-  and `/run/build-pool/machines` was empty, because the probe found nobody.
-- ssh from luna to luna works as `cramt` over the tailnet name, but not as
-  `localhost`.
+What the first attempt found: as a user, `nix-daemon --stdio` over ssh is a
+client of the host's daemon, not a pipe to it. vanalles' `SetOptions`
+(`builders = ""`) stayed in that proxy, so saturn offloaded the leaf back to
+luna through its own build pool. luna's pool lists saturn too, so the two
+can pass one build back and forth, each holding its output lock. The run
+hung until killed. vanalles now runs `nix-daemon --option builders ''` on
+ssh executors, which the proxy does forward.
+
+Reachability on 2026-12-08:
+
+- saturn was offline when this thread started (last seen 13 h before) and
+  came up later in the day. ganymede was offline throughout (last seen 19
+  days before).
+- ssh from luna works as `cramt` to `saturn.tailaf2719.ts.net` and to
+  `luna.tailaf2719.ts.net`, but not to `localhost`. `cramt` is in
+  `trusted-users` on saturn, which copying unsigned paths in requires.
 - The pool's machines file uses `ssh-ng://nix-ssh@HOST` with
   `/etc/ssh/ssh_host_ed25519_key`, which only root can read. vanalles runs as
-  the user, so on the pool it would need `cramt`'s key accepted by
-  `nix-ssh`, or `cramt` in `trusted-users` on each builder. The trust is
-  needed because copying an unsigned path in requires a trusted client.
+  the user, so it reaches the hosts as `cramt`.
 - `/pool/code/nixconf` has no `modules/networking/build-pool.nix` and no
   `hosts/*/host.nix`. The pool exists only as the deployed systemd units
   `build-pool-probe` and `build-pool-load`. nixconf was not changed.
 
-So every multi-executor test so far uses luna twice: the local daemon, plus
-`ssh-ng://luna.tailaf2719.ts.net?remote-store=<empty chroot store>`. That
-tests the ssh transport, per-store validity, staging and placement. It
-cannot test speedup.
+Before saturn came up, every multi-executor test used luna twice: the local
+daemon, plus `ssh-ng://luna.tailaf2719.ts.net?remote-store=<empty chroot
+store>`. That run is where staging to an empty store was measured.
 
 ## Building
 

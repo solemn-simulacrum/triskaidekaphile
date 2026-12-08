@@ -118,7 +118,16 @@ impl Transport {
             {
                 return Err(format!("'{url}': bad ssh host"));
             }
-            let mut program = vec!["nix-daemon".to_string()];
+            // As a user, `nix-daemon --stdio` is a client of the host's
+            // daemon, not a pipe to it: our SetOptions stays in that proxy,
+            // which forwards only its own command-line overrides. Without
+            // this, the host offloads our builds to its build pool, and two
+            // pool members can hand one build back and forth, each holding
+            // its output lock (seen between luna and saturn). The quotes
+            // are for the remote shell ssh runs the command in.
+            let mut program: Vec<String> = ["nix-daemon", "--option", "builders", "''"]
+                .map(String::from)
+                .into();
             let mut store = Vec::new();
             for kv in query.split('&').filter(|s| !s.is_empty()) {
                 match kv.split_once('=') {
@@ -789,6 +798,9 @@ mod tests {
                 "-x",
                 "--",
                 "nix-daemon",
+                "--option",
+                "builders",
+                "''",
                 "--store",
                 "local?root=/x",
                 "--stdio"

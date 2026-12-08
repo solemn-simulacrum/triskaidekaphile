@@ -80,20 +80,29 @@ place vanalles-fan-m2b: *local=wait 0.0+ship 0.1+run 60.0 ssh:luna…=wait 0.0+s
 
 ## What was tested, and on what
 
-saturn and ganymede, the other two machines in the build pool, were offline
-on the tailnet when this was built (13 hours and 19 days). See
-[README.md](../../README.md#milestone-2-status). So the second executor in every test
-so far is luna itself over the tailnet:
+**Luna twice.** Before saturn came up, the second executor was luna itself
+over the tailnet:
 `ssh-ng://luna.tailaf2719.ts.net?remote-store=/pool/dev/vanalles-bench/r1`,
-which is an empty chroot store behind a real ssh session. This tests the
-transport, per-store validity, staging, copying both ways and the
-placement terms. It does not test speedup, because both executors share
-the same eight cores.
+an empty chroot store behind a real ssh session. In the first run of the fan
+test (four 8-core leaves, then a root), one leaf went to the empty store.
+Staging there copied 756 paths (the stdenv `.drv` closure and sources) in
+24 s, about 32 ms per path over ssh. The root ran at home, after copying the
+remote leaf's output back.
 
-The first run of the fan test (four 8-core leaves, then a root) sent one
-leaf to the empty remote store. Staging there copied 756 paths (the stdenv
-`.drv` closure and sources) in 24 s, about 32 ms per path over ssh. The
-root ran at home, after copying the remote leaf's output back.
+**Luna and saturn.** Later the same day, with saturn (16 cores) online, the
+same fan ran with luna's daemon as home and saturn's daemon behind ssh. Two
+leaves ran on each machine and the build took 31.8 s, against about 60 s on
+luna alone. The placement log shows the reasoning: saturn won whenever luna
+had no room (`wait 60.0` against `wait 0.0`). The root stayed at home, where
+three of its four inputs already were.
+
+**The offload loop.** The first saturn run hung. As a user,
+`nix-daemon --stdio` is a client of the host's daemon, so vanalles'
+`SetOptions` with `builders = ""` stayed in that proxy. saturn's daemon
+offloaded the leaf to luna through its build pool, luna's pool lists saturn,
+and the build had nowhere to finish. ssh executors now start
+`nix-daemon --option builders ''`. The proxy forwards its own command-line
+overrides, and the hang is gone.
 
 ## Not done
 

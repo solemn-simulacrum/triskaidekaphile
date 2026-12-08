@@ -3,6 +3,17 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## SetOptions over ssh
+
+*2026-12-08*
+
+vanalles sends `builders = ""` so that the daemon builds what it is given
+instead of offloading it. Over ssh this did nothing. A user's
+`nix-daemon --stdio` is a client of the host's daemon and keeps
+`SetOptions` to itself. saturn offloaded a leaf to luna, luna's pool lists
+saturn, and the run hung. The override now goes on the remote command line
+(`nix-daemon --option builders ''`), which the proxy forwards.
+
 ## Learned cpu requests on I/O-bound builds
 
 *2026-12-08, open*
