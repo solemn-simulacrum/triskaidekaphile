@@ -441,34 +441,37 @@ mod tests {
 
     #[test]
     fn idle_cpu_pulls_the_download_that_unlocks_a_build_ahead_of_rank() {
-        // one net slot; "toolchain" leads to a long chain (high rank) but
-        // unlocks nothing yet, "crate" is the last input of a build
+        // two net slots: "critical" leads the longest chain and goes first;
+        // "toolchain" outranks "crate" but unlocks nothing yet (compile
+        // also waits on critical), while "crate" is the last input of a build
         let p = plan_of(&[
+            ("critical", K::Fetch, &[]),
             ("toolchain", K::Fetch, &[]),
-            ("other", K::Fetch, &[]),
             ("compile", K::Build, &[0, 1]),
             ("crate", K::Fetch, &[]),
             ("unpack", K::Build, &[3]),
+            ("more", K::Build, &[0]),
         ]);
-        let one_slot = Resources {
-            net_slots: 1,
+        let two_slots = Resources {
+            net_slots: 2,
             ..CAP
         };
         let ests = [
             est(Lane::Net, 0, 30),
-            est(Lane::Net, 0, 30),
+            est(Lane::Net, 0, 10),
             est(Lane::Cpu, 4000, 60),
             est(Lane::Net, 0, 1),
             est(Lane::Cpu, 1000, 1),
+            est(Lane::Cpu, 1000, 100),
         ];
         let rank = crate::cost::ranks(&p, |n| ests[n.ix()].duration);
-        let mut s = Scheduler::new(&p, rank, &[one_slot]);
+        let mut s = Scheduler::new(&p, rank, &[two_slots]);
         let first: Vec<&str> = s
             .admit(first_fit(|n, _| ests[n.ix()]))
             .iter()
             .map(|a| p.node(a.node).pname.as_str())
             .collect();
-        assert_eq!(first, ["crate"]);
+        assert_eq!(first, ["critical", "crate"]);
     }
 
     #[test]
