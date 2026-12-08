@@ -1,20 +1,37 @@
 # Measurement
 
-Where a job's cost comes from, and what is not measured yet.
+Where a job's cost comes from, and what is still a guess.
 
-## The key
+## The keys
 
-History is keyed on job kind, system and pname, for example
-`build:x86_64-linux:ripgrep`. It is not keyed on the drv path. A drv path
-changes with every edit beneath it, so a history keyed on it is empty
-exactly when it is wanted. iets' executors proposal makes the same argument.
-Two unrelated derivations can share a pname. That is acceptable for a prior,
-and it must not be trusted as more than one.
+History is never keyed on the drv path. A drv path changes with every edit
+beneath it, so a history keyed on it is empty exactly when it is wanted.
+iets' executors proposal makes the same argument. There are two keys
+instead, asked in order:
 
-A substitute's duration belongs to the link, not to the derivation. So
-substitutes record bytes per second per host (`local`, `ssh:HOST`).
-Downloads under 1 MiB are left out, because they measure latency, not
-bandwidth.
+1. **pname**: `build:x86_64-linux:ripgrep`. The same package at another
+   version, or over other inputs, is assumed to cost what it did last time.
+2. **shape**: `build:x86_64-linux:shape:81a8350dda9cf48f`. The shape is a
+   hash of the builder, its arguments, the environment and the kinds of
+   input. Store paths, the derivation's own name, pname and version, long
+   hashes and URL paths are blanked first, and every fixed-output input
+   counts as one kind (`src/store/shape.rs`). A derivation built the same way
+   as one seen before gets that one's costs.
+
+On the precompile bench, all 133 crate unpack builds have one shape, all 23
+uncached crate downloads have another, and every other derivation has a
+shape of its own. A crate never built before therefore starts from the
+cohort's measured costs instead of a 60 s prior. Every job is recorded under
+both keys. `vanalles plan` prints which tier each estimate came from
+(`learned:pname`, `learned:shape`, `link`, `prior`).
+
+Both keys are coarse. Two unrelated derivations can share a pname or a shape.
+That is acceptable for a prior, and it must not be trusted as more than one.
+
+Rates belong to a host, not to a derivation: download bytes per second
+(`local`, `ssh:HOST`), copy bytes per second into a host (`copy:HOST`), and
+NAR bytes per second a host unpacks (`unpack:HOST`). Transfers under 1 MiB
+are left out, because they measure latency, not bandwidth.
 
 Each new sample gets half the weight (an EWMA with α = 0.5). A package's
 build changes between nixpkgs revisions, and the newest number is the best
@@ -22,65 +39,86 @@ guess for the next one.
 
 ## Wall time
 
-Measured by the client around the `BuildPathsWithResults` call. It includes
-the daemon's own overhead for the request: goal setup, the substituter
-check the daemon makes before it builds anything, and output registration.
-That overhead is real time the job costs, so it belongs in the estimate.
+Measured by the client around the daemon request. It includes the daemon's
+own overhead for the request: goal setup, the substituter check the daemon
+makes before it builds anything, and output registration. That overhead is
+real time the job costs, so it belongs in the estimate. Staging inputs onto
+another executor is measured separately and left out.
 
-## CPU time
+## CPU, memory and disk, from a cgroup
 
-The daemon reports a build's user and system CPU time (worker protocol 1.37)
-only when it runs builds in cgroups. That is `use-cgroups`, which needs the
-`cgroups` experimental feature. Most machines run without it, luna among them.
+Every local `nix-daemon --stdio` child (a chroot store) goes into a cgroup
+of its own (`src/worker/cgroup.rs`). Everything the daemon worker and its
+builders do is accounted there, and a connection runs one job at a time. So
+the difference across a job is that job:
 
-The fallback reads the daemon worker from outside. The worker behind a
-connection is the process that reaps the builder. When a process is reaped,
-the kernel adds its CPU time, and that of everything it reaped, to the
-reaper's `cutime` and `cstime` in `/proc/PID/stat`. vanalles reads those two
-fields before and after a job. The difference is the job's CPU time. A
-builder that burns four cores for three seconds reads as 12.1 s through a
-chroot store's `nix-daemon --stdio` child and 11.9 s through the system
-daemon.
+- **cpu**: `cpu.stat`'s `usage_usec`.
+- **memory**: `memory.peak`, which since Linux 6.12 can be reset through the
+  file descriptor that reads it. A reset peak starts at the current usage,
+  which still holds the page cache of earlier jobs on the connection. So
+  what is recorded is the rise above the usage at the start of the job.
+- **disk**: `io.stat`, bytes and operations, every device summed.
 
-Finding the worker:
+This needs cgroup v2 with `cpu`, `io` and `memory` delegated to the user,
+which systemd's user manager does. vanalles creates its cgroups beside its
+own (a cgroup with processes cannot have children with controllers) and
+removes them at exit.
 
-- Over `nix-daemon --stdio`, the worker is the child vanalles spawned.
-- Over the system socket, the daemon forks a worker per connection. vanalles
-  serialises its own connects and takes the one new `nix-daemon` process
-  that appears. Another client connecting in the same few milliseconds would
-  make the match ambiguous. Then nothing is recorded for that connection.
-- Over ssh, the worker is on another machine, and there is no figure. The
-  daemon's own figure (cgroups) is used whenever it is present, on every
-  transport.
+What one precompile run measured (fresh store, luna):
+
+| jobs | n | wall | cpu | disk ops | disk MB |
+|---|---|---|---|---|---|
+| crate unpack builds | 207 | 1.8 s | 0.76 s | 56 | 1.2 |
+| substitutes | 130 | 1.2 s | 0.62 s | 45 | 2.2 |
+| crate fetches | 133 | 0.7 s | 0.13 s | 0 | 0.1 |
+| `crane-utils` | 1 | 63 s | 280 s | 9,091 | 408 |
+
+(The first two rows include unpack builds and crate fetches that were
+substituted instead of run.) On a spinning disk, operations per second are
+what run out, not bandwidth. An unpack build moves about a megabyte but
+issues about 30 operations a second. So the disk dimension is block
+operations per second. Its capacity comes from the store's backing device:
+250 for a rotational disk, unlimited otherwise, or `--disk-iops`. Writeback
+happens after the write, so a short job's writes can land in the next job's
+count on the same connection. Averaged over many jobs and a shared shape,
+that washes out.
+
+## CPU time without a cgroup
+
+The daemon reached over its socket runs builds as root in its own cgroup,
+and over ssh the daemon is on another machine. The daemon reports a build's
+CPU time (worker protocol 1.37) only with `use-cgroups`, which needs the
+`cgroups` experimental feature. Most machines run without it, luna among
+them.
+
+The fallback reads the daemon worker from outside. The worker is the process
+that reaps the builder. When a process is reaped, the kernel adds its CPU
+time, and that of everything it reaped, to the reaper's `cutime` and
+`cstime` in `/proc/PID/stat`. A builder that burns four cores for three
+seconds reads as 12.1 s through a chroot store's child and 11.9 s through
+the system daemon. Over the socket, vanalles serialises its own connects and
+takes the one new `nix-daemon` process that appears as its worker. Over ssh
+there is no figure. Memory and disk have no such fallback: a reaper's
+`/proc/PID/stat` holds neither for its children.
 
 CPU time divided by wall time is the build's average parallelism. That is
 what its CPU request is learned from.
-
-## Memory
-
-Not measured. A reaper's `/proc/PID/stat` has no peak RSS for its children.
-That figure is only in `getrusage(RUSAGE_CHILDREN)`, which only the reaper
-can call. So the memory dimension runs on a prior derived from the cpu
-request: 1 GiB per core, at least 256 MiB, against 80% of the machine's RAM.
-A cold parallel build asks for 8 GiB on an 8-core machine, and a learned
-0.27-core unpack build asks for 256 MiB. The fix is the daemon's cgroup
-accounting, or a cgroup that vanalles owns when it runs the daemon itself.
-
-An earlier flat 2 GiB per build was the binding limit on the bench: twelve
-unpack builds at once, with cpu to spare ([history.md](history.md)).
 
 ## Priors
 
 Each prior is chosen on the slow, large side. A cold run then oversizes jobs
 (less overlap) rather than oversubscribing the machine:
 
-| job | lane | cpu | memory | duration |
-|---|---|---|---|---|
-| substitute | net | 0 | 128 MiB | 0.3 s + bytes / 25 MB/s |
-| fetch | net | 0 | 256 MiB | 10 s |
-| build, `preferLocalBuild` | cpu | 0.25 | 256 MiB | 1 s |
-| build, `enableParallelBuilding` | cpu | all cores | 1 GiB per core | 60 s |
-| build | cpu | 1 | 1 GiB | 60 s |
+| job | lane | cpu | memory | disk ops/s | duration |
+|---|---|---|---|---|---|
+| substitute | net | 0 | 128 MiB | 20 | 0.3 s + bytes / 25 MB/s |
+| prefetch | net | 0 | 64 MiB | 0 | 0.3 s + bytes / 25 MB/s |
+| import from the NAR cache | cpu | 0.5 | 128 MiB | 20 | NAR bytes / 30 MB/s (spinning) or 150 MB/s |
+| fetch | net | 0 | 256 MiB | 5 | 10 s |
+| build, `preferLocalBuild` | cpu | 0.25 | 256 MiB | 10 | 1 s |
+| build, `enableParallelBuilding` | cpu | all cores | 1 GiB per core | 150 | 60 s |
+| build | cpu | 1 | 1 GiB | 30 | 60 s |
 
-`preferLocalBuild` and `enableParallelBuilding` are only used before there
-is history. Once a pname has samples, the measured numbers replace them.
+Once a pname or a shape has samples, the measured numbers replace these:
+duration, the CPU request (average cores), memory (the peak plus a quarter)
+and disk (average operations per second).

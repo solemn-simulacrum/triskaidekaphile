@@ -287,29 +287,40 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     let mut infos = BTreeMap::new();
     if args.prefetch && executors[0].host == "local" {
         let t = std::time::Instant::now();
-        let subs = vanalles::prefetch::configured(&agent);
-        let paths: Vec<_> = plan
+        let home = &executors[0];
+        let down = cost::download_rate(&history, &home.host);
+        let unpack = cost::unpack_rate(&history, &home.host, home.cap);
+        // decide on the sizes the daemon reported, which are the narinfos'
+        // FileSize, and only then ask for the narinfos of what was chosen:
+        // when nothing is worth it, the run pays nothing
+        let candidates: BTreeMap<_, _> = plan
             .nodes
             .iter()
             .filter_map(|n| match &n.class {
-                Class::Substitute { path, .. } => Some(path.clone()),
+                Class::Substitute {
+                    path,
+                    download_bytes,
+                    ..
+                } => Some((path.clone(), *download_bytes)),
                 _ => None,
             })
             .collect();
-        infos = vanalles::prefetch::lookup_all(&subs, &paths, &agent);
+        let worth = plan::worth_prefetching(&plan, &candidates, down, unpack);
+        let paths: Vec<_> = worth.keys().cloned().collect();
+        if !paths.is_empty() {
+            let subs = vanalles::prefetch::configured(&agent);
+            infos = vanalles::prefetch::lookup_all(&subs, &paths, &agent);
+        }
         let sizes = infos
             .iter()
             .map(|(p, i)| (p.clone(), i.file_bytes))
             .collect();
-        let home = &executors[0];
-        let down = cost::download_rate(&history, &home.host);
-        let unpack = cost::unpack_rate(&history, &home.host, home.cap);
-        let worth = plan::worth_prefetching(&plan, &sizes, down, unpack);
-        let n = plan::add_prefetches(&mut plan, &worth);
+        let n = plan::add_prefetches(&mut plan, &sizes);
         eprintln!(
-            "prefetching {n} of {} substitutes ({} have a signed narinfo; {:.1} MB/s down, \
-             {:.1} MB/s unpack; narinfos in {:.2}s)",
-            paths.len(),
+            "prefetching {n} of {} substitutes ({} worth it, {} with a signed narinfo; \
+             {:.1} MB/s down, {:.1} MB/s unpack; {:.2}s)",
+            candidates.len(),
+            worth.len(),
             infos.len(),
             down / 1e6,
             unpack / 1e6,

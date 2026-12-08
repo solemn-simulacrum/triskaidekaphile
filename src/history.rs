@@ -101,7 +101,15 @@ impl Sample {
         self.cpu_s = mix(self.cpu_s, m.cpu.map(|c| c.as_secs_f64()));
         self.peak_mem_mb = mix(self.peak_mem_mb, m.peak_mem.map(|b| b as f64 / MIB));
         self.io_mb = mix(self.io_mb, m.io_bytes.map(|b| b as f64 / MIB));
-        self.io_ops = mix(self.io_ops, m.io_ops.map(|n| n as f64));
+        // block-layer writes are counted when writeback runs, which can be
+        // after the job, in the next job's window on the same connection:
+        // one run of an unpack build read 288 operations, the next 3,159.
+        // So one sample may move the estimate by at most 4x.
+        let ops = m.io_ops.map(|n| match self.io_ops {
+            Some(old) => (n as f64).min(old * 4.0 + 10.0),
+            None => n as f64,
+        });
+        self.io_ops = mix(self.io_ops, ops);
     }
 
     fn first(m: &Measured) -> Sample {

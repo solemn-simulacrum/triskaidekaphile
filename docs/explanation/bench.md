@@ -64,8 +64,9 @@ Each store is several GB on a btrfs filesystem. Deleting one keeps the disk
 busy for minutes after `rm` returns. The crate unpack builds are I/O-bound,
 and they slowed from about 6 s to 28 s each in the run after a delete. So
 stores are deleted only after the whole set. Before each run, the script
-calls `sync` and waits until `/proc/pressure/io` shows under 5% for the last
-10 seconds. Without this, spread within one variant was up to 2.5×. With
+calls `sync` and waits until `/proc/pressure/io` shows under 15% for the
+last 10 seconds. (It was 5%, until luna's own services held the baseline
+near 10%.) Without this, spread within one variant was up to 2.5×. With
 it, the last precompile set's spread is under 4 s per variant.
 
 ## What it cannot show

@@ -39,6 +39,7 @@ fn root() -> Option<&'static Path> {
         {
             return None;
         }
+        remove_stale(&parent);
         let dir = parent.join(format!("vanalles-{}", std::process::id()));
         fs::create_dir(&dir).ok()?;
         let enable: Vec<String> = CONTROLLERS.iter().map(|c| format!("+{c}")).collect();
@@ -51,18 +52,50 @@ fn root() -> Option<&'static Path> {
     .as_deref()
 }
 
-/// Removes this run's cgroup directory. Every child must be empty by then,
-/// which it is once every connection is dropped.
+/// Removes this run's cgroup directory, ending anything still in it.
 pub fn cleanup() {
     if let Some(dir) = root() {
-        if let Ok(entries) = fs::read_dir(dir) {
-            for e in entries.flatten() {
-                if e.path().is_dir() {
-                    let _ = fs::remove_dir(e.path());
-                }
+        remove_tree(dir);
+    }
+}
+
+/// The directories of earlier runs that were killed before `cleanup`.
+fn remove_stale(parent: &Path) {
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name();
+        let Some(pid) = name.to_str().and_then(|n| n.strip_prefix("vanalles-")) else {
+            continue;
+        };
+        if !Path::new("/proc").join(pid).exists() {
+            remove_tree(&e.path());
+        }
+    }
+}
+
+fn remove_tree(dir: &Path) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for e in entries.flatten() {
+            if e.path().is_dir() {
+                kill_and_remove(&e.path());
             }
         }
-        let _ = fs::remove_dir(dir);
+    }
+    let _ = fs::remove_dir(dir);
+}
+
+/// `cgroup.kill` ends every process left in the cgroup: killing the daemon
+/// child does not end what it started, and one orphan keeps the directory
+/// busy. Removal waits a moment for the kernel to reap them.
+fn kill_and_remove(dir: &Path) {
+    let _ = fs::write(dir.join("cgroup.kill"), "1");
+    for _ in 0..50 {
+        if fs::remove_dir(dir).is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 
@@ -141,10 +174,9 @@ impl Cgroup {
 }
 
 impl Drop for Cgroup {
-    /// Succeeds once the process tree has exited, which the connection
-    /// waits for before this runs; if not, `cleanup` tries again.
+    /// Runs after the connection has killed and reaped its daemon child.
     fn drop(&mut self) {
-        let _ = fs::remove_dir(&self.dir);
+        kill_and_remove(&self.dir);
     }
 }
 

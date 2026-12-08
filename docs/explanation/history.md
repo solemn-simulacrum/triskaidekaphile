@@ -3,6 +3,41 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## Prefetching every substitute
+
+*2026-12-08*
+
+**Hypothesis.** Downloading every NAR at the start, out of reference
+order, takes the `llvm-lib` → `rustc` download chain off the critical path.
+
+**Result.** The downloads did overlap: `rustc` was downloaded at 47.7 s
+instead of after `llvm-lib`. But the critical chain got longer: `llvm-lib`
+download (34 s), then its import (25 s), then `rustc`'s import (31 s), so
+`crane-utils` started at 92.9 s, against 70–90 s with streaming. An import is
+CPU-bound in the daemon (20.6 s of CPU for `llvm-lib`'s 618 MB NAR: decompress,
+hash, write), and the daemon streams it during the download when it
+substitutes upstream. Prefetching takes that overlap away. Every import did
+come from the cache, none upstream (`VANALLES_LOG=1`).
+
+**Change.** A path is prefetched only when `max(d, r) + u < r + max(d, u)`
+(`plan::worth_prefetching`), with the download and unpack rates learned per
+host. With luna's learned rates, 82 of 329 substitutes qualify, and
+`llvm-lib` and `rustc` do not.
+
+## Staging one path at a time
+
+*2026-12-08*
+
+Staging sent one `AddToStoreNar` per path, and asked each path's info in
+its own round trip. 756 paths into an empty chroot store over ssh took
+24.0 s. Path infos now go out pipelined, and the paths go in one framed
+`AddMultipleToStore` stream per holder. The same 756 paths (81 MB) took
+7.9 s. What is left is the destination's per-path import into a chroot
+store on a spinning disk. The ship estimate was also wrong, because input
+sources of unknown size counted as 20 MiB each: shipping to an empty store
+looked like 158 s, and no job went there. Sizes now come from the local
+daemon at the start, and the same estimate is 3.8 s.
+
 ## SetOptions over ssh
 
 *2026-12-08*

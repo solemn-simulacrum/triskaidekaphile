@@ -39,12 +39,15 @@ paths are not known before the build, and the parser refuses them.
 
 ```
 DRV paths
-  -> store::load_closure        BTreeMap<DrvPath, Derivation>  (local .drv files)
+  -> store::load_closure        BTreeMap<DrvPath, Derivation>, each with its shape
   -> plan::plan                 Plan: nodes of Class {Substitute, Fetch, Build}, edges
+  -> prefetch + plan::add_prefetches
+                                Prefetch nodes for the substitutes worth downloading early
   -> cost::estimate, cost::ranks  Estimate per (node, executor); rank per node
   -> sched::Scheduler           admit ready jobs while every dimension has room
-  -> run::Driver                one BuildPathsWithResults per admitted job
-  -> history::History           wall and cpu time per pname, bandwidth per host
+  -> place::Placer              which executor, from wait + ship + run
+  -> run::Driver                stage inputs, then one daemon request per job
+  -> history::History           cpu, memory, disk and wall time per pname and per shape
 ```
 
 ## Modules
@@ -53,29 +56,42 @@ DRV paths
   `DrvPath` (only a `.drv` can be one), `OutputName` and `pname_of`.
   `drv.rs` is the ATerm reader. Its `Outputs` is either input-addressed (a
   path per output) or fixed (exactly one `out`). Anything else is refused.
-  `mod.rs` reads a closure from the local store's files.
+  `shape.rs` hashes what a derivation is with its identity blanked out, so
+  the unpack builds of two different crates share history. `mod.rs` reads a
+  closure from the local store's files and folds input kinds into shapes.
 - `worker/`: the worker protocol client. `wire.rs` is the framing.
   `mod.rs` has `Transport` (a unix socket, or a child on stdio: ssh-ng and
-  local chroot stores) and `Connection`, which has the ops the scheduler uses:
-  `SetOptions`, `AddTempRoot`, `QueryValidPaths`,
-  `QuerySubstitutablePathInfos` and `BuildPathsWithResults`. `procfs.rs`
-  reads a builder's CPU time from its daemon worker's reaped-children
-  counters.
+  local chroot stores) and `Connection`, with the ops vanalles uses:
+  `SetOptions`, `AddTempRoot`, `QueryValidPaths`, `QueryPathInfo`
+  (pipelined), `QuerySubstitutablePathInfos`, `NarFromPath`,
+  `AddMultipleToStore` and `BuildPathsWithResults`. `cgroup.rs` puts each
+  local `nix-daemon --stdio` child in a cgroup and reads a job's cpu, peak
+  memory and block I/O from it. `procfs.rs` is the cpu fallback: the daemon
+  worker's reaped-children counters.
 - `plan.rs`: classifies a closure against one store. It decides derivations
   consumers first, then expands each substituted path's missing references
-  into nodes. Its `StoreQuery` trait is the seam for tests.
-- `cost.rs`: `Resources` (cpu, memory, network slots), `Lane` (which budget
-  a job is charged to), `Estimate` (charge, duration, prior or learned), the
-  priors, and the critical-path rank.
+  into nodes. `worth_prefetching` and `add_prefetches` add prefetch nodes.
+  Its `StoreQuery` trait is the seam for tests.
+- `prefetch.rs`: substituters from `nix.conf`, signed narinfos, and the
+  per-run `file://` NAR cache the home daemon imports from.
+- `cost.rs`: `Resources` (cpu, memory, network slots, disk operations per
+  second), `Lane` (which budget a job is charged to), `Estimate` (charge,
+  duration, and where they came from), the priors, and the critical-path
+  rank.
 - `history.rs`: the JSON history file. Jobs are keyed on kind, system and
-  pname. Links are keyed on host.
+  pname, and again on shape. Links (download, copy and unpack rates) are
+  keyed on host.
 - `sched.rs`: the scheduler core, with no IO and no clock. It holds job
   states (`Blocked`, `Ready`, `Running`, `Done`), executor usage, admission
   and failure propagation. A placer function decides where a ready job goes.
   Tested by simulation.
-- `executor.rs`: an executor is a transport, a capacity and a connection
-  pool. It also implements `StoreQuery`, spreading slow queries over several
-  connections.
+- `place.rs`: the multi-executor cost model, `wait + ship + run`.
+- `stage.rs`: makes a job's `.drv` closure and inputs valid on its executor:
+  the executor substitutes what it can, the rest is copied in one stream per
+  holder.
+- `executor.rs`: an executor is a transport, a capacity (cores, memory, and
+  disk operations from the store's backing device) and a connection pool
+  matched by options. It also implements `StoreQuery`.
 - `run.rs`: the driver. Admitted jobs run on scoped threads, completions
   come back on a channel, and history and the trace are written from the
   main thread.

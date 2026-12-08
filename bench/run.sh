@@ -52,13 +52,14 @@ fresh_store() {
 # Deleting a multi-GB store on btrfs keeps the disk busy long after rm
 # returns, and the next run's unpack builds are I/O-bound: the first
 # precompile sets got slower run after run for this. So stores are kept
-# until the end, and each run waits for the disk to go quiet first.
+# until the end, and each run waits for the disk to go quiet first: under
+# 15% I/O pressure, since luna's own services keep it near 10%.
 quiet_disk() {
   sync
   local i some
   for i in $(seq 1 60); do
     some=$(awk '/^some/ { sub("avg10=", "", $2); print int($2) }' /proc/pressure/io)
-    [ "$some" -lt 5 ] && return 0
+    [ "$some" -lt 15 ] && return 0
     sleep 5
   done
   echo "disk still busy (io pressure ${some}%) after 5 min; running anyway" >&2

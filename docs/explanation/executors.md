@@ -33,8 +33,11 @@ valid there:
 A missing path that a substituter has is fetched by the executor itself:
 `QueryValidPaths` with the substitute flag, which is Nix's
 `builders-use-substitutes`. Any other missing path is copied from a store
-that holds it, through vanalles: `NarFromPath` on the holder, streamed into
-`AddToStoreNar` on the destination, references first. This is the
+that holds it, through vanalles. Path infos are asked in pipelined batches.
+Then each holder's paths go in one framed `AddMultipleToStore` stream,
+references first, each NAR read with `NarFromPath` and passed straight
+through. 756 paths (81 MB) into an empty chroot store over ssh take 7.9 s;
+one `AddToStoreNar` per path took 24.0 s. This is the
 proposal's option 2, the client hop. It needs no cache credentials. It needs
 the destination to trust the client, since an input-addressed path built
 elsewhere has no signature the destination would accept. Option 3 (a cache
@@ -109,15 +112,18 @@ overrides, and the hang is gone.
 - **Subtrees.** Placement is per node and greedy. The proposal argues for
   placing connected subtrees to cut fewer edges. Do that once traces from
   real machines show which cuts the greedy rule makes.
-- **Batch uploads.** Staging sends one `AddToStoreNar` per path. On a
-  fresh executor the `.drv` closure is hundreds of paths. `AddMultipleToStore`
-  sends them in one framed stream, as iets does.
 - **`BuildDerivation`.** Sending the derivation inline would skip the `.drv`
-  closure upload entirely, as Nix's remote builders do. It needs the
-  whole ATerm (builder, args, env), which the parser drops today.
+  closure upload entirely, as Nix's remote builders do. With batching, that
+  upload is a few seconds on a fresh executor and nothing after, so it is
+  no longer the first thing to do.
 - **Speed priors.** Every host starts at speed 1.0. A prior from core counts,
   or a quick calibration build, would give the first placement something
   to go on.
-- **Remote CPU time.** It is only measured locally (`measurement.md`).
+- **Remote cpu, memory and disk.** They are only measured for local chroot
+  stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
+  in a cgroup the same way, with a small helper reporting the numbers.
+- **Callisto.** A newer machine on the tailnet, online on 2026-12-08, but ssh
+  as `cramt` is refused (`Permission denied (publickey)`). Using it needs
+  `cramt`'s key accepted there and `cramt` in `trusted-users`.
 - **Liveness.** An executor that stops answering fails its jobs. It is not
   routed around.

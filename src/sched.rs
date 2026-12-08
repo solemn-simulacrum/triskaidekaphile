@@ -69,12 +69,34 @@ pub enum Placement {
         on: ExecutorId,
         est: Estimate,
     },
-    /// The best executor, `on`, has no room now. `lane` says which budget is
-    /// short, so a cpu job that waits can hold back smaller cpu jobs there.
+    /// The best executor, `on`, has no room now.
     Wait {
-        lane: Lane,
         on: ExecutorId,
+        short: Short,
     },
+}
+
+/// What a waiting job is short of. Only a cpu job short of cpu holds back
+/// smaller cpu jobs: one short of disk or memory reserving the cpu lane once
+/// left the cpu idle for half a minute behind a single download
+/// (docs/explanation/history.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Short {
+    Cpu,
+    Other,
+}
+
+impl Placement {
+    /// A wait for `view`, short of cpu only if that is what `est` lacks.
+    pub fn wait(est: &Estimate, view: &ExecutorView) -> Placement {
+        let cpu_full = view.used.cpu_milli + est.charge.cpu_milli > view.cap.cpu_milli;
+        let short = if est.lane == Lane::Cpu && cpu_full {
+            Short::Cpu
+        } else {
+            Short::Other
+        };
+        Placement::Wait { on: view.id, short }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -206,11 +228,12 @@ impl Scheduler {
                     admitted.push(Admission { node, on, est });
                 }
                 Placement::Wait {
-                    lane: Lane::Cpu,
                     on,
+                    short: Short::Cpu,
                 } => cpu_reserved[on.ix()] = true,
                 Placement::Wait {
-                    lane: Lane::Net, ..
+                    short: Short::Other,
+                    ..
                 } => {}
             }
         }
@@ -275,11 +298,7 @@ pub fn first_fit(
                 return Placement::Run { on: e.id, est };
             }
         }
-        let first = execs[0].id;
-        Placement::Wait {
-            lane: est(node, first).lane,
-            on: first,
-        }
+        Placement::wait(&est(node, execs[0].id), &execs[0])
     }
 }
 
@@ -541,6 +560,49 @@ mod tests {
         let first = s.admit(first_fit(|_, _| unpack));
         // cpu alone would have admitted 32
         assert_eq!(first.len(), 8);
+    }
+
+    #[test]
+    fn a_job_short_of_disk_does_not_hold_back_the_cpu() {
+        // a disk-heavy build that cannot fit beside a download, and a small
+        // build behind it in rank that the machine has room for
+        let p = plan_of(&[
+            ("heavy", K::Build, &[]),
+            ("dl", K::Fetch, &[]),
+            ("small", K::Build, &[]),
+        ]);
+        let with_disk = |lane, cpu, disk, secs| Estimate {
+            lane,
+            charge: Resources {
+                cpu_milli: cpu,
+                mem_mb: 64,
+                net_slots: u32::from(lane == Lane::Net),
+                disk_iops: disk,
+            },
+            duration: Duration::from_secs(secs),
+            source: Source::Prior,
+        };
+        let ests = [
+            with_disk(Lane::Cpu, 1000, 240, 50),
+            with_disk(Lane::Net, 0, 20, 40),
+            with_disk(Lane::Cpu, 1000, 5, 1),
+        ];
+        let hdd = Resources {
+            disk_iops: 250,
+            ..CAP
+        };
+        let rank = vec![
+            Duration::from_secs(50),
+            Duration::from_secs(60),
+            Duration::from_secs(1),
+        ];
+        let mut s = Scheduler::new(&p, rank, &[hdd]);
+        let first: Vec<&str> = s
+            .admit(first_fit(|n, _| ests[n.ix()]))
+            .iter()
+            .map(|a| p.node(a.node).pname.as_str())
+            .collect();
+        assert_eq!(first, ["dl", "small"]);
     }
 
     #[test]

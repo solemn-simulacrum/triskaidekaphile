@@ -36,14 +36,14 @@ daemon worker process with its own build slots, so concurrency is the number
 of connections, and vanalles sets that number.
 
 **A resource vector per job.** Each job is charged `(cpu, memory, network
-slots)` against its executor's capacity. It is admitted only while every
+slots, disk operations per second)` against its executor's capacity. It is admitted only while every
 dimension has room. This is how Kubernetes requests and YARN containers
 work. Dominant resource fairness is the same idea between users, and there
 is only one user here.
 
 **Two lanes.** A substitute, and a fetch that is not CPU-bound, is charged a
-network slot and no CPU. A build is charged CPU and no slot. Memory is
-charged in both. So a compile that takes all eight cores does not block the
+network slot and no CPU. A build is charged CPU and no slot. Memory and disk
+are charged in both. So a compile that takes all eight cores does not block the
 downloads, and 24 downloads in flight do not block the compile. A fetch that
 history shows burning more than half a core (a vendoring step that compiles
 something, say) moves to the CPU lane, because its demand vector says so
@@ -66,8 +66,21 @@ are ready, and two lanes break that. With learned costs, the toolchain
 downloads rank above every crate download and fill the network lane. The cpu
 idles, then the crates' unpack builds arrive together and compete with the
 critical compile. So while less than half the cpu is in use, a job that is
-the last missing input of a build goes first, ahead of rank.
-[history.md](history.md) has the trace that showed it.
+the last missing input of a build goes ahead of rank, though never ahead
+of the critical path itself. [history.md](history.md) has the traces that
+showed both halves of that rule.
+
+**Downloads out of order, where it pays.** The daemon substitutes a path's
+references before it downloads the path. On the bench, `rustc` cannot
+start downloading until `llvm-lib` is valid. vanalles can download the
+compressed NAR itself into a local cache at any time, and the daemon
+imports from there (`src/prefetch.rs`). But the daemon streams a substitute,
+overlapping download and unpack, and an import unpacks only after the
+download. With `r` when the references are valid, `d` the download and `u`
+the unpack, a path is prefetched only when `max(d, r) + u < r + max(d, u)`,
+with `d` and `u` learned per host. On luna an unpack is CPU-bound in the
+daemon at 20–36 MB/s, so the rule prefetches the small libraries that wait
+on long chains and lets `llvm-lib` and `rustc` stream.
 
 ## What it costs
 
@@ -78,10 +91,10 @@ the last missing input of a build goes first, ahead of rank.
 - **One request per node.** Each request starts a goal in the daemon. That
   is cheap on a unix socket and over a long-lived ssh connection, but it is
   not free.
-- **References first.** The daemon substitutes a path's references before it
-  downloads the path. On the bench, `rustc` cannot start downloading until
-  `llvm-lib` is valid: 70–90 s of downloads in series on the critical path,
-  which no ordering of whole substitutions can shorten.
+- **References first, still.** Registration has to go references first. On
+  luna, unpacking `llvm-lib` (618 MB) and `rustc` (1.1 GB) takes as long as
+  downloading them, so prefetching cannot take that chain much below
+  `llvm-lib`'s download plus `rustc`'s unpack.
 - **The reservation is strict.** It is not EASY backfilling. A small job that
   would finish before the big one could start still waits. This is
   conservative, and it is the next thing to change once traces show the

@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::cost::{Estimate, Lane, Resources};
+use crate::cost::{Estimate, Resources};
 use crate::executor::Executor;
 use crate::history::History;
 use crate::plan::{Class, NodeId, Plan};
@@ -164,10 +164,7 @@ impl Placer<'_> {
             return if est.charge.fits(home.used, home.cap) {
                 Placement::Run { on: home.id, est }
             } else {
-                Placement::Wait {
-                    lane: Lane::Net,
-                    on: home.id,
-                }
+                Placement::wait(&est, home)
             };
         }
         let all: Vec<(ExecutorId, Terms)> =
@@ -197,10 +194,7 @@ impl Placer<'_> {
                 est: t.est,
             }
         } else {
-            Placement::Wait {
-                lane: t.est.lane,
-                on: best,
-            }
+            Placement::wait(&t.est, &views[best.ix()])
         }
     }
 }
@@ -208,7 +202,7 @@ impl Placer<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cost::Source;
+    use crate::cost::{Lane, Source};
     use crate::plan::Node;
     use crate::sched::ExecutorView;
     use crate::store::path::DrvPath;
@@ -409,8 +403,8 @@ mod tests {
         assert_eq!(
             p.place(NodeId(0), &views(8000)),
             Placement::Wait {
-                lane: Lane::Cpu,
-                on: ExecutorId::from_ix(0)
+                on: ExecutorId::from_ix(0),
+                short: crate::sched::Short::Cpu,
             }
         );
     }
