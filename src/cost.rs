@@ -1,0 +1,367 @@
+//! What a job is expected to take, and from which budget.
+//!
+//! A job asks for a resource vector, as a Kubernetes pod requests cpu and
+//! memory. The request starts pessimistic and is learned from history: a
+//! build's cpu request becomes its measured average parallelism. The limit
+//! is the machine: a build is always told it may use every core
+//! (`NIX_BUILD_CORES`), because a request learned while capped at N cores
+//! could never grow past N.
+
+use std::ops::{Add, Sub};
+use std::time::Duration;
+
+use crate::history::{History, JobKind};
+use crate::plan::{Class, Node, NodeId, Plan};
+
+/// Which budget a job is charged to. Network work (substitutes, and fetches
+/// that are not CPU-bound) holds a network slot and no cpu; CPU work holds
+/// cpu and no slot. Memory is charged in both. This is what lets 500
+/// downloads run under one big compile instead of behind it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lane {
+    Net,
+    Cpu,
+}
+
+/// A point in the resource space every executor has.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Resources {
+    pub cpu_milli: u32,
+    pub mem_mb: u32,
+    pub net_slots: u32,
+}
+
+impl Resources {
+    /// True when `self` more fits under `cap` in every dimension.
+    pub fn fits(self, used: Resources, cap: Resources) -> bool {
+        used.cpu_milli + self.cpu_milli <= cap.cpu_milli
+            && used.mem_mb + self.mem_mb <= cap.mem_mb
+            && used.net_slots + self.net_slots <= cap.net_slots
+    }
+
+    /// No request may exceed the machine, or it would never be admitted.
+    pub fn clamp_to(self, cap: Resources) -> Resources {
+        Resources {
+            cpu_milli: self.cpu_milli.min(cap.cpu_milli),
+            mem_mb: self.mem_mb.min(cap.mem_mb),
+            net_slots: self.net_slots.min(cap.net_slots),
+        }
+    }
+}
+
+impl Add for Resources {
+    type Output = Resources;
+    fn add(self, o: Resources) -> Resources {
+        Resources {
+            cpu_milli: self.cpu_milli + o.cpu_milli,
+            mem_mb: self.mem_mb + o.mem_mb,
+            net_slots: self.net_slots + o.net_slots,
+        }
+    }
+}
+
+impl Sub for Resources {
+    type Output = Resources;
+    fn sub(self, o: Resources) -> Resources {
+        Resources {
+            cpu_milli: self.cpu_milli - o.cpu_milli,
+            mem_mb: self.mem_mb - o.mem_mb,
+            net_slots: self.net_slots - o.net_slots,
+        }
+    }
+}
+
+/// Where a number came from, for the plan printout and for judging the model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Prior,
+    Learned,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Estimate {
+    pub lane: Lane,
+    /// What the job is charged while it runs, already clamped to the machine.
+    pub charge: Resources,
+    pub duration: Duration,
+    pub source: Source,
+}
+
+/// The priors. Each is a guess on the slow side, so a cold run oversizes
+/// jobs (less overlap) rather than oversubscribing the machine.
+pub mod prior {
+    use std::time::Duration;
+    pub const BUILD: Duration = Duration::from_secs(60);
+    pub const TINY_BUILD: Duration = Duration::from_secs(1);
+    pub const FETCH: Duration = Duration::from_secs(10);
+    /// Fixed cost of a substitute: narinfo, connection, registration.
+    pub const SUBSTITUTE_BASE: Duration = Duration::from_millis(300);
+    pub const LINK_BYTES_PER_S: f64 = 25e6;
+    pub const BUILD_MEM_MB: u32 = 2048;
+    pub const SMALL_MEM_MB: u32 = 256;
+    /// A fetch averaging more than half a core goes to the cpu lane.
+    pub const FETCH_CPU_LANE_CORES: f64 = 0.5;
+}
+
+/// The cost of `node` on a machine with capacity `cap`. `link` names the
+/// executor whose measured bandwidth applies to a substitute.
+pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
+    let all_cores = cap.cpu_milli;
+    let est = match &node.class {
+        Class::Substitute { download_bytes, .. } => {
+            let (bps, source) = match h.link(link) {
+                Some(l) => (l.bytes_per_s, Source::Learned),
+                None => (prior::LINK_BYTES_PER_S, Source::Prior),
+            };
+            Estimate {
+                lane: Lane::Net,
+                charge: Resources {
+                    cpu_milli: 0,
+                    mem_mb: prior::SMALL_MEM_MB / 2,
+                    net_slots: 1,
+                },
+                duration: prior::SUBSTITUTE_BASE
+                    + Duration::from_secs_f64(*download_bytes as f64 / bps),
+                source,
+            }
+        }
+        Class::Fetch { .. } => {
+            let past = h.job(JobKind::Fetch, &node.pname, &node.system);
+            let cores = past.and_then(|s| s.parallelism()).unwrap_or(0.0);
+            let duration = past.map_or(prior::FETCH, |s| s.wall());
+            let source = if past.is_some() {
+                Source::Learned
+            } else {
+                Source::Prior
+            };
+            if cores > prior::FETCH_CPU_LANE_CORES {
+                Estimate {
+                    lane: Lane::Cpu,
+                    charge: Resources {
+                        cpu_milli: (cores * 1000.0) as u32,
+                        mem_mb: prior::SMALL_MEM_MB,
+                        net_slots: 0,
+                    },
+                    duration,
+                    source,
+                }
+            } else {
+                Estimate {
+                    lane: Lane::Net,
+                    charge: Resources {
+                        cpu_milli: 0,
+                        mem_mb: prior::SMALL_MEM_MB,
+                        net_slots: 1,
+                    },
+                    duration,
+                    source,
+                }
+            }
+        }
+        Class::Build { .. } => {
+            let past = h.job(JobKind::Build, &node.pname, &node.system);
+            let (cpu_milli, duration, source) = match past {
+                Some(s) => {
+                    // a build that reported no CPU time keeps the prior's
+                    // request but gets its learned duration
+                    let cores = s.parallelism().unwrap_or(if node.parallel {
+                        all_cores as f64 / 1000.0
+                    } else {
+                        1.0
+                    });
+                    // never below a quarter core: an idle-looking build
+                    // still needs a slot to make progress
+                    (
+                        (cores * 1000.0).max(250.0) as u32,
+                        s.wall(),
+                        Source::Learned,
+                    )
+                }
+                None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
+                None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
+                None => (1000, prior::BUILD, Source::Prior),
+            };
+            Estimate {
+                lane: Lane::Cpu,
+                charge: Resources {
+                    cpu_milli,
+                    mem_mb: if node.prefer_local {
+                        prior::SMALL_MEM_MB
+                    } else {
+                        prior::BUILD_MEM_MB
+                    },
+                    net_slots: 0,
+                },
+                duration,
+                source,
+            }
+        }
+    };
+    Estimate {
+        charge: est.charge.clamp_to(cap),
+        ..est
+    }
+}
+
+/// The longest expected path from each node to a root, the node itself
+/// included (the "upward rank" of HEFT). Running the highest rank first is
+/// critical-path-first: the chain that bounds the makespan never waits behind
+/// work that has slack.
+pub fn ranks(plan: &Plan, duration: impl Fn(NodeId) -> Duration) -> Vec<Duration> {
+    let n = plan.nodes.len();
+    let mut rank = vec![Duration::ZERO; n];
+    // Kahn's order from the roots down: a node is ranked once every
+    // dependent is
+    let mut left: Vec<usize> = plan.nodes.iter().map(|n| n.dependents.len()).collect();
+    let mut todo: Vec<usize> = (0..n).filter(|&i| left[i] == 0).collect();
+    while let Some(i) = todo.pop() {
+        let node = &plan.nodes[i];
+        let after = node
+            .dependents
+            .iter()
+            .map(|d| rank[d.ix()])
+            .max()
+            .unwrap_or_default();
+        rank[i] = after + duration(NodeId(i as u32));
+        for d in &node.deps {
+            left[d.ix()] -= 1;
+            if left[d.ix()] == 0 {
+                todo.push(d.ix());
+            }
+        }
+    }
+    rank
+}
+
+/// The chain of nodes behind the highest rank, from first to run to the root.
+pub fn critical_path(plan: &Plan, rank: &[Duration]) -> Vec<NodeId> {
+    let Some(start) = (0..plan.nodes.len())
+        .filter(|&i| plan.nodes[i].deps.is_empty())
+        .max_by_key(|&i| rank[i])
+    else {
+        return Vec::new();
+    };
+    let mut path = vec![NodeId(start as u32)];
+    let mut at = start;
+    while let Some(next) = plan.nodes[at]
+        .dependents
+        .iter()
+        .max_by_key(|d| rank[d.ix()])
+    {
+        path.push(*next);
+        at = next.ix();
+    }
+    path
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plan::{
+        plan,
+        tests::{FakeStore, Graph},
+    };
+
+    const CAP: Resources = Resources {
+        cpu_milli: 8000,
+        mem_mb: 16000,
+        net_slots: 16,
+    };
+
+    #[test]
+    fn admission_needs_room_in_every_dimension() {
+        let used = Resources {
+            cpu_milli: 7000,
+            mem_mb: 1000,
+            net_slots: 16,
+        };
+        let small_cpu = Resources {
+            cpu_milli: 1000,
+            mem_mb: 100,
+            net_slots: 0,
+        };
+        let one_slot = Resources {
+            cpu_milli: 0,
+            mem_mb: 100,
+            net_slots: 1,
+        };
+        assert!(small_cpu.fits(used, CAP));
+        assert!(!one_slot.fits(used, CAP), "network is full");
+        assert!(!(small_cpu + small_cpu).fits(used, CAP), "cpu is full");
+    }
+
+    #[test]
+    fn a_cold_parallel_build_asks_for_the_machine_and_learns_down() {
+        let mut g = Graph::default();
+        let d = g.add("big", false, &[]);
+        g.drvs.get_mut(&d).unwrap().parallel = true;
+        let p = plan(&g.drvs, &[d], &mut FakeStore::default()).unwrap();
+        let n = &p.nodes[0];
+        let mut h = History::default();
+        let cold = estimate(n, &h, "local", CAP);
+        assert_eq!(
+            (cold.lane, cold.charge.cpu_milli, cold.source),
+            (Lane::Cpu, 8000, Source::Prior)
+        );
+        h.record_job(
+            JobKind::Build,
+            "big",
+            "x86_64-linux",
+            Duration::from_secs(100),
+            Some(Duration::from_secs(300)),
+        );
+        let warm = estimate(n, &h, "local", CAP);
+        assert_eq!(
+            (warm.charge.cpu_milli, warm.duration, warm.source),
+            (3000, Duration::from_secs(100), Source::Learned)
+        );
+    }
+
+    #[test]
+    fn a_fetch_that_burns_cpu_moves_to_the_cpu_lane() {
+        let mut g = Graph::default();
+        let d = g.add("vendor", true, &[]);
+        let p = plan(&g.drvs, &[d], &mut FakeStore::default()).unwrap();
+        let mut h = History::default();
+        assert_eq!(estimate(&p.nodes[0], &h, "local", CAP).lane, Lane::Net);
+        h.record_job(
+            JobKind::Fetch,
+            "vendor",
+            "x86_64-linux",
+            Duration::from_secs(10),
+            Some(Duration::from_secs(20)),
+        );
+        let e = estimate(&p.nodes[0], &h, "local", CAP);
+        assert_eq!(
+            (e.lane, e.charge.cpu_milli, e.charge.net_slots),
+            (Lane::Cpu, 2000, 0)
+        );
+    }
+
+    #[test]
+    fn rank_follows_the_longest_chain() {
+        let mut g = Graph::default();
+        let a = g.add("a", false, &[]);
+        let b = g.add("b", false, &[&a]);
+        let c = g.add("c", false, &[]);
+        let root = g.add("root", false, &[&b, &c]);
+        let p = plan(&g.drvs, &[root], &mut FakeStore::default()).unwrap();
+        let secs = |id: NodeId| {
+            Duration::from_secs(match p.node(id).pname.as_str() {
+                "a" => 10,
+                "b" => 10,
+                "c" => 15,
+                _ => 1,
+            })
+        };
+        let r = ranks(&p, secs);
+        let id = |name: &str| p.nodes.iter().position(|n| n.pname == name).unwrap();
+        assert_eq!(r[id("a")], Duration::from_secs(21));
+        assert_eq!(r[id("c")], Duration::from_secs(16));
+        let names: Vec<&str> = critical_path(&p, &r)
+            .iter()
+            .map(|i| p.node(*i).pname.as_str())
+            .collect();
+        assert_eq!(names, ["a", "b", "root"]);
+    }
+}

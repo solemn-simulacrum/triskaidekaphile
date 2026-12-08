@@ -1,0 +1,425 @@
+//! The scheduler core: job states, admission and ordering. No IO and no
+//! clock, so it is tested by simulation (see the tests) and driven for real
+//! by `crate::run`.
+
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use crate::cost::{Estimate, Lane, Resources};
+use crate::plan::{NodeId, Plan};
+
+/// An index into the executor table. Only `Scheduler::new` hands them out,
+/// one per executor it was given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ExecutorId(u8);
+
+impl ExecutorId {
+    pub fn ix(self) -> usize {
+        self.0 as usize
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Succeeded,
+    Failed,
+    /// Never ran, because a dependency failed.
+    Skipped,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum State {
+    /// Waiting for this many dependencies.
+    Blocked {
+        waiting: u32,
+    },
+    Ready,
+    Running {
+        on: ExecutorId,
+        est: Estimate,
+    },
+    Done(Outcome),
+}
+
+/// What an executor has and what is in use, as the placer sees it.
+#[derive(Debug, Clone, Copy)]
+pub struct ExecutorView {
+    pub id: ExecutorId,
+    pub cap: Resources,
+    pub used: Resources,
+    pub running: u32,
+}
+
+impl ExecutorView {
+    pub fn free(&self) -> Resources {
+        self.cap - self.used
+    }
+}
+
+/// A placer's answer for one ready job.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Placement {
+    Run {
+        on: ExecutorId,
+        est: Estimate,
+    },
+    /// No executor has room now. `lane` says which budget is short, so a
+    /// cpu job that waits can hold back smaller cpu jobs behind it.
+    Wait {
+        lane: Lane,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Admission {
+    pub node: NodeId,
+    pub on: ExecutorId,
+    pub est: Estimate,
+}
+
+pub struct Scheduler {
+    state: Vec<State>,
+    rank: Vec<Duration>,
+    deps_of: Vec<Vec<NodeId>>,
+    dependents_of: Vec<Vec<NodeId>>,
+    /// Highest rank first, then lowest id for a stable order.
+    ready: BTreeSet<(Reverse<Duration>, NodeId)>,
+    executors: Vec<ExecutorView>,
+    left: usize,
+}
+
+impl Scheduler {
+    pub fn new(plan: &Plan, rank: Vec<Duration>, caps: &[Resources]) -> Scheduler {
+        assert!(caps.len() <= u8::MAX as usize, "at most 255 executors");
+        let mut s = Scheduler {
+            state: Vec::with_capacity(plan.nodes.len()),
+            rank,
+            deps_of: plan.nodes.iter().map(|n| n.deps.clone()).collect(),
+            dependents_of: plan.nodes.iter().map(|n| n.dependents.clone()).collect(),
+            ready: BTreeSet::new(),
+            executors: caps
+                .iter()
+                .enumerate()
+                .map(|(i, &cap)| ExecutorView {
+                    id: ExecutorId(i as u8),
+                    cap,
+                    used: Resources::default(),
+                    running: 0,
+                })
+                .collect(),
+            left: plan.nodes.len(),
+        };
+        for (i, n) in plan.nodes.iter().enumerate() {
+            if n.deps.is_empty() {
+                s.state.push(State::Ready);
+                s.ready.insert((Reverse(s.rank[i]), NodeId(i as u32)));
+            } else {
+                s.state.push(State::Blocked {
+                    waiting: n.deps.len() as u32,
+                });
+            }
+        }
+        s
+    }
+
+    pub fn state(&self, n: NodeId) -> State {
+        self.state[n.ix()]
+    }
+
+    pub fn deps(&self, n: NodeId) -> &[NodeId] {
+        &self.deps_of[n.ix()]
+    }
+
+    pub fn executors(&self) -> &[ExecutorView] {
+        &self.executors
+    }
+
+    pub fn finished(&self) -> bool {
+        self.left == 0
+    }
+
+    pub fn running(&self) -> usize {
+        self.executors.iter().map(|e| e.running as usize).sum()
+    }
+
+    /// Admits ready jobs, highest rank first, while some executor has room.
+    ///
+    /// A cpu job that does not fit reserves the cpu lane: no lower-ranked
+    /// cpu job starts until it has run, or a stream of small builds could
+    /// keep a big one on the critical path waiting forever. Network jobs are
+    /// never held back by it; that is the point of separate lanes.
+    pub fn admit(
+        &mut self,
+        mut place: impl FnMut(NodeId, &[ExecutorView]) -> Placement,
+    ) -> Vec<Admission> {
+        let mut admitted = Vec::new();
+        let mut cpu_reserved = false;
+        let candidates: Vec<(Reverse<Duration>, NodeId)> = self.ready.iter().copied().collect();
+        for key @ (_, node) in candidates {
+            match place(node, &self.executors) {
+                Placement::Run { est, .. } if cpu_reserved && est.lane == Lane::Cpu => {}
+                Placement::Run { on, est } => {
+                    let e = &mut self.executors[on.ix()];
+                    debug_assert!(
+                        est.charge.fits(e.used, e.cap),
+                        "placer overcommitted {on:?}"
+                    );
+                    e.used = e.used + est.charge;
+                    e.running += 1;
+                    self.ready.remove(&key);
+                    self.state[node.ix()] = State::Running { on, est };
+                    admitted.push(Admission { node, on, est });
+                }
+                Placement::Wait { lane: Lane::Cpu } => cpu_reserved = true,
+                Placement::Wait { lane: Lane::Net } => {}
+            }
+        }
+        admitted
+    }
+
+    /// Records the end of a running job and unblocks what it was holding.
+    pub fn complete(&mut self, node: NodeId, ok: bool) {
+        let State::Running { on, est } = self.state[node.ix()] else {
+            panic!("{node:?} completed while {:?}", self.state[node.ix()]);
+        };
+        let e = &mut self.executors[on.ix()];
+        e.used = e.used - est.charge;
+        e.running -= 1;
+        self.left -= 1;
+        if ok {
+            self.state[node.ix()] = State::Done(Outcome::Succeeded);
+            for i in 0..self.dependents_of[node.ix()].len() {
+                let d = self.dependents_of[node.ix()][i];
+                if let State::Blocked { waiting } = &mut self.state[d.ix()] {
+                    *waiting -= 1;
+                    if *waiting == 0 {
+                        self.state[d.ix()] = State::Ready;
+                        self.ready.insert((Reverse(self.rank[d.ix()]), d));
+                    }
+                }
+            }
+        } else {
+            self.state[node.ix()] = State::Done(Outcome::Failed);
+            self.skip_dependents(node);
+        }
+    }
+
+    fn skip_dependents(&mut self, node: NodeId) {
+        let mut todo = self.dependents_of[node.ix()].clone();
+        while let Some(d) = todo.pop() {
+            if let State::Blocked { .. } = self.state[d.ix()] {
+                self.state[d.ix()] = State::Done(Outcome::Skipped);
+                self.left -= 1;
+                todo.extend(self.dependents_of[d.ix()].iter().copied());
+            }
+        }
+    }
+}
+
+/// The placer for one executor: run when the charge fits.
+pub fn first_fit(
+    est: impl Fn(NodeId, ExecutorId) -> Estimate,
+) -> impl FnMut(NodeId, &[ExecutorView]) -> Placement {
+    move |node, execs| {
+        let mut lane = Lane::Cpu;
+        for e in execs {
+            let est = est(node, e.id);
+            lane = est.lane;
+            if est.charge.fits(e.used, e.cap) {
+                return Placement::Run { on: e.id, est };
+            }
+        }
+        Placement::Wait { lane }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cost::Source;
+    use crate::plan::{Class, Node};
+    use crate::store::path::DrvPath;
+    use std::collections::BTreeMap;
+
+    #[derive(Clone, Copy)]
+    enum K {
+        Build,
+        Fetch,
+    }
+
+    /// A plan built straight from (name, kind, deps), bypassing the store.
+    fn plan_of(spec: &[(&str, K, &[usize])]) -> Plan {
+        let mut nodes: Vec<Node> = spec
+            .iter()
+            .enumerate()
+            .map(|(i, (name, kind, deps))| {
+                let drv = DrvPath::parse(&format!("/nix/store/{i:0>32}-{name}.drv")).unwrap();
+                let wanted = Default::default();
+                Node {
+                    class: match kind {
+                        K::Build => Class::Build { drv, wanted },
+                        K::Fetch => Class::Fetch { drv, wanted },
+                    },
+                    pname: name.to_string(),
+                    system: "x86_64-linux".into(),
+                    parallel: false,
+                    prefer_local: false,
+                    deps: deps.iter().map(|&d| NodeId(d as u32)).collect(),
+                    dependents: vec![],
+                }
+            })
+            .collect();
+        for i in 0..nodes.len() {
+            for d in nodes[i].deps.clone() {
+                nodes[d.ix()].dependents.push(NodeId(i as u32));
+            }
+        }
+        Plan {
+            nodes,
+            ..Plan::default()
+        }
+    }
+
+    fn est(lane: Lane, cpu: u32, secs: u64) -> Estimate {
+        Estimate {
+            lane,
+            charge: Resources {
+                cpu_milli: cpu,
+                mem_mb: 100,
+                net_slots: u32::from(lane == Lane::Net),
+            },
+            duration: Duration::from_secs(secs),
+            source: Source::Prior,
+        }
+    }
+
+    const CAP: Resources = Resources {
+        cpu_milli: 8000,
+        mem_mb: 64000,
+        net_slots: 4,
+    };
+
+    /// Runs the plan to the end on a simulated clock. Returns the makespan
+    /// and each node's start time.
+    fn simulate(plan: &Plan, ests: &[Estimate], caps: &[Resources]) -> (Duration, Vec<Duration>) {
+        let rank = crate::cost::ranks(plan, |n| ests[n.ix()].duration);
+        let mut s = Scheduler::new(plan, rank, caps);
+        let mut now = Duration::ZERO;
+        let mut running: BTreeMap<(Duration, NodeId), ()> = BTreeMap::new();
+        let mut start = vec![Duration::MAX; plan.nodes.len()];
+        while !s.finished() {
+            for a in s.admit(first_fit(|n, _| ests[n.ix()])) {
+                start[a.node.ix()] = now;
+                running.insert((now + a.est.duration, a.node), ());
+            }
+            let (&(t, n), _) = running.iter().next().expect("scheduler stuck");
+            running.remove(&(t, n));
+            now = t;
+            s.complete(n, true);
+        }
+        (now, start)
+    }
+
+    #[test]
+    fn downloads_run_underneath_a_big_compile() {
+        // one compile that takes the whole machine, and ten downloads that
+        // do not depend on it
+        let mut spec: Vec<(&str, K, &[usize])> = vec![("compile", K::Build, &[])];
+        let mut ests = vec![est(Lane::Cpu, 8000, 100)];
+        for _ in 0..10 {
+            spec.push(("dl", K::Fetch, &[]));
+            ests.push(est(Lane::Net, 0, 10));
+        }
+        let p = plan_of(&spec);
+        let (makespan, start) = simulate(&p, &ests, &[CAP]);
+        assert_eq!(start[0], Duration::ZERO);
+        // four net slots: ten downloads finish in three rounds, all while
+        // the compile runs
+        assert_eq!(makespan, Duration::from_secs(100));
+        assert!(start[1..].iter().all(|&t| t < Duration::from_secs(100)));
+    }
+
+    #[test]
+    fn the_critical_path_starts_first() {
+        // a long chain (a -> b) and a short independent job c; one core's
+        // worth of capacity, so the order is all there is
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[0]),
+            ("c", K::Build, &[]),
+        ]);
+        let ests = [
+            est(Lane::Cpu, 8000, 10),
+            est(Lane::Cpu, 8000, 10),
+            est(Lane::Cpu, 8000, 15),
+        ];
+        let (_, start) = simulate(&p, &ests, &[CAP]);
+        assert!(start[0] < start[2], "a (rank 20) before c (rank 15)");
+    }
+
+    #[test]
+    fn a_waiting_big_build_holds_back_smaller_cpu_work_but_not_downloads() {
+        // three ready jobs by rank: a small build already fits, the big one
+        // does not fit beside it, and a lower-ranked small build must not
+        // sneak in front of the big one; a download still goes
+        let p = plan_of(&[
+            ("big", K::Build, &[]),
+            ("small1", K::Build, &[]),
+            ("small2", K::Build, &[]),
+            ("dl", K::Fetch, &[]),
+        ]);
+        let ests = [
+            est(Lane::Cpu, 8000, 50),
+            est(Lane::Cpu, 1000, 5),
+            est(Lane::Cpu, 1000, 1),
+            est(Lane::Net, 0, 1),
+        ];
+        let rank = vec![
+            Duration::from_secs(50),
+            Duration::from_secs(60),
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+        ];
+        let mut s = Scheduler::new(&p, rank, &[CAP]);
+        let first: Vec<&str> = s
+            .admit(first_fit(|n, _| ests[n.ix()]))
+            .iter()
+            .map(|a| p.node(a.node).pname.as_str())
+            .collect();
+        assert_eq!(first, ["small1", "dl"]);
+    }
+
+    #[test]
+    fn a_failure_skips_everything_above_it() {
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[0]),
+            ("c", K::Build, &[1]),
+            ("d", K::Build, &[]),
+        ]);
+        let ests = [est(Lane::Cpu, 1000, 1); 4];
+        let rank = crate::cost::ranks(&p, |_| Duration::from_secs(1));
+        let mut s = Scheduler::new(&p, rank, &[CAP]);
+        let adm = s.admit(first_fit(|n, _| ests[n.ix()]));
+        assert_eq!(adm.len(), 2);
+        s.complete(NodeId(0), false);
+        assert_eq!(s.state(NodeId(2)), State::Done(Outcome::Skipped));
+        s.complete(NodeId(3), true);
+        assert!(s.finished());
+    }
+
+    #[test]
+    fn nothing_runs_over_capacity() {
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[]),
+            ("c", K::Build, &[]),
+        ]);
+        let ests = [est(Lane::Cpu, 5000, 1); 3];
+        let rank = crate::cost::ranks(&p, |_| Duration::from_secs(1));
+        let mut s = Scheduler::new(&p, rank, &[CAP]);
+        assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()])).len(), 1);
+        assert_eq!(s.executors()[0].used.cpu_milli, 5000);
+    }
+}

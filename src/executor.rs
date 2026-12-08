@@ -1,0 +1,162 @@
+//! An executor is a store the worker protocol can reach, with the machine
+//! behind it. It holds a pool of open connections, since each one is a
+//! daemon worker that does one thing at a time.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::process::Command;
+use std::sync::Mutex;
+use std::thread;
+
+use crate::cost::Resources;
+use crate::plan::StoreQuery;
+use crate::store::path::StorePath;
+use crate::worker::{self, Connection, Substitutable, Transport};
+
+pub struct Executor {
+    /// The URL it was given, which is also its key in the history.
+    pub name: String,
+    pub transport: Transport,
+    pub cap: Resources,
+    idle: Mutex<Vec<Connection>>,
+}
+
+impl Executor {
+    pub fn new(name: String, transport: Transport, cap: Resources) -> Executor {
+        Executor {
+            name,
+            transport,
+            cap,
+            idle: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn checkout(&self) -> worker::Result<Connection> {
+        if let Some(c) = self.idle.lock().expect("pool").pop() {
+            return Ok(c);
+        }
+        Connection::open(&self.transport)
+    }
+
+    /// Only a connection whose last op ended cleanly comes back; one that
+    /// failed mid-reply may be out of step with the daemon.
+    pub fn give_back(&self, c: Connection) {
+        self.idle.lock().expect("pool").push(c);
+    }
+
+    /// Runs `f` over `items` split across up to `width` connections at once.
+    fn fan_out<T: Sync, R: Send>(
+        &self,
+        items: &[T],
+        width: usize,
+        f: impl Fn(&mut Connection, &[T]) -> worker::Result<R> + Sync,
+    ) -> worker::Result<Vec<R>> {
+        if items.is_empty() {
+            return Ok(Vec::new());
+        }
+        let chunk = items.len().div_ceil(width).max(16);
+        thread::scope(|s| {
+            let handles: Vec<_> = items
+                .chunks(chunk)
+                .map(|part| {
+                    let f = &f;
+                    s.spawn(move || {
+                        let mut c = self.checkout()?;
+                        let r = f(&mut c, part)?;
+                        self.give_back(c);
+                        Ok(r)
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("query thread"))
+                .collect()
+        })
+    }
+}
+
+/// A plan's questions answered by one executor, the slow one in parallel.
+pub struct Query<'a>(pub &'a Executor);
+
+/// The daemon asks substituters one path at a time, so a wave of a few
+/// thousand paths goes out over this many connections.
+const QUERY_WIDTH: usize = 16;
+
+impl StoreQuery for Query<'_> {
+    type Error = worker::Error;
+
+    fn valid(&mut self, paths: &[StorePath]) -> worker::Result<BTreeSet<StorePath>> {
+        let parts = self
+            .0
+            .fan_out(paths, 1, |c, p| c.query_valid_paths(p, false))?;
+        Ok(parts.into_iter().flatten().collect())
+    }
+
+    fn substitutable(
+        &mut self,
+        paths: &[StorePath],
+    ) -> worker::Result<BTreeMap<StorePath, Substitutable>> {
+        let parts = self
+            .0
+            .fan_out(paths, QUERY_WIDTH, |c, p| c.query_substitutable(p))?;
+        Ok(parts.into_iter().flatten().collect())
+    }
+}
+
+/// The share of a machine's memory vanalles will plan to fill.
+const MEM_SHARE: f64 = 0.8;
+
+/// What this machine has: every core and most of its memory.
+pub fn local_capacity(net_slots: u32) -> Resources {
+    let cores = thread::available_parallelism().map_or(1, |n| n.get() as u32);
+    let mem_kb = std::fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|m| parse_mem_total_kb(&m))
+        .unwrap_or(8 << 20);
+    Resources {
+        cpu_milli: cores * 1000,
+        mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
+        net_slots,
+    }
+}
+
+/// What an ssh host has, asked once over the same ssh the store uses.
+pub fn ssh_capacity(host: &str, net_slots: u32) -> Option<Resources> {
+    let out = Command::new("ssh")
+        .args([host, "-x", "--", "nproc; cat /proc/meminfo"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let cores: u32 = text.lines().next()?.trim().parse().ok()?;
+    let mem_kb = parse_mem_total_kb(&text)?;
+    Some(Resources {
+        cpu_milli: cores * 1000,
+        mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
+        net_slots,
+    })
+}
+
+fn parse_mem_total_kb(meminfo: &str) -> Option<u64> {
+    meminfo
+        .lines()
+        .find_map(|l| l.strip_prefix("MemTotal:"))?
+        .split_whitespace()
+        .next()?
+        .parse()
+        .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_mem_total() {
+        let m = "8\nMemTotal:       32617044 kB\nMemFree: 1 kB\n";
+        assert_eq!(parse_mem_total_kb(m), Some(32617044));
+        assert_eq!(parse_mem_total_kb("nothing"), None);
+    }
+}

@@ -1,0 +1,14 @@
+//! vanalles: a build scheduler in front of a real Nix store.
+//!
+//! The pipeline is `store` (read the closure) -> `plan` (classify against
+//! one store) -> `cost` (estimate each job) -> `sched` (admit and order) ->
+//! `run` (drive the executors over `worker`). ARCHITECTURE.md is the map.
+
+pub mod cost;
+pub mod executor;
+pub mod history;
+pub mod plan;
+pub mod run;
+pub mod sched;
+pub mod store;
+pub mod worker;
