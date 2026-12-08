@@ -72,7 +72,21 @@ compile of about 65 s at 4 cores. 479 jobs.
 
 `bench/results/2026-12-08-precompile-critical-first`, at commit `1291274`.
 
-FULL_BENCH_PLACEHOLDER
+**Full build** (`bench/iets.nix`, cargo `dev` profile): the same, plus the
+dependency compile and the iets crate. 491 jobs. One counted round, because
+a run takes about 14 minutes and the compiles (about 750 s of it) run alone
+whatever the scheduler does:
+
+| variant | wall |
+|---|---|
+| `nix build` | 841.3 |
+| vanalles, empty history | 838.2 |
+| vanalles, learned history | 868.8 |
+
+`bench/results/2026-12-08-iets`, at commit `9e5b8cc`. With thin LTO
+(`profile = "release"`), one vanalles run took 1660 s, of which the
+dependency compile was 921 s and the final crate 583 s. No `nix` run was
+timed for comparison.
 
 What the traces show (`--trace`, `bench/summary.sh`):
 

@@ -1,0 +1,839 @@
+{
+  "version": 1,
+  "jobs": {
+    "build:x86_64-linux:Cargo.toml": {
+      "runs": 2,
+      "wall_s": 0.3926272085,
+      "cpu_s": 0.32
+    },
+    "build:x86_64-linux:cargo-package-alloc-no-stdlib": {
+      "runs": 2,
+      "wall_s": 1.8003097525,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-alloc-stdlib": {
+      "runs": 2,
+      "wall_s": 2.149820864,
+      "cpu_s": 0.94
+    },
+    "build:x86_64-linux:cargo-package-async-trait": {
+      "runs": 2,
+      "wall_s": 3.7178025444999996,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-atomic-waker": {
+      "runs": 2,
+      "wall_s": 1.983785198,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-base64": {
+      "runs": 2,
+      "wall_s": 2.4523231059999997,
+      "cpu_s": 0.9650000000000001
+    },
+    "build:x86_64-linux:cargo-package-bitflags": {
+      "runs": 2,
+      "wall_s": 3.3728141255,
+      "cpu_s": 1.03
+    },
+    "build:x86_64-linux:cargo-package-blake3": {
+      "runs": 2,
+      "wall_s": 7.972373729999999,
+      "cpu_s": 1.17
+    },
+    "build:x86_64-linux:cargo-package-block-buffer": {
+      "runs": 2,
+      "wall_s": 1.6638184225,
+      "cpu_s": 0.975
+    },
+    "build:x86_64-linux:cargo-package-brotli-decompressor": {
+      "runs": 2,
+      "wall_s": 5.134601503,
+      "cpu_s": 1.1
+    },
+    "build:x86_64-linux:cargo-package-bzip2": {
+      "runs": 2,
+      "wall_s": 2.8241507095,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-cc": {
+      "runs": 2,
+      "wall_s": 2.210974306,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-const-oid": {
+      "runs": 2,
+      "wall_s": 2.9248491430000003,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-constant_time_eq": {
+      "runs": 2,
+      "wall_s": 2.8397457425,
+      "cpu_s": 0.985
+    },
+    "build:x86_64-linux:cargo-package-core-foundation": {
+      "runs": 2,
+      "wall_s": 2.6993620175000004,
+      "cpu_s": 1.025
+    },
+    "build:x86_64-linux:cargo-package-core-foundation-sys": {
+      "runs": 2,
+      "wall_s": 3.789096369,
+      "cpu_s": 1.03
+    },
+    "build:x86_64-linux:cargo-package-cpufeatures": {
+      "runs": 2,
+      "wall_s": 1.9392391460000002,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-crc32fast": {
+      "runs": 2,
+      "wall_s": 2.6118342914999997,
+      "cpu_s": 0.9850000000000001
+    },
+    "build:x86_64-linux:cargo-package-crypto-common": {
+      "runs": 2,
+      "wall_s": 1.6092731974999999,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-cty": {
+      "runs": 2,
+      "wall_s": 2.0557772975,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-dashu-base": {
+      "runs": 2,
+      "wall_s": 1.9906785385,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-dashu-int": {
+      "runs": 2,
+      "wall_s": 9.792596272499999,
+      "cpu_s": 1.105
+    },
+    "build:x86_64-linux:cargo-package-digest": {
+      "runs": 2,
+      "wall_s": 2.8484146115,
+      "cpu_s": 1.0150000000000001
+    },
+    "build:x86_64-linux:cargo-package-either": {
+      "runs": 2,
+      "wall_s": 1.8646571994999999,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-filetime": {
+      "runs": 2,
+      "wall_s": 2.0242300455,
+      "cpu_s": 0.9750000000000001
+    },
+    "build:x86_64-linux:cargo-package-find-msvc-tools": {
+      "runs": 2,
+      "wall_s": 0.98473398,
+      "cpu_s": 0.805
+    },
+    "build:x86_64-linux:cargo-package-fixedbitset": {
+      "runs": 2,
+      "wall_s": 2.7369127175,
+      "cpu_s": 0.97
+    },
+    "build:x86_64-linux:cargo-package-flate2": {
+      "runs": 2,
+      "wall_s": 3.7068583105000004,
+      "cpu_s": 1.0550000000000002
+    },
+    "build:x86_64-linux:cargo-package-futures-channel": {
+      "runs": 2,
+      "wall_s": 2.500553753,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-futures-sink": {
+      "runs": 2,
+      "wall_s": 1.754922373,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-glob": {
+      "runs": 2,
+      "wall_s": 2.7145676985,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-h2": {
+      "runs": 2,
+      "wall_s": 3.972051841,
+      "cpu_s": 1.04
+    },
+    "build:x86_64-linux:cargo-package-hashbrown": {
+      "runs": 2,
+      "wall_s": 3.664771966,
+      "cpu_s": 1.045
+    },
+    "build:x86_64-linux:cargo-package-hegeltest": {
+      "runs": 2,
+      "wall_s": 15.506647511499999,
+      "cpu_s": 1.3050000000000002
+    },
+    "build:x86_64-linux:cargo-package-hegeltest-c": {
+      "runs": 2,
+      "wall_s": 20.505751958,
+      "cpu_s": 1.675
+    },
+    "build:x86_64-linux:cargo-package-hegeltest-macros": {
+      "runs": 2,
+      "wall_s": 3.029739368,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-http": {
+      "runs": 2,
+      "wall_s": 3.7501074765,
+      "cpu_s": 1.045
+    },
+    "build:x86_64-linux:cargo-package-http-body": {
+      "runs": 2,
+      "wall_s": 2.325946989,
+      "cpu_s": 1.02
+    },
+    "build:x86_64-linux:cargo-package-http-body-util": {
+      "runs": 2,
+      "wall_s": 2.615129586,
+      "cpu_s": 1.025
+    },
+    "build:x86_64-linux:cargo-package-httpdate": {
+      "runs": 2,
+      "wall_s": 2.259562073,
+      "cpu_s": 0.975
+    },
+    "build:x86_64-linux:cargo-package-hybrid-array": {
+      "runs": 2,
+      "wall_s": 2.7179798465,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-hyper": {
+      "runs": 2,
+      "wall_s": 6.890097768,
+      "cpu_s": 1.135
+    },
+    "build:x86_64-linux:cargo-package-hyper-timeout": {
+      "runs": 2,
+      "wall_s": 2.5958284115,
+      "cpu_s": 0.905
+    },
+    "build:x86_64-linux:cargo-package-hyper-util": {
+      "runs": 2,
+      "wall_s": 7.636673399999999,
+      "cpu_s": 1.105
+    },
+    "build:x86_64-linux:cargo-package-indexmap": {
+      "runs": 2,
+      "wall_s": 2.8859063120000004,
+      "cpu_s": 1.025
+    },
+    "build:x86_64-linux:cargo-package-itertools": {
+      "runs": 2,
+      "wall_s": 7.7372795565,
+      "cpu_s": 1.0899999999999999
+    },
+    "build:x86_64-linux:cargo-package-itoa": {
+      "runs": 2,
+      "wall_s": 1.7988464305,
+      "cpu_s": 0.9650000000000001
+    },
+    "build:x86_64-linux:cargo-package-jobserver": {
+      "runs": 2,
+      "wall_s": 1.8677193125,
+      "cpu_s": 0.905
+    },
+    "build:x86_64-linux:cargo-package-libbz2-rs-sys": {
+      "runs": 2,
+      "wall_s": 2.0800227665,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-libc": {
+      "runs": 2,
+      "wall_s": 17.9090979435,
+      "cpu_s": 1.82
+    },
+    "build:x86_64-linux:cargo-package-libm": {
+      "runs": 2,
+      "wall_s": 6.3336934135,
+      "cpu_s": 1.18
+    },
+    "build:x86_64-linux:cargo-package-libmimalloc-sys": {
+      "runs": 2,
+      "wall_s": 9.688926449,
+      "cpu_s": 1.275
+    },
+    "build:x86_64-linux:cargo-package-lock_api": {
+      "runs": 2,
+      "wall_s": 3.160434416,
+      "cpu_s": 0.91
+    },
+    "build:x86_64-linux:cargo-package-logos": {
+      "runs": 2,
+      "wall_s": 2.9714381605,
+      "cpu_s": 0.86
+    },
+    "build:x86_64-linux:cargo-package-logos-codegen": {
+      "runs": 2,
+      "wall_s": 3.6338975975,
+      "cpu_s": 1.08
+    },
+    "build:x86_64-linux:cargo-package-logos-derive": {
+      "runs": 2,
+      "wall_s": 1.9480874985,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-lz4_flex": {
+      "runs": 2,
+      "wall_s": 2.83992764,
+      "cpu_s": 1.0150000000000001
+    },
+    "build:x86_64-linux:cargo-package-lzma-rust2": {
+      "runs": 2,
+      "wall_s": 6.080907667,
+      "cpu_s": 1.1099999999999999
+    },
+    "build:x86_64-linux:cargo-package-md-5": {
+      "runs": 2,
+      "wall_s": 2.0404921105000002,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-miette": {
+      "runs": 2,
+      "wall_s": 4.066657205,
+      "cpu_s": 1.04
+    },
+    "build:x86_64-linux:cargo-package-miette-derive": {
+      "runs": 2,
+      "wall_s": 1.8541513145000001,
+      "cpu_s": 0.94
+    },
+    "build:x86_64-linux:cargo-package-mimalloc": {
+      "runs": 2,
+      "wall_s": 1.71645038,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-multimap": {
+      "runs": 2,
+      "wall_s": 2.3022523044999996,
+      "cpu_s": 0.985
+    },
+    "build:x86_64-linux:cargo-package-num-modular": {
+      "runs": 2,
+      "wall_s": 2.237130336,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-openssl-probe": {
+      "runs": 2,
+      "wall_s": 0.9672478984999999,
+      "cpu_s": 0.835
+    },
+    "build:x86_64-linux:cargo-package-percent-encoding": {
+      "runs": 2,
+      "wall_s": 2.502411436,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-pin-project": {
+      "runs": 2,
+      "wall_s": 9.688953462999999,
+      "cpu_s": 1.27
+    },
+    "build:x86_64-linux:cargo-package-pin-project-internal": {
+      "runs": 2,
+      "wall_s": 1.839747772,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-pkg-config": {
+      "runs": 2,
+      "wall_s": 2.284651075,
+      "cpu_s": 0.9299999999999999
+    },
+    "build:x86_64-linux:cargo-package-prettyplease": {
+      "runs": 2,
+      "wall_s": 4.208910048,
+      "cpu_s": 1.065
+    },
+    "build:x86_64-linux:cargo-package-prost": {
+      "runs": 2,
+      "wall_s": 1.9337298735,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-prost-build": {
+      "runs": 2,
+      "wall_s": 4.2175487235,
+      "cpu_s": 1.04
+    },
+    "build:x86_64-linux:cargo-package-prost-derive": {
+      "runs": 2,
+      "wall_s": 2.913261821,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-prost-reflect": {
+      "runs": 2,
+      "wall_s": 9.8395393145,
+      "cpu_s": 1.26
+    },
+    "build:x86_64-linux:cargo-package-prost-types": {
+      "runs": 2,
+      "wall_s": 3.3658203775000004,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-protox": {
+      "runs": 2,
+      "wall_s": 2.123733761,
+      "cpu_s": 1.025
+    },
+    "build:x86_64-linux:cargo-package-protox-parse": {
+      "runs": 2,
+      "wall_s": 3.2585449554999997,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-pulldown-cmark": {
+      "runs": 2,
+      "wall_s": 2.9280973845,
+      "cpu_s": 1.03
+    },
+    "build:x86_64-linux:cargo-package-pulldown-cmark-to-cmark": {
+      "runs": 2,
+      "wall_s": 2.6103224725,
+      "cpu_s": 0.975
+    },
+    "build:x86_64-linux:cargo-package-rand": {
+      "runs": 2,
+      "wall_s": 5.799776786000001,
+      "cpu_s": 0.9750000000000001
+    },
+    "build:x86_64-linux:cargo-package-rand_core": {
+      "runs": 2,
+      "wall_s": 2.5155982139999997,
+      "cpu_s": 0.995
+    },
+    "build:x86_64-linux:cargo-package-rawzip": {
+      "runs": 2,
+      "wall_s": 7.3772730475,
+      "cpu_s": 1.155
+    },
+    "build:x86_64-linux:cargo-package-regex-automata": {
+      "runs": 2,
+      "wall_s": 9.2363821185,
+      "cpu_s": 1.19
+    },
+    "build:x86_64-linux:cargo-package-relative-path": {
+      "runs": 2,
+      "wall_s": 1.920443337,
+      "cpu_s": 0.96
+    },
+    "build:x86_64-linux:cargo-package-rstest": {
+      "runs": 2,
+      "wall_s": 3.78999478,
+      "cpu_s": 1.065
+    },
+    "build:x86_64-linux:cargo-package-rstest_macros": {
+      "runs": 2,
+      "wall_s": 2.5440030955,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-rustix": {
+      "runs": 2,
+      "wall_s": 15.7401055545,
+      "cpu_s": 1.475
+    },
+    "build:x86_64-linux:cargo-package-rustls": {
+      "runs": 2,
+      "wall_s": 9.6361801305,
+      "cpu_s": 1.2
+    },
+    "build:x86_64-linux:cargo-package-rustls-native-certs": {
+      "runs": 2,
+      "wall_s": 1.6527020344999999,
+      "cpu_s": 0.975
+    },
+    "build:x86_64-linux:cargo-package-rustls-webpki": {
+      "runs": 2,
+      "wall_s": 3.4733127625,
+      "cpu_s": 1.0350000000000001
+    },
+    "build:x86_64-linux:cargo-package-schannel": {
+      "runs": 2,
+      "wall_s": 3.5688562069999996,
+      "cpu_s": 1.0150000000000001
+    },
+    "build:x86_64-linux:cargo-package-security-framework": {
+      "runs": 2,
+      "wall_s": 3.2858442475,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-security-framework-sys": {
+      "runs": 2,
+      "wall_s": 2.02205513,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-serde_json": {
+      "runs": 2,
+      "wall_s": 8.2209011405,
+      "cpu_s": 1.065
+    },
+    "build:x86_64-linux:cargo-package-serde_spanned": {
+      "runs": 2,
+      "wall_s": 2.051362412,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-sha1": {
+      "runs": 2,
+      "wall_s": 3.321854061,
+      "cpu_s": 0.89
+    },
+    "build:x86_64-linux:cargo-package-sha2": {
+      "runs": 2,
+      "wall_s": 3.3603045765,
+      "cpu_s": 1.04
+    },
+    "build:x86_64-linux:cargo-package-smallvec": {
+      "runs": 2,
+      "wall_s": 2.4469077534999997,
+      "cpu_s": 0.98
+    },
+    "build:x86_64-linux:cargo-package-socket2": {
+      "runs": 2,
+      "wall_s": 2.292550088,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-static_assertions": {
+      "runs": 2,
+      "wall_s": 2.4833552795,
+      "cpu_s": 1.0150000000000001
+    },
+    "build:x86_64-linux:cargo-package-syn": {
+      "runs": 4,
+      "wall_s": 10.431179367,
+      "cpu_s": 1.2000000000000002
+    },
+    "build:x86_64-linux:cargo-package-sync_wrapper": {
+      "runs": 2,
+      "wall_s": 2.0140022825,
+      "cpu_s": 0.935
+    },
+    "build:x86_64-linux:cargo-package-tar": {
+      "runs": 2,
+      "wall_s": 2.3294887964999997,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-tokio": {
+      "runs": 2,
+      "wall_s": 22.483621742,
+      "cpu_s": 1.7650000000000001
+    },
+    "build:x86_64-linux:cargo-package-tokio-macros": {
+      "runs": 2,
+      "wall_s": 2.5959361784999997,
+      "cpu_s": 0.985
+    },
+    "build:x86_64-linux:cargo-package-tokio-rustls": {
+      "runs": 2,
+      "wall_s": 1.8246476735,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-tokio-stream": {
+      "runs": 2,
+      "wall_s": 2.6222493915,
+      "cpu_s": 1.06
+    },
+    "build:x86_64-linux:cargo-package-tokio-util": {
+      "runs": 2,
+      "wall_s": 3.4923373345,
+      "cpu_s": 1.06
+    },
+    "build:x86_64-linux:cargo-package-toml": {
+      "runs": 2,
+      "wall_s": 6.7179319915,
+      "cpu_s": 0.94
+    },
+    "build:x86_64-linux:cargo-package-toml_datetime": {
+      "runs": 2,
+      "wall_s": 2.5076114455000003,
+      "cpu_s": 1.02
+    },
+    "build:x86_64-linux:cargo-package-toml_parser": {
+      "runs": 2,
+      "wall_s": 2.162477013,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-toml_writer": {
+      "runs": 2,
+      "wall_s": 2.145306128,
+      "cpu_s": 0.9450000000000001
+    },
+    "build:x86_64-linux:cargo-package-tonic": {
+      "runs": 2,
+      "wall_s": 7.38230358,
+      "cpu_s": 1.08
+    },
+    "build:x86_64-linux:cargo-package-tonic-build": {
+      "runs": 2,
+      "wall_s": 1.871079414,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-tonic-prost": {
+      "runs": 2,
+      "wall_s": 1.9542840075,
+      "cpu_s": 0.99
+    },
+    "build:x86_64-linux:cargo-package-tonic-prost-build": {
+      "runs": 2,
+      "wall_s": 1.6506241545,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-tower": {
+      "runs": 2,
+      "wall_s": 8.620303525,
+      "cpu_s": 1.21
+    },
+    "build:x86_64-linux:cargo-package-tower-layer": {
+      "runs": 2,
+      "wall_s": 2.396804954,
+      "cpu_s": 0.9550000000000001
+    },
+    "build:x86_64-linux:cargo-package-tower-service": {
+      "runs": 2,
+      "wall_s": 1.6755177534999999,
+      "cpu_s": 0.9299999999999999
+    },
+    "build:x86_64-linux:cargo-package-try-lock": {
+      "runs": 2,
+      "wall_s": 1.9001431475000001,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-twox-hash": {
+      "runs": 2,
+      "wall_s": 5.47896814,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-unicase": {
+      "runs": 2,
+      "wall_s": 1.5858953974999999,
+      "cpu_s": 0.985
+    },
+    "build:x86_64-linux:cargo-package-unicode-width": {
+      "runs": 2,
+      "wall_s": 3.050390806,
+      "cpu_s": 1.04
+    },
+    "build:x86_64-linux:cargo-package-want": {
+      "runs": 2,
+      "wall_s": 1.750414659,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-webpki-roots": {
+      "runs": 2,
+      "wall_s": 2.510764434,
+      "cpu_s": 1.01
+    },
+    "build:x86_64-linux:cargo-package-windows-link": {
+      "runs": 2,
+      "wall_s": 2.3863041835,
+      "cpu_s": 1.005
+    },
+    "build:x86_64-linux:cargo-package-windows-sys": {
+      "runs": 2,
+      "wall_s": 18.3106903575,
+      "cpu_s": 1.9849999999999999
+    },
+    "build:x86_64-linux:cargo-package-windows_i686_gnu": {
+      "runs": 2,
+      "wall_s": 3.4875248325,
+      "cpu_s": 1.28
+    },
+    "build:x86_64-linux:cargo-package-windows_x86_64_gnullvm": {
+      "runs": 2,
+      "wall_s": 2.637243233,
+      "cpu_s": 1.0950000000000002
+    },
+    "build:x86_64-linux:cargo-package-zlib-rs": {
+      "runs": 2,
+      "wall_s": 7.02200791,
+      "cpu_s": 1.015
+    },
+    "build:x86_64-linux:cargo-package-zstd": {
+      "runs": 2,
+      "wall_s": 6.369079420499999,
+      "cpu_s": 1.0550000000000002
+    },
+    "build:x86_64-linux:cargo-package-zstd-safe": {
+      "runs": 2,
+      "wall_s": 1.9141745375,
+      "cpu_s": 1.0
+    },
+    "build:x86_64-linux:cargo-package-zstd-sys": {
+      "runs": 2,
+      "wall_s": 5.5975236455,
+      "cpu_s": 1.1800000000000002
+    },
+    "build:x86_64-linux:cargo-vendor-dir": {
+      "runs": 2,
+      "wall_s": 1.1296893749999999,
+      "cpu_s": 0.835
+    },
+    "build:x86_64-linux:crane-utils": {
+      "runs": 2,
+      "wall_s": 65.067893912,
+      "cpu_s": 280.16499999999996
+    },
+    "build:x86_64-linux:dummy.rs": {
+      "runs": 2,
+      "wall_s": 1.528601214,
+      "cpu_s": 0.235
+    },
+    "build:x86_64-linux:iets": {
+      "runs": 2,
+      "wall_s": 205.407551194,
+      "cpu_s": 312.375
+    },
+    "build:x86_64-linux:iets-deps": {
+      "runs": 2,
+      "wall_s": 493.604547033,
+      "cpu_s": 2737.69
+    },
+    "build:x86_64-linux:source": {
+      "runs": 2,
+      "wall_s": 0.5138532095,
+      "cpu_s": 0.39
+    },
+    "build:x86_64-linux:toml": {
+      "runs": 2,
+      "wall_s": 1.8025353705,
+      "cpu_s": 0.435
+    },
+    "build:x86_64-linux:vendor-cargo-deps": {
+      "runs": 2,
+      "wall_s": 0.507117179,
+      "cpu_s": 0.345
+    },
+    "build:x86_64-linux:vendor-registry": {
+      "runs": 2,
+      "wall_s": 1.7129267575,
+      "cpu_s": 1.33
+    },
+    "fetch:x86_64-linux:cargo-src-blake3": {
+      "runs": 2,
+      "wall_s": 3.209706775,
+      "cpu_s": 0.48
+    },
+    "fetch:x86_64-linux:cargo-src-brotli-decompressor": {
+      "runs": 2,
+      "wall_s": 2.8917292125,
+      "cpu_s": 0.485
+    },
+    "fetch:x86_64-linux:cargo-src-constant_time_eq": {
+      "runs": 2,
+      "wall_s": 2.7186442055,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-crc32fast": {
+      "runs": 2,
+      "wall_s": 1.926311293,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-flate2": {
+      "runs": 2,
+      "wall_s": 2.8290640595000003,
+      "cpu_s": 0.47
+    },
+    "fetch:x86_64-linux:cargo-src-hegeltest": {
+      "runs": 2,
+      "wall_s": 2.7734408255,
+      "cpu_s": 0.47
+    },
+    "fetch:x86_64-linux:cargo-src-hegeltest-c": {
+      "runs": 2,
+      "wall_s": 3.20366071,
+      "cpu_s": 0.505
+    },
+    "fetch:x86_64-linux:cargo-src-hegeltest-macros": {
+      "runs": 2,
+      "wall_s": 2.8869931405,
+      "cpu_s": 0.47
+    },
+    "fetch:x86_64-linux:cargo-src-itoa": {
+      "runs": 2,
+      "wall_s": 2.800702132,
+      "cpu_s": 0.45499999999999996
+    },
+    "fetch:x86_64-linux:cargo-src-lz4_flex": {
+      "runs": 2,
+      "wall_s": 1.6878799585000002,
+      "cpu_s": 0.45
+    },
+    "fetch:x86_64-linux:cargo-src-lzma-rust2": {
+      "runs": 2,
+      "wall_s": 2.8974868355,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-rawzip": {
+      "runs": 2,
+      "wall_s": 2.687476414,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-rustls": {
+      "runs": 2,
+      "wall_s": 2.8303509285,
+      "cpu_s": 0.46499999999999997
+    },
+    "fetch:x86_64-linux:cargo-src-serde_spanned": {
+      "runs": 2,
+      "wall_s": 2.9232171675,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-sha2": {
+      "runs": 2,
+      "wall_s": 2.9686278035,
+      "cpu_s": 0.47
+    },
+    "fetch:x86_64-linux:cargo-src-toml": {
+      "runs": 2,
+      "wall_s": 2.713264539,
+      "cpu_s": 0.47
+    },
+    "fetch:x86_64-linux:cargo-src-toml_datetime": {
+      "runs": 2,
+      "wall_s": 1.014197521,
+      "cpu_s": 0.45
+    },
+    "fetch:x86_64-linux:cargo-src-toml_parser": {
+      "runs": 2,
+      "wall_s": 1.112663515,
+      "cpu_s": 0.415
+    },
+    "fetch:x86_64-linux:cargo-src-toml_writer": {
+      "runs": 2,
+      "wall_s": 2.9979178665,
+      "cpu_s": 0.46499999999999997
+    },
+    "fetch:x86_64-linux:cargo-src-twox-hash": {
+      "runs": 2,
+      "wall_s": 2.9660874560000003,
+      "cpu_s": 0.475
+    },
+    "fetch:x86_64-linux:cargo-src-webpki-roots": {
+      "runs": 2,
+      "wall_s": 3.0492559344999997,
+      "cpu_s": 0.485
+    },
+    "fetch:x86_64-linux:cargo-src-windows-link": {
+      "runs": 2,
+      "wall_s": 2.5952430179999997,
+      "cpu_s": 0.46499999999999997
+    },
+    "fetch:x86_64-linux:cargo-src-windows-sys": {
+      "runs": 2,
+      "wall_s": 2.9827287625,
+      "cpu_s": 0.57
+    }
+  },
+  "links": {
+    "local": {
+      "runs": 34,
+      "bytes_per_s": 6916640.249979419
+    }
+  },
+  "speed": {
+    "local": 1.180369983884228
+  }
+}
