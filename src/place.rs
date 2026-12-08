@@ -215,6 +215,7 @@ mod tests {
         cpu_milli: 8000,
         mem_mb: 16000,
         net_slots: 8,
+        disk_iops: 100_000,
     };
 
     fn sp(name: &str) -> StorePath {
@@ -269,6 +270,7 @@ mod tests {
                 cpu_milli: 4000,
                 mem_mb: 100,
                 net_slots: 0,
+                disk_iops: 0,
             },
             duration: Duration::from_secs(60),
             source: Source::Prior,

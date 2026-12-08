@@ -29,6 +29,11 @@ pub struct Resources {
     pub cpu_milli: u32,
     pub mem_mb: u32,
     pub net_slots: u32,
+    /// Block-layer operations per second. On a spinning disk this, not
+    /// bandwidth, is what runs out: a crate unpack build moves about a
+    /// megabyte but issues about 30 operations a second, and 27 of them at
+    /// once slowed everything on the disk (docs/explanation/history.md).
+    pub disk_iops: u32,
 }
 
 impl Resources {
@@ -37,6 +42,7 @@ impl Resources {
         used.cpu_milli + self.cpu_milli <= cap.cpu_milli
             && used.mem_mb + self.mem_mb <= cap.mem_mb
             && used.net_slots + self.net_slots <= cap.net_slots
+            && used.disk_iops + self.disk_iops <= cap.disk_iops
     }
 
     /// No request may exceed the machine, or it would never be admitted.
@@ -45,6 +51,7 @@ impl Resources {
             cpu_milli: self.cpu_milli.min(cap.cpu_milli),
             mem_mb: self.mem_mb.min(cap.mem_mb),
             net_slots: self.net_slots.min(cap.net_slots),
+            disk_iops: self.disk_iops.min(cap.disk_iops),
         }
     }
 }
@@ -56,6 +63,7 @@ impl Add for Resources {
             cpu_milli: self.cpu_milli + o.cpu_milli,
             mem_mb: self.mem_mb + o.mem_mb,
             net_slots: self.net_slots + o.net_slots,
+            disk_iops: self.disk_iops + o.disk_iops,
         }
     }
 }
@@ -67,6 +75,7 @@ impl Sub for Resources {
             cpu_milli: self.cpu_milli - o.cpu_milli,
             mem_mb: self.mem_mb - o.mem_mb,
             net_slots: self.net_slots - o.net_slots,
+            disk_iops: self.disk_iops - o.disk_iops,
         }
     }
 }
@@ -107,6 +116,13 @@ pub mod prior {
     /// (docs/explanation/history.md). Remove once peak memory is learned.
     pub const MEM_MB_PER_CORE: u32 = 1024;
     pub const SMALL_MEM_MB: u32 = 256;
+    /// Disk operations per second, before any are measured. A substitute
+    /// writes its NAR into the store; a fetch writes one file.
+    pub const SUBSTITUTE_IOPS: u32 = 20;
+    pub const FETCH_IOPS: u32 = 5;
+    pub const BUILD_IOPS: u32 = 30;
+    pub const PARALLEL_BUILD_IOPS: u32 = 150;
+    pub const TINY_BUILD_IOPS: u32 = 10;
     /// A fetch averaging more than half a core goes to the cpu lane.
     pub const FETCH_CPU_LANE_CORES: f64 = 0.5;
 }
@@ -127,6 +143,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                     cpu_milli: 0,
                     mem_mb: prior::SMALL_MEM_MB / 2,
                     net_slots: 1,
+                    disk_iops: prior::SUBSTITUTE_IOPS,
                 },
                 duration: prior::SUBSTITUTE_BASE
                     + Duration::from_secs_f64(*download_bytes as f64 / bps),
@@ -139,6 +156,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
             let duration = past.map_or(prior::FETCH, |(s, _)| s.wall());
             let source = past.map_or(Source::Prior, |(_, t)| Source::Learned(t));
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or(prior::SMALL_MEM_MB);
+            let disk_iops = learned_iops(past.map(|(s, _)| s)).unwrap_or(prior::FETCH_IOPS);
             if cores > prior::FETCH_CPU_LANE_CORES {
                 Estimate {
                     lane: Lane::Cpu,
@@ -146,6 +164,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                         cpu_milli: (cores * 1000.0) as u32,
                         mem_mb,
                         net_slots: 0,
+                        disk_iops,
                     },
                     duration,
                     source,
@@ -157,6 +176,7 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                         cpu_milli: 0,
                         mem_mb,
                         net_slots: 1,
+                        disk_iops,
                     },
                     duration,
                     source,
@@ -189,12 +209,20 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or_else(|| {
                 (cpu_milli * prior::MEM_MB_PER_CORE / 1000).max(prior::SMALL_MEM_MB)
             });
+            let disk_iops = learned_iops(past.map(|(s, _)| s)).unwrap_or(if node.prefer_local {
+                prior::TINY_BUILD_IOPS
+            } else if node.parallel {
+                prior::PARALLEL_BUILD_IOPS
+            } else {
+                prior::BUILD_IOPS
+            });
             Estimate {
                 lane: Lane::Cpu,
                 charge: Resources {
                     cpu_milli,
                     mem_mb,
                     net_slots: 0,
+                    disk_iops,
                 },
                 duration,
                 source,
@@ -221,6 +249,11 @@ fn subject(node: &Node, kind: JobKind) -> Subject<'_> {
 fn learned_mem(s: Option<&Sample>) -> Option<u32> {
     let mb = s?.peak_mem_mb?;
     Some(((mb * 1.25) as u32).max(64))
+}
+
+/// A measured average rate of disk operations, rounded up.
+fn learned_iops(s: Option<&Sample>) -> Option<u32> {
+    Some(s?.io_ops_per_s()?.ceil() as u32)
 }
 
 /// The longest expected path from each node to a root, the node itself
@@ -286,6 +319,7 @@ mod tests {
         cpu_milli: 8000,
         mem_mb: 16000,
         net_slots: 16,
+        disk_iops: 100_000,
     };
 
     #[test]
@@ -294,16 +328,19 @@ mod tests {
             cpu_milli: 7000,
             mem_mb: 1000,
             net_slots: 16,
+            disk_iops: 0,
         };
         let small_cpu = Resources {
             cpu_milli: 1000,
             mem_mb: 100,
             net_slots: 0,
+            disk_iops: 0,
         };
         let one_slot = Resources {
             cpu_milli: 0,
             mem_mb: 100,
             net_slots: 1,
+            disk_iops: 0,
         };
         assert!(small_cpu.fits(used, CAP));
         assert!(!one_slot.fits(used, CAP), "network is full");

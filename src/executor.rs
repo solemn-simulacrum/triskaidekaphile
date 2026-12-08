@@ -3,6 +3,7 @@
 //! daemon worker that does one thing at a time.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::process::Command;
 use std::sync::Mutex;
 use std::thread;
@@ -114,8 +115,49 @@ impl StoreQuery for Query<'_> {
 /// The share of a machine's memory vanalles will plan to fill.
 const MEM_SHARE: f64 = 0.8;
 
-/// What this machine has: every core and most of its memory.
-pub fn local_capacity(net_slots: u32) -> Resources {
+/// Disk operations per second a spinning disk sustains under mixed small
+/// reads and writes, and a figure for flash that never binds.
+pub const HDD_IOPS: u32 = 250;
+pub const SSD_IOPS: u32 = 100_000;
+
+/// The disk under `path` on this machine: `HDD_IOPS` when the block device
+/// says it is rotational, `SSD_IOPS` otherwise or when it cannot tell.
+pub fn disk_iops_under(path: &Path) -> u32 {
+    rotational(path).map_or(SSD_IOPS, |r| if r { HDD_IOPS } else { SSD_IOPS })
+}
+
+/// From the longest mount point above `path` to its source device's
+/// `queue/rotational`. Mountinfo, not `st_dev`, because btrfs reports a
+/// device number of its own for every subvolume.
+fn rotational(path: &Path) -> Option<bool> {
+    let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").ok()?;
+    let path = std::fs::canonicalize(path)
+        .ok()
+        .or_else(|| path.parent().map(Path::to_path_buf))?;
+    let (_, source) = mountinfo
+        .lines()
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split(' ').collect();
+            let mount = *f.get(4)?;
+            let sep = f.iter().position(|x| *x == "-")?;
+            let source = *f.get(sep + 2)?;
+            path.starts_with(mount).then_some((mount.len(), source))
+        })
+        .max_by_key(|(len, _)| *len)?;
+    let dev = source.strip_prefix("/dev/")?;
+    let block = Path::new("/sys/class/block").join(dev);
+    // a partition has no queue of its own; its disk is the parent directory
+    let queue = [
+        block.join("queue/rotational"),
+        block.join("../queue/rotational"),
+    ];
+    let r = queue.iter().find_map(|q| std::fs::read_to_string(q).ok())?;
+    Some(r.trim() == "1")
+}
+
+/// What this machine has: every core and most of its memory, and the disk
+/// under `store` (the logical store, or a chroot store's directory).
+pub fn local_capacity(net_slots: u32, store: &Path) -> Resources {
     let cores = thread::available_parallelism().map_or(1, |n| n.get() as u32);
     let mem_kb = std::fs::read_to_string("/proc/meminfo")
         .ok()
@@ -125,6 +167,7 @@ pub fn local_capacity(net_slots: u32) -> Resources {
         cpu_milli: cores * 1000,
         mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
         net_slots,
+        disk_iops: disk_iops_under(store),
     }
 }
 
@@ -144,6 +187,8 @@ pub fn ssh_capacity(host: &str, net_slots: u32) -> Option<Resources> {
         cpu_milli: cores * 1000,
         mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
         net_slots,
+        // not asked over ssh yet: a remote disk never binds
+        disk_iops: SSD_IOPS,
     })
 }
 

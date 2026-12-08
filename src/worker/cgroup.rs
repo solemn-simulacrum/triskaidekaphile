@@ -96,6 +96,11 @@ impl Cgroup {
             .ok()?;
         peak.write_all(b"reset").ok()?;
         Some(Mark {
+            baseline: fs::read_to_string(self.dir.join("memory.current"))
+                .ok()?
+                .trim()
+                .parse()
+                .ok()?,
             peak,
             io: self.io()?,
             cpu_usec: self.cpu_usec()?,
@@ -110,7 +115,10 @@ impl Cgroup {
         let io = self.io()?;
         Some(Usage {
             cpu: Duration::from_micros(self.cpu_usec()?.saturating_sub(m.cpu_usec)),
-            peak_mem: s.trim().parse().ok()?,
+            // a reset peak starts at the current usage, which still holds
+            // the page cache of earlier jobs on this connection; what this
+            // job added is the rise above that
+            peak_mem: s.trim().parse::<u64>().ok()?.saturating_sub(m.baseline),
             io_bytes: io.bytes.saturating_sub(m.io.bytes),
             io_ops: io.ops.saturating_sub(m.io.ops),
         })
@@ -141,6 +149,7 @@ impl Drop for Cgroup {
 }
 
 pub struct Mark {
+    baseline: u64,
     peak: File,
     io: Io,
     cpu_usec: u64,
@@ -156,7 +165,8 @@ struct Io {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Usage {
     pub cpu: Duration,
-    /// Highest memory in use at once, in bytes, page cache included.
+    /// Highest memory in use at once above what was in use when the job
+    /// started, in bytes, page cache included.
     pub peak_mem: u64,
     /// Bytes read and written at the block layer, every device summed.
     pub io_bytes: u64,

@@ -338,6 +338,7 @@ mod tests {
                 cpu_milli: cpu,
                 mem_mb: 100,
                 net_slots: u32::from(lane == Lane::Net),
+                disk_iops: 0,
             },
             duration: Duration::from_secs(secs),
             source: Source::Prior,
@@ -348,6 +349,7 @@ mod tests {
         cpu_milli: 8000,
         mem_mb: 64000,
         net_slots: 4,
+        disk_iops: 100_000,
     };
 
     /// Runs the plan to the end on a simulated clock. Returns the makespan
@@ -510,6 +512,35 @@ mod tests {
             .collect();
         // the critical download first, then the better-ranked unlocker
         assert_eq!(first, ["toolchain", "tail"]);
+    }
+
+    #[test]
+    fn a_full_disk_holds_back_builds_the_cpu_has_room_for() {
+        // 30 unpack-like builds: a quarter core and 30 disk ops/s each, on
+        // a disk that sustains 250 ops/s
+        let spec: Vec<(&str, K, &[usize])> =
+            (0..30).map(|_| ("unpack", K::Build, &[][..])).collect();
+        let p = plan_of(&spec);
+        let unpack = Estimate {
+            lane: Lane::Cpu,
+            charge: Resources {
+                cpu_milli: 250,
+                mem_mb: 64,
+                net_slots: 0,
+                disk_iops: 30,
+            },
+            duration: Duration::from_secs(2),
+            source: Source::Prior,
+        };
+        let hdd = Resources {
+            disk_iops: 250,
+            ..CAP
+        };
+        let rank = crate::cost::ranks(&p, |_| unpack.duration);
+        let mut s = Scheduler::new(&p, rank, &[hdd]);
+        let first = s.admit(first_fit(|_, _| unpack));
+        // cpu alone would have admitted 32
+        assert_eq!(first.len(), 8);
     }
 
     #[test]

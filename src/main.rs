@@ -23,6 +23,9 @@ options:
                     daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
                     | /chroot/dir
   --net-slots N     concurrent network jobs (default 24)
+  --disk-iops N     disk operations per second each executor sustains
+                    (default: 250 for a spinning disk under a local store,
+                    else unlimited)
   --history FILE    learned costs (default $XDG_STATE_HOME/vanalles/history.json)
   --trace FILE      write one JSON record per job (build only)
   --quiet           no per-job lines
@@ -32,6 +35,7 @@ struct Args {
     cmd: Cmd,
     stores: Vec<String>,
     net_slots: u32,
+    disk_iops: Option<u32>,
     history: PathBuf,
     trace: Option<PathBuf>,
     quiet: bool,
@@ -55,6 +59,7 @@ fn parse_args() -> Result<Args, String> {
         cmd,
         stores: Vec::new(),
         net_slots: 24,
+        disk_iops: None,
         history: History::default_path(),
         trace: None,
         quiet: false,
@@ -68,6 +73,13 @@ fn parse_args() -> Result<Args, String> {
                 a.net_slots = val("--net-slots")?
                     .parse()
                     .map_err(|e| format!("--net-slots: {e}"))?
+            }
+            "--disk-iops" => {
+                a.disk_iops = Some(
+                    val("--disk-iops")?
+                        .parse()
+                        .map_err(|e| format!("--disk-iops: {e}"))?,
+                )
             }
             "--history" => a.history = val("--history")?.into(),
             "--trace" => a.trace = Some(val("--trace")?.into()),
@@ -86,17 +98,31 @@ fn parse_args() -> Result<Args, String> {
     Ok(a)
 }
 
-fn open_executor(url: &str, net_slots: u32) -> Result<Executor, String> {
+fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Executor, String> {
     let transport = Transport::parse(url)?;
-    let cap = match url.strip_prefix("ssh-ng://") {
+    let mut cap = match url.strip_prefix("ssh-ng://") {
         Some(rest) => {
             let host = rest.split(['?', '/']).next().unwrap_or(rest);
             executor::ssh_capacity(host, net_slots)
                 .ok_or_else(|| format!("cannot ask {host} for its cores and memory over ssh"))?
         }
-        None => executor::local_capacity(net_slots),
+        None => executor::local_capacity(net_slots, &local_store_dir(url)),
     };
+    if let Some(n) = disk_iops {
+        cap.disk_iops = n;
+    }
     Ok(Executor::new(url.to_string(), transport, cap))
+}
+
+/// Where a local store's files are: a chroot store's root, else the store.
+fn local_store_dir(url: &str) -> PathBuf {
+    let root = url
+        .strip_prefix("local?root=")
+        .or_else(|| url.starts_with('/').then_some(url));
+    match root {
+        Some(r) => PathBuf::from(r.split('&').next().unwrap_or(r)),
+        None => PathBuf::from("/nix/store"),
+    }
 }
 
 fn fmt_bytes(b: u64) -> String {
@@ -194,17 +220,18 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     let executors = args
         .stores
         .iter()
-        .map(|s| open_executor(s, args.net_slots))
+        .map(|s| open_executor(s, args.net_slots, args.disk_iops))
         .collect::<Result<Vec<_>, _>>()?;
-    let local = open_executor("daemon", args.net_slots)?;
+    let local = open_executor("daemon", args.net_slots, args.disk_iops)?;
     for e in &executors {
         let c = e.cap;
         eprintln!(
-            "executor {}: {} cores, {} MiB, {} net slots",
+            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s",
             e.name,
             c.cpu_milli / 1000,
             c.mem_mb,
-            c.net_slots
+            c.net_slots,
+            c.disk_iops
         );
     }
     let mut history = History::load(&args.history);
