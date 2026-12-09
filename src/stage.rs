@@ -258,10 +258,41 @@ fn find_all(
                 }
                 // a store we thought held it did not; the local daemon is
                 // still to come
-                None if holder != Holder::Local => pending.push(p),
-                None => return Err(format!("no store holds {p}")),
+                None => pending.push(p),
             }
         }
+    }
+    // What vanalles knows a store holds is what it put or found there, and
+    // can be short of the truth. Before giving up, every other store is asked.
+    for e in (0..src.executors.len()).map(ExecutorId::from_ix).filter(|&e| e != not) {
+        if pending.is_empty() {
+            break;
+        }
+        let holder = Holder::Executor(e);
+        let Ok(mut c) = src.conn_to(holder) else {
+            continue;
+        };
+        let Ok(infos) = c.query_path_infos(&pending) else {
+            continue;
+        };
+        src.give_back(holder, c);
+        let mut rest = Vec::new();
+        for (p, info) in std::mem::take(&mut pending).into_iter().zip(infos) {
+            match info {
+                Some(info) => {
+                    let mut h = hold.lock().expect("holdings");
+                    h.infos.insert(p.clone(), info.clone());
+                    h.mark(e, [p.clone()]);
+                    drop(h);
+                    found.push((p, (holder, info)));
+                }
+                None => rest.push(p),
+            }
+        }
+        pending = rest;
+    }
+    if let Some(p) = pending.first() {
+        return Err(format!("no store holds {p}"));
     }
     Ok(found)
 }

@@ -818,13 +818,33 @@ impl Connection {
             write_strs(&mut sink, &info.sigs)?;
             write_bytes(&mut sink, info.ca.as_bytes())?;
 
+            let t = std::time::Instant::now();
             self.op(Op::NarFromPath)?;
             write_bytes(&mut self.to, path.full().as_bytes())?;
             self.stderr_loop()?;
+            let answered = t.elapsed();
             io::copy(&mut (&mut self.from).take(info.nar_size), &mut sink)?;
+            // a stall shows here: in the source answering, or in the stream,
+            // which blocks while the destination is not reading
+            if log_daemon() {
+                eprintln!(
+                    "copy {path}: {} bytes, source answered in {answered:.2?}, streamed in {:.2?}",
+                    info.nar_size,
+                    t.elapsed() - answered
+                );
+            }
         }
+        let t = std::time::Instant::now();
         sink.finish()?;
-        to.stderr_loop()
+        let r = to.stderr_loop();
+        if log_daemon() {
+            eprintln!(
+                "copy of {} paths: destination finished {:.2?} after the last byte",
+                items.len(),
+                t.elapsed()
+            );
+        }
+        r
     }
 
     /// `BuildPathsWithResults` in normal mode.
