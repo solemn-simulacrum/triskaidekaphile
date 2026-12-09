@@ -280,6 +280,43 @@ impl History {
             .find_map(|(k, tier)| Some((self.jobs.get(&format!("{}@{host}", k?))?, tier)))
     }
 
+    /// Every host with a record of its own.
+    pub fn hosts(&self) -> std::collections::BTreeSet<&str> {
+        self.jobs.keys().filter_map(|k| k.split_once('@').map(|(_, h)| h)).collect()
+    }
+
+    /// How long builds take on `b` against `a`: the median, over packages
+    /// both have built (pname keys, 10 s or more on both), of `b`'s time
+    /// over `a`'s. `None` below three such packages.
+    ///
+    /// A cpu probe ranks machines by cpu alone, and builds are not all cpu.
+    /// luna probes 1.6x faster than Callisto, but builds on a spinning disk
+    /// shared with other work: Callisto built ncurses in 76-80 s and luna in
+    /// 168-180 s, and the configure-heavy leaves both built took 2.3x as
+    /// long on luna. Scaled by the probe, luna's record predicted 272 s for
+    /// ncurses on Callisto, so it always went to luna, on the critical path.
+    /// The packages both machines built say how they compare in fact.
+    pub fn relative(&self, b: &str, a: &str) -> Option<f64> {
+        let tail = format!("@{a}");
+        let mut ratios: Vec<f64> = self
+            .jobs
+            .iter()
+            .filter_map(|(k, on_a)| {
+                let key = k.strip_suffix(&tail)?;
+                if key.contains(":shape:") || on_a.wall_s < 10.0 {
+                    return None;
+                }
+                let on_b = self.jobs.get(&format!("{key}@{b}"))?;
+                (on_b.wall_s >= 10.0).then(|| on_b.wall_s / on_a.wall_s)
+            })
+            .collect();
+        if ratios.len() < 3 {
+            return None;
+        }
+        ratios.sort_by(f64::total_cmp);
+        Some(ratios[ratios.len() / 2])
+    }
+
     /// Records one job as it ran on `host`, in that host's seconds.
     pub fn record_job_on(&mut self, s: &Subject, host: &str, m: &Measured) {
         for k in [exact_key(s), Some(pname_key(s))].into_iter().flatten() {

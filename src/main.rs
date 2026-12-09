@@ -267,6 +267,9 @@ fn describe(e: &Estimate) -> String {
         Source::OnHost(Tier::Exact) => "here:exact",
         Source::OnHost(Tier::Pname) => "here:pname",
         Source::OnHost(Tier::Shape) => "here:shape",
+        Source::Peer(Tier::Exact) => "peer:exact",
+        Source::Peer(Tier::Pname) => "peer:pname",
+        Source::Peer(Tier::Shape) => "peer:shape",
     };
     format!(
         "{lane:<9} mem {:>5}M  ~{:>7.1}s {src}",

@@ -105,6 +105,8 @@ pub enum Source {
     Learned(Tier),
     /// From past jobs on this very host, found under this tier of key.
     OnHost(Tier),
+    /// From past jobs on another host, scaled by how the two compare.
+    Peer(Tier),
 }
 
 /// How much faster than elsewhere a build is assumed to go on a machine
@@ -177,9 +179,15 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[Seat]) -> Vec<Vec<Est
     executors
         .iter()
         .map(|seat| {
+            let peers: Vec<(&str, f64)> = h
+                .hosts()
+                .into_iter()
+                .filter(|&a| a != seat.host)
+                .filter_map(|a| Some((a, h.relative(seat.host, a)?)))
+                .collect();
             plan.nodes
                 .iter()
-                .map(|n| estimate_with(n, h, typical[n.system.as_str()], seat))
+                .map(|n| estimate_with(n, h, typical[n.system.as_str()], seat, &peers))
                 .collect()
         })
         .collect()
@@ -189,13 +197,21 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[Seat]) -> Vec<Vec<Est
 /// executor whose measured bandwidth applies to a substitute.
 pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
     let seat = Seat { host: link, cap, speed: 1.0 };
-    estimate_with(node, h, h.typical_build(&node.system), &seat)
+    estimate_with(node, h, h.typical_build(&node.system), &seat, &[])
 }
 
 /// Durations are in speed-1.0 seconds, as everywhere: the placer scales
 /// them by the host's speed. A host's own record is divided by its speed
 /// here so that scaling gives back exactly what it measured.
-fn estimate_with(node: &Node, h: &History, typical: Option<(f64, Duration)>, seat: &Seat) -> Estimate {
+/// `peers` are the other hosts with records, and how long builds take on
+/// this one against each (`History::relative`).
+fn estimate_with(
+    node: &Node,
+    h: &History,
+    typical: Option<(f64, Duration)>,
+    seat: &Seat,
+    peers: &[(&str, f64)],
+) -> Estimate {
     let (link, cap) = (seat.host, seat.cap);
     let all_cores = cap.cpu_milli;
     let est = match &node.class {
@@ -286,13 +302,28 @@ fn estimate_with(node: &Node, h: &History, typical: Option<(f64, Duration)>, sea
         }
         Class::Build { .. } => {
             let on_host = h.job_on(&subject(node, JobKind::Build), link);
+            // never built here, but on a host this one compares with: its
+            // time there times how the two compare, the quickest such guess
+            let via_peer = peers
+                .iter()
+                .filter_map(|&(a, ratio)| {
+                    let (s, tier) = h.job_on(&subject(node, JobKind::Build), a)?;
+                    Some((s, tier, s.wall().mul_f64(ratio)))
+                })
+                .min_by_key(|&(_, _, d)| d);
             let past = on_host.or_else(|| h.job(&subject(node, JobKind::Build)));
-            let (cpu_milli, duration, source) = match past {
-                Some((s, tier)) if on_host.is_some() => (
+            let (cpu_milli, duration, source) = match (past, via_peer) {
+                (Some((s, tier)), _) if on_host.is_some() => (
                     (s.parallelism().unwrap_or(1.0) * 1000.0).max(250.0) as u32,
                     s.wall().div_f64(seat.speed),
                     Source::OnHost(tier),
                 ),
+                (_, Some((s, tier, here))) => (
+                    (s.parallelism().unwrap_or(1.0) * 1000.0).max(250.0) as u32,
+                    here.div_f64(seat.speed),
+                    Source::Peer(tier),
+                ),
+                (past, None) => match past {
                 // Never built here: what was learned elsewhere, but no worse
                 // than its cpu work on one busy core. A build that stalled
                 // on another machine's disk (parallelism under 1) is assumed
@@ -338,6 +369,7 @@ fn estimate_with(node: &Node, h: &History, typical: Option<(f64, Duration)>, sea
                     ),
                     None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
                     None => (1000, prior::BUILD, Source::Prior),
+                },
                 },
             };
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or_else(|| {
@@ -571,15 +603,55 @@ mod tests {
         );
         h.record_job_on(&s, luna.host, &raw);
         let typical = h.typical_build(&n.system);
-        let here = estimate_with(n, &h, typical, &luna);
+        let here = estimate_with(n, &h, typical, &luna, &[]);
         assert_eq!(here.source, Source::OnHost(Tier::Exact));
         assert_eq!(here.duration.mul_f64(luna.speed), Duration::from_secs(300));
         // Callisto never built it: 150 s of speed-1.0 cpu on one core, not
         // the 600 s luna's disk made of it
-        let there = estimate_with(n, &h, typical, &callisto);
+        let there = estimate_with(n, &h, typical, &callisto, &[]);
         assert_eq!(there.source, Source::Learned(Tier::Exact));
         assert_eq!(there.duration, Duration::from_secs(150));
         assert_eq!(there.charge.cpu_milli, 1000);
+    }
+
+    #[test]
+    fn a_package_new_to_a_host_is_costed_by_how_it_compares_with_another() {
+        // three leaves built on luna and on Callisto, each twice as fast on
+        // Callisto; ncurses only ever on luna
+        let mut g = Graph::default();
+        let leaves: Vec<_> = ["a", "b", "c"].iter().map(|n| g.add(n, false, &[])).collect();
+        let big = g.add("ncurses", false, &[]);
+        let mut roots = leaves.clone();
+        roots.push(big.clone());
+        let p = plan(&g.drvs, &roots, &mut FakeStore::default()).unwrap();
+        let node = |name: &str| p.nodes.iter().find(|n| n.pname == name).unwrap();
+        let mut h = History::default();
+        let m = |wall: u64| crate::history::Measured {
+            wall: Duration::from_secs(wall),
+            cpu: Some(Duration::from_secs(wall)),
+            ..Default::default()
+        };
+        for name in ["a", "b", "c", "ncurses"] {
+            let s = subject(node(name), JobKind::Build);
+            h.record_job(&s, &m(360));
+            h.record_job_on(&s, "local", &m(180));
+        }
+        for name in ["a", "b", "c"] {
+            h.record_job_on(&subject(node(name), JobKind::Build), "callisto", &m(90));
+        }
+        assert_eq!(h.relative("callisto", "local"), Some(0.5));
+        assert_eq!(h.relative("local", "callisto"), Some(2.0));
+        // Callisto probes slower (speed 1 against luna's 0.5), which alone
+        // would put ncurses at 360 s there
+        let seats = [
+            Seat { host: "local", cap: CAP, speed: 0.5 },
+            Seat { host: "callisto", cap: CAP, speed: 1.0 },
+        ];
+        let all = estimate_all(&p, &h, &seats);
+        let ix = p.nodes.iter().position(|n| n.pname == "ncurses").unwrap();
+        assert_eq!(all[0][ix].duration.mul_f64(0.5), Duration::from_secs(180));
+        assert_eq!(all[1][ix].source, Source::Peer(Tier::Exact));
+        assert_eq!(all[1][ix].duration, Duration::from_secs(90));
     }
 
     #[test]
