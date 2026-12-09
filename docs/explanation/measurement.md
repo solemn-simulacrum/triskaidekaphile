@@ -29,7 +29,7 @@ uncached crate downloads have another, and every other derivation has a
 shape of its own. A crate never built before therefore starts from the
 cohort's measured costs instead of a 60 s prior. Every job is recorded under
 all three keys. `triskaidekaphile plan` prints which tier each estimate came from
-(`learned:exact`, `learned:pname`, `learned:shape`, `link`, `prior`).
+(`here:…`, `peer:…`, `learned:exact`, `learned:pname`, `learned:shape`, `typical`, `link`, `prior`).
 
 The lower two keys are coarse. Two unrelated derivations can share a pname
 or a shape. That is acceptable for a prior, and it must not be trusted as
@@ -45,6 +45,32 @@ whose expected time was itself a mix of earlier hosts' times, and that
 never converged: on the wide bench every host still looked alike while
 luna, pinned at 800 MHz by its cpu governor, took 667 ms on the probe
 against Callisto's 225 ms, and its builds were that much slower.
+
+A probe ranks machines by cpu alone, and builds are not all cpu. luna
+probes 1.6× faster than Callisto, but builds on a spinning disk shared
+with other work. Configure-heavy leaves took 2.3× as long there, and
+ncurses 168-180 s against Callisto's 76-80 s. History normalized by the
+probe alone read that as "gnused is slow" and "ncurses takes 300 s", and
+predicted the same for Callisto. triskaidekaphile put 13 of 27 builds on luna and
+the critical path with them, and lost to Nix (bench set `ram2`). So
+build times are also kept per host, raw, under `KEY@HOST`, and an estimate
+for a host takes, in order:
+
+1. **Its own record** (`here:exact`, `here:pname`), as measured there.
+2. **A peer's record** (`peer:…`): the package's time on another host,
+   times how the two compare. That is the median, over packages both
+   have built (10 s or more on each, at least three), of this host's
+   time over the other's (`History::relative`). Of several peers, the
+   quickest guess counts.
+3. **The shared, speed-normalized record**, scaled by the probe. A build
+   that ran at under one core on average is taken to have waited on
+   something, so a host that never ran it is assumed not to wait: its cpu
+   time on one core, but not more than 4× better than it was.
+
+Per-host history alone took the wide bench from losing to Nix to winning
+(`ram3`: 234.9 s against 256.3 s), with Callisto getting 10-12 builds
+instead of 5. Peers came next, for ncurses: Callisto/luna is 0.70 on the
+leaves both built, so ncurses on Callisto is predicted at 126 s, not 272.
 
 Rates belong to a host, not to a derivation: download bytes per second
 (`local`, `ssh:HOST`), copy bytes per second into a host (`copy:HOST`), and
