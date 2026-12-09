@@ -61,6 +61,17 @@ pub struct Report {
     pub requeued: usize,
 }
 
+/// Whether `n`'s outputs will be wanted at home anyway: they are roots, or
+/// a consumer is `preferLocalBuild` (a `linkFarm`, a `runCommandLocal`),
+/// which runs where its inputs are cheapest to have, and that is home once
+/// the rest of its inputs are there. Copying them home as soon as they are
+/// built overlaps the copy with other work, instead of leaving every
+/// remote output to cross at the end for the one job that gathers them.
+fn goes_home(plan: &Plan, n: NodeId, outs: &BTreeSet<StorePath>) -> bool {
+    outs.iter().any(|p| plan.root_outputs.contains(p))
+        || plan.node(n).dependents.iter().any(|&d| plan.node(d).prefer_local)
+}
+
 /// The executors other than home that are up but no longer answer. Every
 /// idle connection goes first: after one broke, the rest of a pool may be
 /// just as dead, and a stale one would fail the retry too.
@@ -332,6 +343,7 @@ impl Driver<'_> {
                 })
                 .clone()
         };
+        let home = ExecutorId::from_ix(0);
         let mut estimates = estimates;
         let links: Vec<(&str, Resources)> = executors.iter().map(|e| (e.host.as_str(), e.cap)).collect();
 
@@ -624,7 +636,7 @@ impl Driver<'_> {
                                     .mark(d.on, [path.clone()]);
                             }
                             (
-                                Class::Fetch { drv, wanted } | Class::Build { drv, wanted },
+                                Class::Fetch { drv, .. } | Class::Build { drv, .. },
                                 Some(kind),
                             ) => {
                                 // History is kept in the seconds of a
@@ -654,10 +666,34 @@ impl Driver<'_> {
                                         ..*used
                                     },
                                 );
-                                let outs = wanted
+                                // every output, not only the wanted ones: Nix
+                                // builds them all, and a wanted output may
+                                // refer to another (jq's `bin` to its `out`),
+                                // which staging then looks for. Marking only
+                                // `bin` failed the bench's last job with "no
+                                // store holds jq-1.8.2" while Callisto had it.
+                                let outs: BTreeSet<StorePath> = drvs[drv]
+                                    .outputs
+                                    .names()
                                     .iter()
-                                    .filter_map(|o| drvs[drv].outputs.path(o).cloned());
-                                holdings.lock().expect("holdings").mark(d.on, outs);
+                                    .filter_map(|o| drvs[drv].outputs.path(o).cloned())
+                                    .collect();
+                                holdings
+                                    .lock()
+                                    .expect("holdings")
+                                    .mark(d.on, outs.iter().cloned());
+                                if d.on != home && goes_home(plan, d.node, &outs) {
+                                    let (holdings, sources, substitutable) =
+                                        (&holdings, &sources, &substitutable);
+                                    s.spawn(move || {
+                                        if let Err(e) =
+                                            stage::stage(sources, home, &outs, substitutable, holdings)
+                                        {
+                                            // the consumer's own staging tries again
+                                            eprintln!("vanalles: copying outputs home early: {e}");
+                                        }
+                                    });
+                                }
                             }
                             _ => unreachable!("a fetch or build has a job kind"),
                         }
@@ -741,7 +777,6 @@ impl Driver<'_> {
 
         if report.failed.is_empty() && executors.len() > 1 {
             let roots: BTreeSet<StorePath> = plan.root_outputs.iter().cloned().collect();
-            let home = ExecutorId::from_ix(0);
             match stage::stage(&sources, home, &roots, &substitutable, &holdings) {
                 Ok(st) => report.return_home = st,
                 Err(e) => report.failed.push(("copying the outputs home".into(), e)),
