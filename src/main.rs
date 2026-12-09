@@ -1,6 +1,6 @@
 //! The command line. Everything it does is a call into the library.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -462,16 +462,33 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         ));
     }
 
-    // temp roots on a connection held for the whole run, so nothing this
-    // run produces is collected before its consumer reads it
-    let mut roots = executors[0].checkout().map_err(|e| e.to_string())?;
-    let mut keep: Vec<_> = plan.root_outputs.clone();
+    // Temp roots on every store, on connections held for the whole run, so
+    // a garbage collection mid-run takes nothing the run still reads: every
+    // `.drv` it read and every output it may produce or copy. Roots and
+    // substitutes alone were not enough: luna's root disk crossed `min-free`
+    // during the ram2 bench, the daemon collected 44 GB, and two runs failed
+    // with "failed to obtain derivation of mpfr-4.2.2.drv". A remote store
+    // collects the same way, under inputs staged there.
+    let mut keep: BTreeSet<store::path::StorePath> = plan.root_outputs.iter().cloned().collect();
+    for (d, drv) in &drvs {
+        keep.insert(d.path().clone());
+        keep.extend(drv.outputs.names().iter().filter_map(|o| drv.outputs.path(o).cloned()));
+    }
     for n in &plan.nodes {
         if let Class::Substitute { path, .. } = &n.class {
-            keep.push(path.clone());
+            keep.insert(path.clone());
         }
     }
-    roots.add_temp_roots(&keep).map_err(|e| e.to_string())?;
+    let keep: Vec<store::path::StorePath> = keep.into_iter().collect();
+    let mut roots = Vec::new();
+    for (i, e) in executors.iter().enumerate() {
+        let held = e.checkout().and_then(|mut c| c.add_temp_roots(&keep).map(|()| c));
+        match held {
+            Ok(c) => roots.push(c),
+            Err(err) if i == 0 => return Err(err.to_string()),
+            Err(err) => eprintln!("triskaidekaphile: temp roots on {}: {err}", e.name),
+        }
+    }
 
     let report = Driver {
         plan: &plan,
