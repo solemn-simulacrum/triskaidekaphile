@@ -66,6 +66,25 @@ reachable() {
 pool=$(reachable)
 hosts=$(cut -f1 <<<"$pool" | tr '\n' ' ')
 [ -n "$hosts" ] || { echo "no pool machine answers" >&2; exit 1; }
+# The set's machines, fixed now. The pool's probe drops a peer from the
+# machines file while it is loaded, so read right after a Nix run Callisto
+# was missing, and two triskaidekaphile runs in each of peer1 and crowd1 ran on luna
+# alone. Each run waits for all of them to be listed and answering again.
+set_hosts=$hosts
+
+whole_pool() {
+  local i h missing
+  for i in $(seq 1 120); do
+    pool=$(reachable)
+    missing=
+    for h in $set_hosts; do
+      cut -f1 <<<"$pool" | grep -qx -- "$h" || missing+=" $h"
+    done
+    [ -z "$missing" ] && return
+    sleep 5
+  done
+  echo "warning:$missing still out of the pool after 10 minutes; running without" >&2
+}
 
 {
   echo "nix: $(nix --version)"
@@ -107,7 +126,7 @@ quiet_machines() {
 run() {
   local variant=$1 tag=$2
   local salt="$tag-$variant-$(date +%s)"
-  pool=$(reachable)
+  whole_pool
   hosts=$(cut -f1 <<<"$pool" | tr '\n' ' ')
   local builders
   builders=$(cut -f2 <<<"$pool" | paste -sd';')
