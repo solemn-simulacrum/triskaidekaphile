@@ -681,6 +681,13 @@ impl Driver<'_> {
                         opts.overrides
                             .push(("extra-substituters".into(), p.cache.url()));
                     }
+                    // EXPERIMENT: home's builds in a RAM build dir
+                    if on == home
+                        && matches!(n.class, Class::Build { .. })
+                        && let Ok(dir) = std::env::var("TRISKAIDEKAPHILE_HOME_BUILD_DIR")
+                    {
+                        opts.overrides.push(("build-dir".into(), dir));
+                    }
                     let class = n.class.clone();
                     if !quiet {
                         let lane = match est.lane {

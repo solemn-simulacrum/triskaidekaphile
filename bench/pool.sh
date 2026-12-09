@@ -13,6 +13,7 @@
 #   nix-local       nix build, builders = "" (this machine alone)
 #   nix-pool        nix build with the deployed build pool's machines that
 #                   answer now
+#   nix-pool-ram    nix-pool with home's build dir in RAM (TRISKAIDEKAPHILE_BENCH_RAM_DIR)
 #   triskaidekaphile-local  triskaidekaphile build --store daemon
 #   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
 #                   same machines
@@ -28,6 +29,8 @@ rounds=${1:-3}
 drv_nix=${2:-bench/wide.nix}
 pool_file=/run/build-pool/machines
 only=${TRISKAIDEKAPHILE_BENCH_HOSTS:-}
+# a tmpfs path none of whose parents is world-writable (Nix refuses /dev/shm)
+ram_dir=${TRISKAIDEKAPHILE_BENCH_RAM_DIR:-/run/tk-nix-build}
 variants=(${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix-local nix-pool triskaidekaphile-local triskaidekaphile-pool})
 warmup=(${TRISKAIDEKAPHILE_BENCH_WARMUP:-nix-pool triskaidekaphile-pool})
 triskaidekaphile=${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}
@@ -111,6 +114,8 @@ run() {
     nix-pool) cmd=(nix build --no-link --builders "$builders" "$drv^*") ;;
     triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
     triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
+    nix-pool-ram) cmd=(nix build --no-link --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
+    triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_HOME_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
   esac
   quiet_machines
