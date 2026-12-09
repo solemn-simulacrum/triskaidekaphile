@@ -11,16 +11,23 @@
 #
 # Variants (TRISKAIDEKAPHILE_BENCH_VARIANTS), in rotating order:
 #   nix-local       nix build, builders = "" (this machine alone)
-#   nix-pool        nix build with the deployed build pool (nix.conf's builders)
+#   nix-pool        nix build with the deployed build pool's machines that
+#                   answer now
 #   triskaidekaphile-local  triskaidekaphile build --store daemon
-#   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for each
-#                   host in TRISKAIDEKAPHILE_BENCH_HOSTS
+#   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
+#                   same machines
+#
+# Both pool variants get the same machines, read again before every run:
+# set 2 gave Nix saturn (14 of its 27 builds) and triskaidekaphile only Callisto,
+# and saturn went offline half an hour later. TRISKAIDEKAPHILE_BENCH_HOSTS
+# narrows the pool to the hosts named.
 set -euo pipefail
 export LC_ALL=C
 
 rounds=${1:-3}
 drv_nix=${2:-bench/wide.nix}
-hosts=${TRISKAIDEKAPHILE_BENCH_HOSTS:-callisto.tailaf2719.ts.net}
+pool_file=/run/build-pool/machines
+only=${TRISKAIDEKAPHILE_BENCH_HOSTS:-}
 variants=(${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix-local nix-pool triskaidekaphile-local triskaidekaphile-pool})
 warmup=(${TRISKAIDEKAPHILE_BENCH_WARMUP:-nix-pool triskaidekaphile-pool})
 triskaidekaphile=${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}
@@ -29,38 +36,71 @@ mkdir -p "$out"
 history=$out/history.json
 rm -f "$history"
 
+# The pool's machines that take an ssh connection now, as "host<TAB>machines
+# line"; a host that is down would cost Nix a connect timeout per build and
+# triskaidekaphile one at start, and is not part of the comparison.
+reachable() {
+  local line url host
+  while read -r line; do
+    [ -z "$line" ] && continue
+    url=${line%% *}
+    host=${url#*://}
+    host=${host#*@}
+    if [ -n "$only" ] && ! grep -qw -- "$host" <<<"$only"; then continue; fi
+    if ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$host" true 2>/dev/null; then
+      printf '%s\t%s\n' "$host" "$line"
+    fi
+  done <"$pool_file"
+}
+
+pool=$(reachable)
+hosts=$(cut -f1 <<<"$pool" | tr '\n' ' ')
+[ -n "$hosts" ] || { echo "no pool machine answers" >&2; exit 1; }
+
 {
   echo "nix: $(nix --version)"
   echo "home: $(hostname), $(nproc) cores, $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GiB"
   for h in $hosts; do
     echo "host $h: $(ssh "$h" 'echo "$(nproc) cores, $(awk "/MemTotal/ {print int(\$2/1048576)}" /proc/meminfo) GiB"')"
   done
-  echo "pool: $(cat /run/build-pool/machines 2>/dev/null)"
+  echo "pool: $(cat "$pool_file" 2>/dev/null)"
+  echo "reachable: $hosts"
   echo "triskaidekaphile: $(git rev-parse --short HEAD)"
   grep -E '^(max-jobs|cores|builders|builders-use-substitutes) ' /etc/nix/nix.conf || true
 } | tee "$out/env.txt"
 
-# Other work on any machine lands in some runs and not others, so each run
-# waits until the last run's builds are gone from every machine: a one-minute
-# load under 3. Not lower: luna is a home server whose services and other
-# sessions keep 2-3 cores busy (Radarr alone takes one), so under 1.5 never
-# came and every run waited the full 10 minutes.
+# Each run waits until the last run's builds are gone from every machine:
+# nothing but nix-daemon itself in nix-daemon.service, where every build
+# runs. Load is not the test: luna is a home server whose services and
+# other sessions keep it at 3-20, so a load threshold either never came or
+# had to be set so high it said nothing about builds. That other work is
+# part of what the pool is, and both variants run in it.
+builds_on() {
+  local procs='/sys/fs/cgroup/system.slice/nix-daemon.service/cgroup.procs'
+  local cmd="ps -o comm= -p \$(paste -sd, $procs) | grep -vc '^nix-daemon\$' || true"
+  if [ "$1" = home ]; then sh -c "$cmd"; else ssh -n "$1" "$cmd"; fi
+}
+
 quiet_machines() {
-  local i busy
+  local i busy h
   for i in $(seq 1 120); do
-    busy=$(awk '$1 >= 3 {print "home"}' /proc/loadavg)
-    for h in $hosts; do
-      busy+=$(ssh "$h" "awk '\$1 >= 3 {print \"$h\"}' /proc/loadavg")
+    busy=
+    for h in home $hosts; do
+      [ "$(builds_on "$h")" = 0 ] || busy+=" $h"
     done
     [ -z "$busy" ] && return
     sleep 5
   done
-  echo "warning: still busy ($busy) after 10 minutes; running anyway" >&2
+  echo "warning: builds still running on$busy after 10 minutes; running anyway" >&2
 }
 
 run() {
   local variant=$1 tag=$2
   local salt="$tag-$variant-$(date +%s)"
+  pool=$(reachable)
+  hosts=$(cut -f1 <<<"$pool" | tr '\n' ' ')
+  local builders
+  builders=$(cut -f2 <<<"$pool" | paste -sd';')
   local drv
   drv=$(nix-instantiate "$drv_nix" --argstr salt "$salt" 2>/dev/null)
   local stores=(--store daemon)
@@ -68,7 +108,7 @@ run() {
   local cmd
   case $variant in
     nix-local) cmd=(nix build --no-link --builders '' "$drv^*") ;;
-    nix-pool) cmd=(nix build --no-link "$drv^*") ;;
+    nix-pool) cmd=(nix build --no-link --builders "$builders" "$drv^*") ;;
     triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
     triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
@@ -80,7 +120,7 @@ run() {
   t1=$(date +%s.%N)
   local wall
   wall=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')
-  printf '%s\t%s\t%s\t%s\n' "$tag" "$variant" "$wall" "$status" | tee -a "$out/times.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$tag" "$variant" "$wall" "$status" "$(echo $hosts)" | tee -a "$out/times.tsv"
 }
 
 for v in "${warmup[@]}"; do run "$v" warmup; done
