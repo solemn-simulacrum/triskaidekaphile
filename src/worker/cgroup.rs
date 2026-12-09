@@ -1,4 +1,4 @@
-//! A job's cpu, memory and disk, read from a cgroup vanalles owns.
+//! A job's cpu, memory and disk, read from a cgroup triskaidekaphile owns.
 //!
 //! Every local `nix-daemon --stdio` child (a chroot store) goes into its own
 //! cgroup, so everything it and its builders do is accounted there. A
@@ -40,7 +40,7 @@ fn root() -> Option<&'static Path> {
             return None;
         }
         remove_stale(&parent);
-        let dir = parent.join(format!("vanalles-{}", std::process::id()));
+        let dir = parent.join(format!("triskaidekaphile-{}", std::process::id()));
         fs::create_dir(&dir).ok()?;
         let enable: Vec<String> = CONTROLLERS.iter().map(|c| format!("+{c}")).collect();
         if fs::write(dir.join("cgroup.subtree_control"), enable.join(" ")).is_err() {
@@ -66,7 +66,7 @@ fn remove_stale(parent: &Path) {
     };
     for e in entries.flatten() {
         let name = e.file_name();
-        let Some(pid) = name.to_str().and_then(|n| n.strip_prefix("vanalles-")) else {
+        let Some(pid) = name.to_str().and_then(|n| n.strip_prefix("triskaidekaphile-")) else {
             continue;
         };
         if !Path::new("/proc").join(pid).exists() {

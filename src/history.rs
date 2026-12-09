@@ -206,7 +206,7 @@ impl History {
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
             .unwrap_or_else(|| PathBuf::from("."));
-        base.join("vanalles/history.json")
+        base.join("triskaidekaphile/history.json")
     }
 
     /// A missing or unreadable file is an empty history: losing priors costs
@@ -216,7 +216,7 @@ impl History {
             Ok(b) => match serde_json::from_slice::<History>(&b) {
                 Ok(h) if h.version == VERSION => h,
                 _ => {
-                    eprintln!("vanalles: ignoring {} (unreadable or old)", path.display());
+                    eprintln!("triskaidekaphile: ignoring {} (unreadable or old)", path.display());
                     History::default()
                 }
             },
@@ -339,7 +339,7 @@ mod tests {
 
     #[test]
     fn learns_and_survives_a_round_trip() {
-        let dir = std::env::temp_dir().join(format!("vanalles-hist-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("triskaidekaphile-hist-{}", std::process::id()));
         let path = dir.join("h.json");
         let mut h = History::default();
         let s = Duration::from_secs;
@@ -468,7 +468,7 @@ mod tests {
 
     #[test]
     fn a_broken_file_is_an_empty_history() {
-        let path = std::env::temp_dir().join(format!("vanalles-bad-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("triskaidekaphile-bad-{}.json", std::process::id()));
         fs::write(&path, b"{not json").unwrap();
         assert!(History::load(&path).jobs.is_empty());
         fs::remove_file(path).unwrap();

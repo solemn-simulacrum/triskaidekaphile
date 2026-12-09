@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-variant wall time (mean, min, max over counted rounds) from a results
-# directory of bench/run.sh, and per vanalles trace: when the network work
+# directory of bench/run.sh, and per triskaidekaphile trace: when the network work
 # ended and how much builder CPU time the run measured.
 #
 #   nix develop --command bench/summary.sh bench/results/DATE-NAME

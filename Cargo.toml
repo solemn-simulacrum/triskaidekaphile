@@ -1,12 +1,12 @@
 [package]
-name = "vanalles"
+name = "triskaidekaphile"
 version = "0.0.0"
 edition = "2024"
 description = "A resource-aware build scheduler in front of a real Nix store"
 publish = false
 
 [[bin]]
-name = "vanalles"
+name = "triskaidekaphile"
 path = "src/main.rs"
 
 [dependencies]

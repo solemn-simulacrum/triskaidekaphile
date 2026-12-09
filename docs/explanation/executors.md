@@ -33,7 +33,7 @@ valid there:
 A missing path that a substituter has is fetched by the executor itself:
 `QueryValidPaths` with the substitute flag, which is Nix's
 `builders-use-substitutes`. Any other missing path is copied from a store
-that holds it, through vanalles. Path infos are asked in pipelined batches.
+that holds it, through triskaidekaphile. Path infos are asked in pipelined batches.
 Then each holder's paths go in one framed `AddMultipleToStore` stream,
 references first, each NAR read with `NarFromPath` and passed straight
 through. 756 paths (81 MB) into an empty chroot store over ssh take 7.9 s;
@@ -89,7 +89,7 @@ moment they start something.
   the same ssh (`src/spare.rs`). Every 5 s it reports the cpu in use outside
   `nix-daemon.service`'s cgroup, which is where Nix's builds run, and the
   memory builds could have. Builds are told apart from the owner, so
-  vanalles' own work does not read as the owner's and shrink the room as it
+  triskaidekaphile' own work does not read as the owner's and shrink the room as it
   fills. The room is the machine minus the owner's highest use over the
   last 15 s, minus one core and 2 GiB always left to them.
 - **It is used last.** A job goes to a spare machine only when no build
@@ -102,7 +102,7 @@ moment they start something.
   `cores` is set to that on the remote daemon's command line. Sent over the
   protocol, it is not forwarded: a build sent `cores = 6` on Callisto ran
   with `NIX_BUILD_CORES=8`.
-- **What it already runs, it finishes.** vanalles does not kill a build
+- **What it already runs, it finishes.** triskaidekaphile does not kill a build
   when the owner comes back. nixconf runs every host's daemon with
   `nix.daemonCPUSchedPolicy = "idle"` and `daemonIOSchedClass = "idle"`
   (`modules/base/nixos-default.nix`), so a build there gives way to the
@@ -143,11 +143,11 @@ from the substituter's `narSize`, or from a guess: 4 KiB for a `.drv`,
 Substitutes always run at home. Network work has no inputs to ship, and home
 is where the next consumer most likely runs.
 
-`vanalles build` prints every multi-executor decision with all the terms:
+`triskaidekaphile build` prints every multi-executor decision with all the terms:
 
 ```
-place vanalles-fan-m2b-leaf2: local=wait 60.0+ship 0.0+run 60.0 *ssh:luna…=wait 0.0+ship 0.0+run 60.0
-place vanalles-fan-m2b: *local=wait 0.0+ship 0.1+run 60.0 ssh:luna…=wait 0.0+ship 11.9+run 60.0
+place triskaidekaphile-fan-m2b-leaf2: local=wait 60.0+ship 0.0+run 60.0 *ssh:luna…=wait 0.0+ship 0.0+run 60.0
+place triskaidekaphile-fan-m2b: *local=wait 0.0+ship 0.1+run 60.0 ssh:luna…=wait 0.0+ship 11.9+run 60.0
 ```
 
 ## What was tested, and on what
@@ -174,7 +174,7 @@ Staging its first leaf copied 708 paths in 0.8 s, against 7.9 s into luna's
 chroot store on the spinning disk.
 
 **The offload loop.** The first saturn run hung. As a user,
-`nix-daemon --stdio` is a client of the host's daemon, so vanalles'
+`nix-daemon --stdio` is a client of the host's daemon, so triskaidekaphile'
 `SetOptions` with `builders = ""` stayed in that proxy. saturn's daemon
 offloaded the leaf to luna through its build pool, luna's pool lists saturn,
 and the build had nowhere to finish. ssh executors now start

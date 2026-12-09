@@ -3,7 +3,7 @@
 //! The daemon substitutes a path's references before it downloads the path,
 //! so on the bench `rustc` (35–55 s of download) could not start until
 //! `llvm-lib` (about 30 s) was valid. Nothing about the download needs that
-//! order; only registration does. So vanalles downloads the compressed NARs
+//! order; only registration does. So triskaidekaphile downloads the compressed NARs
 //! itself, as soon as the plan is made, into a local binary cache: a
 //! directory laid out as a `file://` store. The daemon then substitutes from
 //! that cache, in reference order, at disk speed.
@@ -320,7 +320,7 @@ impl Seen {
             .map(std::path::PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))
             .unwrap_or_else(|| std::path::PathBuf::from("."));
-        base.join("vanalles/narinfo.json")
+        base.join("triskaidekaphile/narinfo.json")
     }
 
     /// A missing or unreadable file is an empty cache.
@@ -469,7 +469,7 @@ impl NarCache {
         let (dir, keep) = match dir {
             Some(d) => (d, true),
             None => {
-                let d = std::env::temp_dir().join(format!("vanalles-nars-{}", std::process::id()));
+                let d = std::env::temp_dir().join(format!("triskaidekaphile-nars-{}", std::process::id()));
                 (d, false)
             }
         };
@@ -543,7 +543,7 @@ mod tests {
 
     #[test]
     fn a_seen_hit_survives_a_round_trip_and_expires() {
-        let dir = std::env::temp_dir().join(format!("vanalles-seen-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("triskaidekaphile-seen-{}", std::process::id()));
         let file = dir.join("narinfo.json");
         let p = StorePath::from_base_name("0123456789abcdfghijklmnpqrsvwxyz-foo-1.0").unwrap();
         let info = crate::worker::Substitutable {

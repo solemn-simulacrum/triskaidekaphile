@@ -28,7 +28,7 @@ On the precompile bench, all 133 crate unpack builds have one shape, all 23
 uncached crate downloads have another, and every other derivation has a
 shape of its own. A crate never built before therefore starts from the
 cohort's measured costs instead of a 60 s prior. Every job is recorded under
-all three keys. `vanalles plan` prints which tier each estimate came from
+all three keys. `triskaidekaphile plan` prints which tier each estimate came from
 (`learned:exact`, `learned:pname`, `learned:shape`, `link`, `prior`).
 
 The lower two keys are coarse. Two unrelated derivations can share a pname
@@ -74,7 +74,7 @@ the difference across a job is that job:
 - **disk**: `io.stat`, bytes and operations, every device summed.
 
 This needs cgroup v2 with `cpu`, `io` and `memory` delegated to the user,
-which systemd's user manager does. vanalles creates its cgroups beside its
+which systemd's user manager does. triskaidekaphile creates its cgroups beside its
 own (a cgroup with processes cannot have children with controllers) and
 removes them at exit.
 
@@ -110,7 +110,7 @@ that reaps the builder. When a process is reaped, the kernel adds its CPU
 time, and that of everything it reaped, to the reaper's `cutime` and
 `cstime` in `/proc/PID/stat`. A builder that burns four cores for three
 seconds reads as 12.1 s through a chroot store's child and 11.9 s through
-the system daemon. Over the socket, vanalles serialises its own connects and
+the system daemon. Over the socket, triskaidekaphile serialises its own connects and
 takes the one new `nix-daemon` process that appears as its worker. Over ssh
 there is no figure. Memory and disk have no such fallback: a reaper's
 `/proc/PID/stat` holds neither for its children.

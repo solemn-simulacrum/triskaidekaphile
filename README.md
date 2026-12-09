@@ -1,17 +1,19 @@
-# vanalles
+# triskaidekaphile
 
 A build scheduler in front of a real Nix store. Nix keeps the store, the
-sandbox and garbage collection. vanalles decides what runs where and when,
+sandbox and garbage collection. triskaidekaphile decides what runs where and when,
 and asks the daemon for one node at a time over the worker protocol.
 
-"vanalles" is a working name.
+Named after the Magic card [Triskaidekaphile](https://scryfall.com/search?q=%21Triskaidekaphile),
+a wizard with no maximum hand size who wants a hand of thirteen cards. This
+one wants a handful of computers.
 
 ```sh
-vanalles plan  /nix/store/…-foo.drv                    # what would run, how big, in what order
-vanalles build /nix/store/…-foo.drv                    # run it against the local daemon
-vanalles build --store /tmp/chroot /nix/store/…-foo.drv  # or a chroot store
-vanalles build --store daemon --store ssh-ng://host /nix/store/…-foo.drv  # or several
-vanalles build --store daemon --spare ssh-ng://desktop /nix/store/…-foo.drv  # plus what a desktop has idle
+triskaidekaphile plan  /nix/store/…-foo.drv                    # what would run, how big, in what order
+triskaidekaphile build /nix/store/…-foo.drv                    # run it against the local daemon
+triskaidekaphile build --store /tmp/chroot /nix/store/…-foo.drv  # or a chroot store
+triskaidekaphile build --store daemon --store ssh-ng://host /nix/store/…-foo.drv  # or several
+triskaidekaphile build --store daemon --spare ssh-ng://desktop /nix/store/…-foo.drv  # plus what a desktop has idle
 ```
 
 ## Why
@@ -29,7 +31,7 @@ Nix's scheduling is static in three places:
    `/etc/nix/machines`. Nothing in them measures where the inputs already are,
    what the link carries or how fast the machine really is.
 
-vanalles gives every job a resource vector (cpu, memory, network slot, disk
+triskaidekaphile gives every job a resource vector (cpu, memory, network slot, disk
 operations per second), starting from a pessimistic prior and learned from
 past runs. History is keyed on the derivation's *shape* (what it is with
 its name, version and store paths blanked) together with its pname, so the
@@ -59,14 +61,14 @@ benched.** See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: vanalles is not faster than `nix build` here.** On the
+**Short version: triskaidekaphile is not faster than `nix build` here.** On the
 precompile bench, the best configuration is 12% slower than `nix build`:
 154.0 s against 138.0 s. The traces say why: the critical path is
 `llvm-lib`'s download and unpack, then `rustc`'s, then the `crane-utils`
 compile, and the store has to register them in that order whatever runs
-around them. Meanwhile everything vanalles adds (a request per node,
+around them. Meanwhile everything triskaidekaphile adds (a request per node,
 startup, contention it allows on the disk) costs a little. Nix's three runs
-in this set were within 1.4 s of each other. What vanalles does better
+in this set were within 1.4 s of each other. What triskaidekaphile does better
 shows in the traces (the downloads overlap, the unpack builds stay off the
 critical compile), not yet in the total.
 
@@ -81,16 +83,16 @@ before its dependency compile. That is 314 substitutes (about 520 MiB), 23
 crate downloads no cache has, 133 crate unpack builds, and `crane-utils`, a
 Rust compile of about 65 s at 4 cores. About 480 jobs.
 
-The latest set, all vanalles variants with learned history, at commit
+The latest set, all triskaidekaphile variants with learned history, at commit
 `ea8141a`, `bench/results/2026-12-08-precompile-disk-sweep`:
 
 | variant | mean | runs |
 |---|---|---|
 | `nix build` | 138.0 | 138.8, 137.8, 137.4 |
-| vanalles, disk 250 ops/s (the default for a spinning disk), prefetch | **154.0** | 147.6, 160.5, 153.8 |
-| vanalles, disk 1,000 ops/s, prefetch | 169.4 | 175.9, 158.6, 173.7 |
-| vanalles, disk unlimited, prefetch | 155.0 * | 151.6, 158.3, (281.9) |
-| vanalles, disk unlimited, no prefetch | 168.3 | 166.8, 160.2, 178.0 |
+| triskaidekaphile, disk 250 ops/s (the default for a spinning disk), prefetch | **154.0** | 147.6, 160.5, 153.8 |
+| triskaidekaphile, disk 1,000 ops/s, prefetch | 169.4 | 175.9, 158.6, 173.7 |
+| triskaidekaphile, disk unlimited, prefetch | 155.0 * | 151.6, 158.3, (281.9) |
+| triskaidekaphile, disk unlimited, no prefetch | 168.3 | 166.8, 160.2, 178.0 |
 
 \* Without one run where `rustc` downloaded alone at 1.8 MB/s for 147 s,
 with nothing else running, against 5–7 MB/s in the other runs: a network
@@ -126,13 +128,13 @@ Two bugs the bench found this round:
 
 Earlier sets, before these changes, all at commit `1291274` or earlier:
 
-| set | `nix build` | vanalles, empty history | vanalles, learned history |
+| set | `nix build` | triskaidekaphile, empty history | triskaidekaphile, learned history |
 |---|---|---|---|
 | `precompile-critical-first` | 143.9 | 143.5 | 155.0 |
 | full build (`iets`, `dev` profile), 1 round | 841.3 | 838.2 | 868.8 |
 
 In the full build, the compiles (about 750 s) run alone whatever the
-scheduler does. With thin LTO (`profile = "release"`), one vanalles run
+scheduler does. With thin LTO (`profile = "release"`), one triskaidekaphile run
 took 1660 s, of which the dependency compile was 921 s and the final crate
 583 s. No `nix` run was timed for comparison.
 
@@ -148,7 +150,7 @@ chroot store, or `ssh-ng://host` (`ssh host nix-daemon --stdio`, the same
 command Nix runs). Placement picks the executor with the lowest
 `wait + ship + run`. Before a job runs, its inputs are made valid on its
 executor: substitutable paths are fetched by the executor itself, and
-anything else is copied through vanalles, in one `AddMultipleToStore` stream
+anything else is copied through triskaidekaphile, in one `AddMultipleToStore` stream
 per holder: 756 paths (81 MB) into an empty store over ssh in 7.9 s, against
 24.0 s one path at a time. Details:
 [docs/explanation/executors.md](docs/explanation/executors.md).
@@ -164,11 +166,11 @@ Callisto's first leaf staged 708 paths in 0.8 s. This is not a comparison
 with Nix's own offloading to the build pool. That bench is still to do.
 
 What the first attempt found: as a user, `nix-daemon --stdio` over ssh is a
-client of the host's daemon, not a pipe to it. vanalles' `SetOptions`
+client of the host's daemon, not a pipe to it. triskaidekaphile' `SetOptions`
 (`builders = ""`) stayed in that proxy, so saturn offloaded the leaf back to
 luna through its own build pool. luna's pool lists saturn too, so the two
 can pass one build back and forth, each holding its output lock. The run
-hung until killed. vanalles now runs `nix-daemon --option builders ''` on
+hung until killed. triskaidekaphile now runs `nix-daemon --option builders ''` on
 ssh executors, which the proxy does forward.
 
 Reachability on 2026-12-08:
@@ -185,7 +187,7 @@ Reachability on 2026-12-08:
   `luna.tailaf2719.ts.net`, but not to `localhost`. `cramt` is in
   `trusted-users` on saturn, which copying unsigned paths in requires.
 - The pool's machines file uses `ssh-ng://nix-ssh@HOST` with
-  `/etc/ssh/ssh_host_ed25519_key`, which only root can read. vanalles runs as
+  `/etc/ssh/ssh_host_ed25519_key`, which only root can read. triskaidekaphile runs as
   the user, so it reaches the hosts as `cramt`.
 - The pool is `modules/networking/build-pool.nix` in nixconf. An earlier
   version of this README said nixconf had no such file: it was read from a
@@ -209,8 +211,8 @@ The style, and the reading of the worker protocol, come from
 [numtide/iets](https://github.com/numtide/iets) (LGPL-2.1-or-later): its
 `src/remote/worker/` client and its `src/store/` formats, and the
 `executors` branch's `docs/executors-proposal.md`, which this builds on.
-No iets code was copied. vanalles' protocol client and ATerm reader are
+No iets code was copied. triskaidekaphile' protocol client and ATerm reader are
 written from Nix's protocol and format, so iets' licence does not bind this
 crate. If code is ever copied from iets, those files keep its header, and
-the crate goes LGPL-2.1-or-later. A licence for vanalles itself is not
+the crate goes LGPL-2.1-or-later. A licence for triskaidekaphile itself is not
 chosen yet.

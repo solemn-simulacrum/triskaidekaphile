@@ -9,7 +9,7 @@
 //!    derivation that uses it is decided, so its wanted outputs are exactly
 //!    the union of what its *built* consumers need. A dependency that only a
 //!    substituted path needs is never asked about. This is the result of
-//!    Nix's `queryMissing`, computed here so vanalles owns it.
+//!    Nix's `queryMissing`, computed here so triskaidekaphile owns it.
 //! 2. Substitutes, one node per store path. Substituting a path needs its
 //!    references valid first, so the missing reference closure becomes nodes
 //!    too, with edges. The daemon would otherwise fetch those references
@@ -34,7 +34,7 @@ pub enum Class {
         nar_bytes: u64,
         via: Via,
     },
-    /// Download one path's compressed NAR into vanalles' local cache, in
+    /// Download one path's compressed NAR into triskaidekaphile' local cache, in
     /// any order (`crate::prefetch`). Its substitute then reads it from there.
     Prefetch { path: StorePath, file_bytes: u64 },
     /// Run a fixed-output derivation nobody caches: mostly network wait.
@@ -84,7 +84,7 @@ impl Class {
 pub enum Via {
     /// The daemon downloads from its substituters, references first.
     Upstream,
-    /// The daemon reads vanalles' local cache, which a prefetch filled.
+    /// The daemon reads triskaidekaphile' local cache, which a prefetch filled.
     Cache,
 }
 

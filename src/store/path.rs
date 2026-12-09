@@ -164,12 +164,12 @@ pub fn pname_of(name: &str) -> &str {
 mod tests {
     use super::*;
 
-    const P: &str = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-vanalles-smoke-1";
+    const P: &str = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-triskaidekaphile-smoke-1";
 
     #[test]
     fn parses_and_prints_back() {
         let p = StorePath::parse(P).unwrap();
-        assert_eq!(p.name(), "vanalles-smoke-1");
+        assert_eq!(p.name(), "triskaidekaphile-smoke-1");
         assert_eq!(p.to_string(), P);
     }
 
@@ -186,7 +186,7 @@ mod tests {
     fn only_a_drv_is_a_drv_path() {
         assert!(DrvPath::parse(P).is_err());
         let d = DrvPath::parse(&format!("{P}.drv")).unwrap();
-        assert_eq!(d.name(), "vanalles-smoke-1");
+        assert_eq!(d.name(), "triskaidekaphile-smoke-1");
     }
 
     #[test]

@@ -19,7 +19,7 @@ use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, StorePath};
 use crate::worker::{self, PathInfo};
 
-/// What vanalles knows each store holds, and what it learnt about paths.
+/// What triskaidekaphile knows each store holds, and what it learnt about paths.
 pub struct Holdings {
     valid: Vec<BTreeSet<StorePath>>,
     infos: BTreeMap<StorePath, PathInfo>,
@@ -262,7 +262,7 @@ fn find_all(
             }
         }
     }
-    // What vanalles knows a store holds is what it put or found there, and
+    // What triskaidekaphile knows a store holds is what it put or found there, and
     // can be short of the truth. Before giving up, every other store is asked.
     for e in (0..src.executors.len()).map(ExecutorId::from_ix).filter(|&e| e != not) {
         if pending.is_empty() {

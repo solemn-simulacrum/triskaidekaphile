@@ -5,17 +5,17 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use vanalles::cost::{self, Estimate, Lane, Source};
-use vanalles::executor::{self, Executor, Query};
-use vanalles::history::{History, Tier};
-use vanalles::plan::{self, Class, NodeId, Plan};
-use vanalles::run::Driver;
-use vanalles::store::{self, path::DrvPath};
-use vanalles::worker::Transport;
+use triskaidekaphile::cost::{self, Estimate, Lane, Source};
+use triskaidekaphile::executor::{self, Executor, Query};
+use triskaidekaphile::history::{History, Tier};
+use triskaidekaphile::plan::{self, Class, NodeId, Plan};
+use triskaidekaphile::run::Driver;
+use triskaidekaphile::store::{self, path::DrvPath};
+use triskaidekaphile::worker::Transport;
 
 const USAGE: &str = "\
-usage: vanalles plan  [options] DRV...
-       vanalles build [options] DRV...
+usage: triskaidekaphile plan  [options] DRV...
+       triskaidekaphile build [options] DRV...
 
 options:
   --store URL       a store to build in; repeat for more executors. The first
@@ -31,7 +31,7 @@ options:
   --disk-iops N     disk operations per second each executor sustains
                     (default: 250 for a spinning disk under a local store,
                     else unlimited)
-  --history FILE    learned costs (default $XDG_STATE_HOME/vanalles/history.json)
+  --history FILE    learned costs (default $XDG_STATE_HOME/triskaidekaphile/history.json)
   --nar-cache DIR   keep prefetched NARs in DIR (default: a temporary directory)
   --no-prefetch     let the daemon download substitutes, references first
   --trace FILE      write one JSON record per job (build only)
@@ -173,12 +173,12 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
                     let mut e = open_executor(url, args.net_slots, args.disk_iops)?;
                     if spare {
                         let argv = match url.strip_prefix("ssh-ng://") {
-                            Some(rest) => vanalles::worker::ssh_argv(
+                            Some(rest) => triskaidekaphile::worker::ssh_argv(
                                 rest.split(['?', '/']).next().unwrap_or(rest),
                             ),
                             None => vec!["sh".into(), "-c".into()],
                         };
-                        let watch = vanalles::spare::Watch::start(&argv, e.cap)
+                        let watch = triskaidekaphile::spare::Watch::start(&argv, e.cap)
                             .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
                         e.role = executor::Role::Spare(watch);
                     }
@@ -196,7 +196,7 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
         match r {
             Ok(e) => executors.push(e),
             Err(e) if i == 0 => return Err(format!("home store: {e}")),
-            Err(e) => eprintln!("vanalles: leaving out {}: {e}", urls[i].0),
+            Err(e) => eprintln!("triskaidekaphile: leaving out {}: {e}", urls[i].0),
         }
     }
     Ok(executors)
@@ -301,12 +301,12 @@ fn main() -> ExitCode {
     let code = match real_main(args) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("vanalles: {e}");
+            eprintln!("triskaidekaphile: {e}");
             ExitCode::FAILURE
         }
     };
     // every connection, and so every daemon child, is gone by now
-    vanalles::worker::cgroup::cleanup();
+    triskaidekaphile::worker::cgroup::cleanup();
     code
 }
 
@@ -329,25 +329,25 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     }
     let mut history = History::load(&args.history);
 
-    let agent = vanalles::prefetch::agent();
+    let agent = triskaidekaphile::prefetch::agent();
     let t = std::time::Instant::now();
     let drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
     let read = t.elapsed();
     // a home on this machine substitutes from this machine's nix.conf
     let subs = (executors[0].host == "local")
-        .then(|| vanalles::prefetch::daemon_substituters(&agent))
+        .then(|| triskaidekaphile::prefetch::daemon_substituters(&agent))
         .flatten();
     let mut q = executor::FastQuery {
         daemon: Query(&executors[0]),
         subs,
         agent: &agent,
-        seen: vanalles::prefetch::Seen::load(&vanalles::prefetch::Seen::default_path()),
+        seen: triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
     };
     let mut plan = plan::plan(&drvs, &args.drvs, &mut q).map_err(|e| e.to_string())?;
     if q.subs.is_some()
         && let Err(e) = q.seen.save()
     {
-        eprintln!("vanalles: cannot save the narinfo cache: {e}");
+        eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
     }
     eprintln!(
         "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
@@ -385,8 +385,8 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         let worth = plan::worth_prefetching(&plan, &candidates, down, unpack);
         let paths: Vec<_> = worth.keys().cloned().collect();
         if !paths.is_empty() {
-            let subs = vanalles::prefetch::configured(&agent);
-            infos = vanalles::prefetch::lookup_all(&subs, &paths, &agent);
+            let subs = triskaidekaphile::prefetch::configured(&agent);
+            infos = triskaidekaphile::prefetch::lookup_all(&subs, &paths, &agent);
         }
         let sizes = infos
             .iter()
@@ -405,7 +405,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         );
         if n > 0 && args.cmd == Cmd::Build {
             nar_cache = Some(
-                vanalles::prefetch::NarCache::new(args.nar_cache.clone())
+                triskaidekaphile::prefetch::NarCache::new(args.nar_cache.clone())
                     .map_err(|e| format!("NAR cache: {e}"))?,
             );
         }
@@ -460,7 +460,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         estimates,
         rank,
         quiet: args.quiet,
-        prefetch: nar_cache.as_ref().map(|cache| vanalles::run::Prefetching {
+        prefetch: nar_cache.as_ref().map(|cache| triskaidekaphile::run::Prefetching {
             cache,
             infos: &infos,
             agent: &agent,
@@ -471,7 +471,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
 
     if let Err(e) = history.save(&args.history) {
         eprintln!(
-            "vanalles: cannot save history to {}: {e}",
+            "triskaidekaphile: cannot save history to {}: {e}",
             args.history.display()
         );
     }

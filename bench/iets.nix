@@ -9,7 +9,7 @@
 #
 # Every input is pinned by hash, so the same drv paths come out on any machine.
 {
-  salt ? "vanalles-bench-1",
+  salt ? "triskaidekaphile-bench-1",
   # "release" is what iets ships: thin LTO, about 15 minutes of compile here,
   # which buries everything a scheduler can change. "dev" keeps the same
   # ~200 crates to compile and makes the fetch phase a visible share.
@@ -42,7 +42,7 @@ pkgs.callPackage "${iets}/nix/iets.nix" {
     pname = "iets";
     version = pkgs.lib.fileContents "${iets}/VERSION";
     strictDeps = true;
-    VANALLES_BENCH_SALT = salt;
+    TRISKAIDEKAPHILE_BENCH_SALT = salt;
     CARGO_PROFILE = profile;
   };
 }

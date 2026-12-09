@@ -1,10 +1,10 @@
-# vanalles architecture
+# triskaidekaphile architecture
 
 A map of the crate. The reasoning behind each part is in
 `docs/explanation/`. This file says what exists and where it lives.
 
-vanalles is a build scheduler that sits in front of a real Nix store. Nix
-keeps the store, the sandbox and garbage collection. vanalles decides what
+triskaidekaphile is a build scheduler that sits in front of a real Nix store. Nix
+keeps the store, the sandbox and garbage collection. triskaidekaphile decides what
 runs where and when, and asks the daemon for one node at a time over the
 worker protocol.
 
@@ -12,7 +12,7 @@ worker protocol.
 
 Nix schedules builds from static numbers: `max-jobs` slots, `cores` per
 build, `speedFactor` per machine. Each of these is a guess made before
-anything is known. vanalles replaces the guesses with a resource vector per
+anything is known. triskaidekaphile replaces the guesses with a resource vector per
 job, learned from past runs, and with an ordering taken from the critical
 path. Then the downloads run under the compile, the long chain starts first,
 and a machine is neither oversubscribed nor idle.
@@ -21,7 +21,7 @@ and a machine is neither oversubscribed nor idle.
 
 1. Never slower than `nix build` on the same closure, cold or warm. Where it
    is slower, the README says so with numbers.
-2. Every scheduling decision can be checked: `vanalles plan` prints the
+2. Every scheduling decision can be checked: `triskaidekaphile plan` prints the
    classes, the charges, the ranks and the critical path before anything
    runs, and `--trace` records what each job cost.
 3. Speak Nix's protocols. No shelling out to `nix` for store work.
@@ -61,7 +61,7 @@ DRV paths
   closure from the local store's files and folds input kinds into shapes.
 - `worker/`: the worker protocol client. `wire.rs` is the framing.
   `mod.rs` has `Transport` (a unix socket, or a child on stdio: ssh-ng and
-  local chroot stores) and `Connection`, with the ops vanalles uses:
+  local chroot stores) and `Connection`, with the ops triskaidekaphile uses:
   `SetOptions`, `AddTempRoot`, `QueryValidPaths`, `QueryPathInfo`
   (pipelined), `QuerySubstitutablePathInfos`, `NarFromPath`,
   `AddMultipleToStore` and `BuildPathsWithResults`. `cgroup.rs` puts each

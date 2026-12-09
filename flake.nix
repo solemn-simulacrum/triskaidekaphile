@@ -12,7 +12,7 @@
     {
       packages = forAll (pkgs: {
         default = pkgs.rustPlatform.buildRustPackage {
-          pname = "vanalles";
+          pname = "triskaidekaphile";
           version = "0.0.0";
           src = self;
           cargoLock.lockFile = ./Cargo.lock;
@@ -34,7 +34,7 @@
             bc
           ];
           # no nix here: the bench compares against the system's Nix, and
-          # vanalles spawns whichever nix-daemon is on PATH
+          # triskaidekaphile spawns whichever nix-daemon is on PATH
           RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
         };
       });

@@ -2,7 +2,7 @@
 //!
 //! A dedicated build machine gives a build everything it has. A desktop can
 //! contribute too, but only what is idle: the moment its owner compiles,
-//! plays or opens a hundred tabs, vanalles should stop starting work there.
+//! plays or opens a hundred tabs, triskaidekaphile should stop starting work there.
 //! So a spare executor's room is not its size but what is free on it, read
 //! every few seconds from the machine itself.
 //!
@@ -10,7 +10,7 @@
 //! uses. On a systemd machine, builds run in `nix-daemon.service`'s cgroup
 //! (unless Nix's `use-cgroups` moves them, which then reads as owner load),
 //! so their cpu and memory can be told from the owner's. Builds already
-//! running there are vanalles' own charges, so counting them as busy would
+//! running there are triskaidekaphile' own charges, so counting them as busy would
 //! shrink the room as it fills.
 
 use std::collections::VecDeque;
@@ -72,7 +72,7 @@ const OWNER_CPU_MILLI: u32 = 1000;
 const OWNER_MEM_MB: u32 = 2048;
 
 /// How many readings the room is taken over: 15 s. The owner's use counts at
-/// its highest in that window, so vanalles backs off within one reading of
+/// its highest in that window, so triskaidekaphile backs off within one reading of
 /// the owner starting something and comes back only after a quiet 15 s.
 const WINDOW: usize = 3;
 

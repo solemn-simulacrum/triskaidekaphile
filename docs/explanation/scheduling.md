@@ -1,6 +1,6 @@
 # Scheduling
 
-Why vanalles asks the daemon for one node at a time, why it has two lanes,
+Why triskaidekaphile asks the daemon for one node at a time, why it has two lanes,
 and why ready jobs go critical-path first.
 
 ## What Nix does
@@ -20,7 +20,7 @@ their own pool, `max-substitution-jobs`. Three things follow:
 - **Order is discovery order.** No goal knows how long it takes, so the
   chain that bounds the makespan has no priority.
 
-## What vanalles does instead
+## What triskaidekaphile does instead
 
 **The whole plan is known first.** Except for IFD, the closure is fixed
 before anything builds. `plan` asks the store what it has and what its
@@ -31,9 +31,9 @@ one daemon goal.
 
 **One node per request.** Each admitted job is one `BuildPathsWithResults`
 on its own connection, and only after its inputs are valid. The daemon never
-has a choice to make, so the order is vanalles's order. A connection is one
+has a choice to make, so the order is triskaidekaphile's order. A connection is one
 daemon worker process with its own build slots, so concurrency is the number
-of connections, and vanalles sets that number.
+of connections, and triskaidekaphile sets that number.
 
 **A resource vector per job.** Each job is charged `(cpu, memory, network
 slots, disk operations per second)` against its executor's capacity. It is admitted only while every
@@ -72,7 +72,7 @@ showed both halves of that rule.
 
 **Downloads out of order, where it pays.** The daemon substitutes a path's
 references before it downloads the path. On the bench, `rustc` cannot
-start downloading until `llvm-lib` is valid. vanalles can download the
+start downloading until `llvm-lib` is valid. triskaidekaphile can download the
 compressed NAR itself into a local cache at any time, and the daemon
 imports from there (`src/prefetch.rs`). But the daemon streams a substitute,
 overlapping download and unpack, and an import unpacks only after the

@@ -1,6 +1,6 @@
 # The bench
 
-How `bench/run.sh` keeps `nix build` and `vanalles build` comparable, and
+How `bench/run.sh` keeps `nix build` and `triskaidekaphile build` comparable, and
 what it can and cannot show. The numbers are in the README.
 
 ## A clean store every run
@@ -12,7 +12,7 @@ else. A chroot store builds unprivileged on Linux, with the sandbox in a
 user namespace, so the bench needs no root and leaves `/nix/store` alone.
 
 - `nix build --store DIR` opens that store in its own process.
-- `vanalles build --store DIR` reaches the same kind of store through
+- `triskaidekaphile build --store DIR` reaches the same kind of store through
   `nix-daemon --stdio --store DIR` children, one per connection.
 
 Both read `/etc/nix/nix.conf`: the same substituters, `max-jobs = auto`
@@ -49,8 +49,8 @@ scheduling differs, and it is cheap enough to repeat.
 
 ## Order and warm-up
 
-The variants are `nix`, `vanalles-cold` (an empty history every run) and
-`vanalles-warm` (the history of every vanalles run before it). Their order
+The variants are `nix`, `triskaidekaphile-cold` (an empty history every run) and
+`triskaidekaphile-warm` (the history of every triskaidekaphile run before it). Their order
 rotates each round, so neither tool always runs right after the other.
 
 A warm-up round runs first and is not counted. The machine reaches the

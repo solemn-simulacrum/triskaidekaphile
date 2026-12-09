@@ -15,7 +15,7 @@ of the nine configured substituters, one after another, and the remote
 ones answer a 404 in 0.4–0.5 s.
 
 **Change.** When every substituter the daemon uses (`nix config show
-substituters`) is an HTTP cache, vanalles asks them itself, all at once:
+substituters`) is an HTTP cache, triskaidekaphile asks them itself, all at once:
 substituter by substituter in priority order, skipping a path a
 higher-priority one already has, with kept-alive connections. Anything a
 substituter did not answer for still goes to the daemon. Answers are kept
@@ -86,7 +86,7 @@ download (34 s), then its import (25 s), then `rustc`'s import (31 s), so
 CPU-bound in the daemon (20.6 s of CPU for `llvm-lib`'s 618 MB NAR: decompress,
 hash, write), and the daemon streams it during the download when it
 substitutes upstream. Prefetching takes that overlap away. Every import did
-come from the cache, none upstream (`VANALLES_LOG=1`).
+come from the cache, none upstream (`TRISKAIDEKAPHILE_LOG=1`).
 
 **Change.** A path is prefetched only when `max(d, r) + u < r + max(d, u)`
 (`plan::worth_prefetching`), with the download and unpack rates learned per
@@ -111,7 +111,7 @@ daemon at the start, and the same estimate is 3.8 s.
 
 *2026-12-08*
 
-vanalles sends `builders = ""` so that the daemon builds what it is given
+triskaidekaphile sends `builders = ""` so that the daemon builds what it is given
 instead of offloading it. Over ssh this did nothing. A user's
 `nix-daemon --stdio` is a client of the host's daemon and keeps
 `SetOptions` to itself. saturn offloaded a leaf to luna, luna's pool lists
@@ -183,13 +183,13 @@ downloads: `llvm-lib` (25–36 s), then `rustc` (42–54 s), then the
 With 8 slots instead of 24, they would get a bigger share of the bandwidth
 and finish sooner.
 
-**Result.** Rejected. Over three rounds, `vanalles-warm-8` averaged 166.4 s
+**Result.** Rejected. Over three rounds, `triskaidekaphile-warm-8` averaged 166.4 s
 (148.1–178.1), against 160.5 s (148.7–170.2) with 24 slots
 (`bench/results/2026-12-08-precompile-rank-only`). The `llvm-lib` and `rustc`
 downloads did not get faster: 36 s and 52 s in the first round. The narrower
 lane only delayed the rest.
 
-What it does show: the per-download rate vanalles learns (3–5 MB/s) is a
+What it does show: the per-download rate triskaidekaphile learns (3–5 MB/s) is a
 share of the link under contention, not the link's capacity. The model treats
 downloads as independent, and they are not. And Nix substitutes a path's
 references before it downloads the path, so `rustc` cannot start until

@@ -1,4 +1,4 @@
-//! vanalles: a build scheduler in front of a real Nix store.
+//! triskaidekaphile: a build scheduler in front of a real Nix store.
 //!
 //! The pipeline is `store` (read the closure) -> `plan` (classify against
 //! one store) -> `cost` (estimate each job) -> `sched` (admit and order) ->

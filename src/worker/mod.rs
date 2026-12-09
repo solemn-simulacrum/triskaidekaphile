@@ -241,11 +241,11 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// `VANALLES_LOG=1` prints what the daemons say: which substituter a path
+/// `TRISKAIDEKAPHILE_LOG=1` prints what the daemons say: which substituter a path
 /// came from, what a build printed.
 fn log_daemon() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("VANALLES_LOG").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| std::env::var_os("TRISKAIDEKAPHILE_LOG").is_some_and(|v| v == "1"))
 }
 
 /// uds-remote-store.cc:getDaemonSocketPath.
@@ -259,7 +259,7 @@ pub fn default_socket() -> PathBuf {
     }
 }
 
-/// What `SetOptions` sends. vanalles sets these per job: the daemon worker
+/// What `SetOptions` sends. triskaidekaphile sets these per job: the daemon worker
 /// behind one connection builds one thing at a time, with the cores this
 /// job was given.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,7 +277,7 @@ impl Default for Options {
             max_jobs: 1,
             cores: 0,
             substitute: true,
-            // vanalles places builds, so the daemon must not hand them to
+            // triskaidekaphile places builds, so the daemon must not hand them to
             // its own remote builders behind our back
             overrides: vec![("builders".into(), String::new())],
         }

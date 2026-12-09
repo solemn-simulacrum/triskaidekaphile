@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wall time of `nix build` against `vanalles build` on the same derivation,
+# Wall time of `nix build` against `triskaidekaphile build` on the same derivation,
 # each into a fresh, empty chroot store, so every output is fetched or built
 # and nothing carries over between runs.
 #
@@ -7,25 +7,25 @@
 #
 # Variants per round, in rotating order:
 #   nix            nix build --store DIR, nix.conf defaults (max-jobs, cores)
-#   vanalles-cold  vanalles build with an empty history: priors only
-#   vanalles-warm  vanalles build with the history of every earlier warm run
-#   vanalles-warm-N, vanalles-cold-N: the same with N network slots (default 24)
+#   triskaidekaphile-cold  triskaidekaphile build with an empty history: priors only
+#   triskaidekaphile-warm  triskaidekaphile build with the history of every earlier warm run
+#   triskaidekaphile-warm-N, triskaidekaphile-cold-N: the same with N network slots (default 24)
 #   ...-np: the same without NAR prefetch; ...-dN: with --disk-iops N
-# VANALLES_BENCH_VARIANTS picks others than these three.
+# TRISKAIDEKAPHILE_BENCH_VARIANTS picks others than these three.
 #
 # A warm-up round runs first and is not counted, so caching proxies between
 # this machine and the substituters are equally warm for every counted run,
-# and vanalles-warm has a history from its first counted run on.
-# VANALLES_BENCH_WARMUP lists its variants (default: nix vanalles-warm).
+# and triskaidekaphile-warm has a history from its first counted run on.
+# TRISKAIDEKAPHILE_BENCH_WARMUP lists its variants (default: nix triskaidekaphile-warm).
 set -euo pipefail
 # printf %.1f reads the locale's decimal separator; date +%s.%N writes a dot
 export LC_ALL=C
 
 rounds=${1:-3}
 drv_nix=${2:-bench/iets.nix}
-scratch=${VANALLES_BENCH_DIR:-/pool/dev/vanalles-bench}
-vanalles=${VANALLES:-target/release/vanalles}
-out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)${VANALLES_BENCH_TAG:+-$VANALLES_BENCH_TAG}
+scratch=${TRISKAIDEKAPHILE_BENCH_DIR:-/pool/dev/triskaidekaphile-bench}
+triskaidekaphile=${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}
+out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)${TRISKAIDEKAPHILE_BENCH_TAG:+-$TRISKAIDEKAPHILE_BENCH_TAG}
 mkdir -p "$out" "$scratch"
 
 drv=$(nix-instantiate "$drv_nix" 2>/dev/null)
@@ -35,7 +35,7 @@ echo "drv: $drv" | tee "$out/env.txt"
 {
   echo "nix: $(nix --version)"
   echo "cpu: $(nproc) cores, $(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo) GiB"
-  echo "vanalles: $(git rev-parse --short HEAD)"
+  echo "triskaidekaphile: $(git rev-parse --short HEAD)"
   grep -E '^(max-jobs|cores|max-substitution-jobs|substituters) ' /etc/nix/nix.conf || true
 } >>"$out/env.txt"
 
@@ -79,10 +79,10 @@ builders ="
   nix)
     nix build --store "$store" --no-link "$drv^*" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     ;;
-  vanalles-*)
-    # vanalles-cold, vanalles-warm, each with any of -N (N network slots),
+  triskaidekaphile-*)
+    # triskaidekaphile-cold, triskaidekaphile-warm, each with any of -N (N network slots),
     # -np (no NAR prefetch) and -dN (N disk operations per second)
-    local kind=${variant#vanalles-} slots=24 history extra=() opt
+    local kind=${variant#triskaidekaphile-} slots=24 history extra=() opt
     local -a opts
     IFS=- read -ra opts <<<"$kind"
     kind=${opts[0]}
@@ -98,7 +98,7 @@ builders ="
     else
       history=$warm_history
     fi
-    "$vanalles" build --store "$store" --history "$history" --net-slots "$slots" "${extra[@]}" \
+    "$triskaidekaphile" build --store "$store" --history "$history" --net-slots "$slots" "${extra[@]}" \
       --trace "$out/$variant-$round.trace.json" "$drv" >/dev/null 2>"$out/$variant-$round.log" || status=$?
     if [ "$kind" = cold ]; then rm -f "$history"; fi
     ;;
@@ -113,10 +113,10 @@ used=()
 
 printf 'round\tvariant\twall_s\tstatus\n' >"$out/results.tsv"
 echo "warm-up (not counted):"
-for v in ${VANALLES_BENCH_WARMUP-nix vanalles-warm}; do
+for v in ${TRISKAIDEKAPHILE_BENCH_WARMUP-nix triskaidekaphile-warm}; do
   run "$v" 0
 done
-read -ra variants <<<"${VANALLES_BENCH_VARIANTS:-nix vanalles-cold vanalles-warm}"
+read -ra variants <<<"${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix triskaidekaphile-cold triskaidekaphile-warm}"
 n=${#variants[@]}
 for r in $(seq 1 "$rounds"); do
   for i in $(seq 0 $((n - 1))); do

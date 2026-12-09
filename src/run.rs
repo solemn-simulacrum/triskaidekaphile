@@ -3,7 +3,7 @@
 //! connection, on its own thread.
 //!
 //! The daemon is asked for one node at a time, and only once that node's
-//! inputs are valid, so the ordering is vanalles's and the daemon never
+//! inputs are valid, so the ordering is triskaidekaphile's and the daemon never
 //! discovers work on its own.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -208,7 +208,7 @@ fn job_kind(class: &Class) -> Option<JobKind> {
 fn request(class: &Class) -> Vec<DerivedPath> {
     match class {
         Class::Substitute { path, .. } => vec![DerivedPath::Opaque(path.clone())],
-        // not the daemon's: vanalles downloads it (`crate::prefetch`)
+        // not the daemon's: triskaidekaphile downloads it (`crate::prefetch`)
         Class::Prefetch { .. } => Vec::new(),
         Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => vec![DerivedPath::Built {
             drv: drv.clone(),
@@ -376,7 +376,7 @@ impl Driver<'_> {
                         }
                     }
                 }
-                Err(err) => eprintln!("vanalles: asking the local daemon for path sizes: {err}"),
+                Err(err) => eprintln!("triskaidekaphile: asking the local daemon for path sizes: {err}"),
             }
             for (i, e) in executors.iter().enumerate() {
                 let valid = e.checkout().and_then(|mut c| {
@@ -389,7 +389,7 @@ impl Driver<'_> {
                         .lock()
                         .expect("holdings")
                         .mark(ExecutorId::from_ix(i), v),
-                    Err(err) => eprintln!("vanalles: asking {} what it holds: {err}", e.name),
+                    Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
                 }
             }
         }
@@ -690,7 +690,7 @@ impl Driver<'_> {
                                             stage::stage(sources, home, &outs, substitutable, holdings)
                                         {
                                             // the consumer's own staging tries again
-                                            eprintln!("vanalles: copying outputs home early: {e}");
+                                            eprintln!("triskaidekaphile: copying outputs home early: {e}");
                                         }
                                     });
                                 }

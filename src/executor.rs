@@ -98,7 +98,7 @@ impl Executor {
     /// them before anything else. Matching matters for more than the round
     /// trip: a daemon worker reads its substituter list once, at first use,
     /// so a connection that has asked a substituter anything can never be
-    /// pointed at vanalles' NAR cache afterwards.
+    /// pointed at triskaidekaphile' NAR cache afterwards.
     pub fn checkout_with(&self, opts: Option<&Options>) -> worker::Result<Connection> {
         {
             let mut idle = self.idle.lock().expect("pool");
@@ -253,7 +253,7 @@ impl StoreQuery for FastQuery<'_> {
     }
 }
 
-/// The share of a machine's memory vanalles will plan to fill.
+/// The share of a machine's memory triskaidekaphile will plan to fill.
 const MEM_SHARE: f64 = 0.8;
 
 /// Disk operations per second a spinning disk sustains under mixed small
@@ -296,7 +296,7 @@ fn rotational(path: &Path) -> Option<bool> {
     Some(r.trim() == "1")
 }
 
-/// One shell command for everything vanalles asks a machine, so an ssh
+/// One shell command for everything triskaidekaphile asks a machine, so an ssh
 /// executor costs one connection to describe. `nix config show` prints every
 /// setting as `key = value`, which is how Nix's own view of what the machine
 /// builds is read, not guessed.
@@ -304,7 +304,7 @@ const DESCRIBE: &str = "echo \"cores $(nproc)\"; grep MemTotal /proc/meminfo; \
     echo \"arch $(uname -m)\"; \
     nix config show 2>/dev/null | grep -E '^(system|extra-platforms|system-features) = '";
 
-/// A machine as vanalles plans for it.
+/// A machine as triskaidekaphile plans for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Machine {
     pub cores: u32,

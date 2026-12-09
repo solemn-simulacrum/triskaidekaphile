@@ -19,7 +19,7 @@
 # nixpkgs is pinned by hash (the same commit as bench/iets.nix), so the same
 # drv paths come out on any machine.
 {
-  salt ? "vanalles-wide-1",
+  salt ? "triskaidekaphile-wide-1",
 }:
 let
   nixpkgs = builtins.fetchTarball {
@@ -31,7 +31,7 @@ let
     config = { };
     overlays = [ ];
   };
-  salted = p: p.overrideAttrs { VANALLES_SALT = salt; };
+  salted = p: p.overrideAttrs { TRISKAIDEKAPHILE_SALT = salt; };
 
   gmp = salted pkgs.gmp;
   mpfr = salted (pkgs.mpfr.override { inherit gmp; });
@@ -70,7 +70,7 @@ let
     ]
   );
 in
-pkgs.linkFarmFromDrvs "vanalles-wide" (
+pkgs.linkFarmFromDrvs "triskaidekaphile-wide" (
   [
     libmpc
     lua
