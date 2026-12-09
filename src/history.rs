@@ -249,7 +249,7 @@ impl History {
             let Some(rest) = k.strip_prefix(&prefix) else {
                 continue;
             };
-            if rest.contains(':') || s.wall_s < 10.0 {
+            if rest.contains(':') || rest.contains('@') || s.wall_s < 10.0 {
                 continue;
             }
             if let Some(p) = s.parallelism() {
@@ -265,6 +265,29 @@ impl History {
             v[v.len() / 2]
         };
         Some((median(&mut par), Duration::from_secs_f64(median(&mut wall))))
+    }
+
+    /// What `s` took on `host` itself, in that host's own seconds: its
+    /// exact key, else its pname's. One speed per machine does not say how
+    /// a build fares there. luna's cpu probes 1.6x faster than Callisto's,
+    /// but its build directory is on a spinning disk shared with other work,
+    /// and configure-heavy builds took 3-4x longer there (ram2:
+    /// gnused 313 s for 75 s of cpu). Normalized by the probe, that read as
+    /// "gnused is slow" and was predicted for Callisto too.
+    pub fn job_on(&self, s: &Subject, host: &str) -> Option<(&Sample, Tier)> {
+        [(exact_key(s), Tier::Exact), (Some(pname_key(s)), Tier::Pname)]
+            .into_iter()
+            .find_map(|(k, tier)| Some((self.jobs.get(&format!("{}@{host}", k?))?, tier)))
+    }
+
+    /// Records one job as it ran on `host`, in that host's seconds.
+    pub fn record_job_on(&mut self, s: &Subject, host: &str, m: &Measured) {
+        for k in [exact_key(s), Some(pname_key(s))].into_iter().flatten() {
+            self.jobs
+                .entry(format!("{k}@{host}"))
+                .and_modify(|x| x.update(m))
+                .or_insert_with(|| Sample::first(m));
+        }
     }
 
     /// Records one job under every tier's key.

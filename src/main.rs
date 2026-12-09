@@ -253,6 +253,9 @@ fn describe(e: &Estimate) -> String {
         Source::Learned(Tier::Exact) => "learned:exact",
         Source::Learned(Tier::Pname) => "learned:pname",
         Source::Learned(Tier::Shape) => "learned:shape",
+        Source::OnHost(Tier::Exact) => "here:exact",
+        Source::OnHost(Tier::Pname) => "here:pname",
+        Source::OnHost(Tier::Shape) => "here:shape",
     };
     format!(
         "{lane:<9} mem {:>5}M  ~{:>7.1}s {src}",
@@ -433,7 +436,14 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         }
     }
 
-    let links: Vec<(&str, _)> = executors.iter().map(|e| (e.host.as_str(), e.cap)).collect();
+    let links: Vec<cost::Seat> = executors
+        .iter()
+        .map(|e| cost::Seat {
+            host: &e.host,
+            cap: e.cap,
+            speed: e.speed,
+        })
+        .collect();
     let estimates: Vec<Vec<Estimate>> = cost::estimate_all(&plan, &history, &links);
     let rank = cost::ranks(&plan, |n| estimates[0][n.ix()].duration);
 

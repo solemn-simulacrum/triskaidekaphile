@@ -103,6 +103,18 @@ pub enum Source {
     Link,
     /// From past jobs, found under this tier of key.
     Learned(Tier),
+    /// From past jobs on this very host, found under this tier of key.
+    OnHost(Tier),
+}
+
+/// An executor as the estimates see it.
+#[derive(Debug, Clone, Copy)]
+pub struct Seat<'a> {
+    /// Its link name, which keys its bandwidth and its own history.
+    pub host: &'a str,
+    pub cap: Resources,
+    /// Its probed speed: seconds here per speed-1.0 second.
+    pub speed: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -150,7 +162,7 @@ pub mod prior {
 /// Every node's cost on every executor, each given by its link name and
 /// capacity. The typical build is worked out once per system, not once per
 /// node: it walks the whole history.
-pub fn estimate_all(plan: &Plan, h: &History, executors: &[(&str, Resources)]) -> Vec<Vec<Estimate>> {
+pub fn estimate_all(plan: &Plan, h: &History, executors: &[Seat]) -> Vec<Vec<Estimate>> {
     let mut typical: BTreeMap<&str, Option<(f64, Duration)>> = BTreeMap::new();
     for n in &plan.nodes {
         typical
@@ -159,10 +171,10 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[(&str, Resources)]) -
     }
     executors
         .iter()
-        .map(|&(link, cap)| {
+        .map(|seat| {
             plan.nodes
                 .iter()
-                .map(|n| estimate_with(n, h, typical[n.system.as_str()], link, cap))
+                .map(|n| estimate_with(n, h, typical[n.system.as_str()], seat))
                 .collect()
         })
         .collect()
@@ -171,16 +183,15 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[(&str, Resources)]) -
 /// The cost of `node` on a machine with capacity `cap`. `link` names the
 /// executor whose measured bandwidth applies to a substitute.
 pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
-    estimate_with(node, h, h.typical_build(&node.system), link, cap)
+    let seat = Seat { host: link, cap, speed: 1.0 };
+    estimate_with(node, h, h.typical_build(&node.system), &seat)
 }
 
-fn estimate_with(
-    node: &Node,
-    h: &History,
-    typical: Option<(f64, Duration)>,
-    link: &str,
-    cap: Resources,
-) -> Estimate {
+/// Durations are in speed-1.0 seconds, as everywhere: the placer scales
+/// them by the host's speed. A host's own record is divided by its speed
+/// here so that scaling gives back exactly what it measured.
+fn estimate_with(node: &Node, h: &History, typical: Option<(f64, Duration)>, seat: &Seat) -> Estimate {
+    let (link, cap) = (seat.host, seat.cap);
     let all_cores = cap.cpu_milli;
     let est = match &node.class {
         Class::Substitute {
@@ -269,8 +280,24 @@ fn estimate_with(
             }
         }
         Class::Build { .. } => {
-            let past = h.job(&subject(node, JobKind::Build));
+            let on_host = h.job_on(&subject(node, JobKind::Build), link);
+            let past = on_host.or_else(|| h.job(&subject(node, JobKind::Build)));
             let (cpu_milli, duration, source) = match past {
+                Some((s, tier)) if on_host.is_some() => (
+                    (s.parallelism().unwrap_or(1.0) * 1000.0).max(250.0) as u32,
+                    s.wall().div_f64(seat.speed),
+                    Source::OnHost(tier),
+                ),
+                // Never built here: what was learned elsewhere, but no worse
+                // than its cpu work on one busy core. A build that stalled
+                // on another machine's disk (parallelism under 1) is assumed
+                // not to stall here, so an untried machine gets tried, and
+                // its first build puts its own record in place of the guess.
+                Some((s, tier)) if s.cpu_s.is_some_and(|c| c < s.wall_s) => (
+                    1000,
+                    Duration::from_secs_f64(s.cpu_s.expect("checked")),
+                    Source::Learned(tier),
+                ),
                 Some((s, tier)) => {
                     // a build that reported no CPU time keeps the prior's
                     // request but gets its learned duration
@@ -502,6 +529,46 @@ mod tests {
                 Source::Learned(Tier::Exact)
             )
         );
+    }
+
+    #[test]
+    fn a_host_predicts_from_its_own_record_and_an_untried_one_from_cpu_work() {
+        // gnused on luna's shared spinning disk: 300 s for 75 s of cpu
+        let mut g = Graph::default();
+        let d = g.add("gnused", false, &[]);
+        let p = plan(&g.drvs, &[d], &mut FakeStore::default()).unwrap();
+        let n = &p.nodes[0];
+        let mut h = History::default();
+        let (luna, callisto) = (
+            Seat { host: "local", cap: CAP, speed: 0.5 },
+            Seat { host: "callisto", cap: CAP, speed: 1.0 },
+        );
+        let s = subject(n, JobKind::Build);
+        let raw = crate::history::Measured {
+            wall: Duration::from_secs(300),
+            cpu: Some(Duration::from_secs(75)),
+            ..Default::default()
+        };
+        // as the driver records it: normalized by speed, and raw for the host
+        h.record_job(
+            &s,
+            &crate::history::Measured {
+                wall: raw.wall.div_f64(luna.speed),
+                cpu: raw.cpu.map(|c| c.div_f64(luna.speed)),
+                ..raw
+            },
+        );
+        h.record_job_on(&s, luna.host, &raw);
+        let typical = h.typical_build(&n.system);
+        let here = estimate_with(n, &h, typical, &luna);
+        assert_eq!(here.source, Source::OnHost(Tier::Exact));
+        assert_eq!(here.duration.mul_f64(luna.speed), Duration::from_secs(300));
+        // Callisto never built it: 150 s of speed-1.0 cpu on one core, not
+        // the 600 s luna's disk made of it
+        let there = estimate_with(n, &h, typical, &callisto);
+        assert_eq!(there.source, Source::Learned(Tier::Exact));
+        assert_eq!(there.duration, Duration::from_secs(150));
+        assert_eq!(there.charge.cpu_milli, 1000);
     }
 
     #[test]

@@ -478,7 +478,14 @@ impl Driver<'_> {
         };
         let home = ExecutorId::from_ix(0);
         let mut estimates = estimates;
-        let links: Vec<(&str, Resources)> = executors.iter().map(|e| (e.host.as_str(), e.cap)).collect();
+        let links: Vec<crate::cost::Seat> = executors
+            .iter()
+            .map(|e| crate::cost::Seat {
+                host: &e.host,
+                cap: e.cap,
+                speed: e.speed,
+            })
+            .collect();
 
         // what each store already holds of every node's inputs, so the
         // first placements cost real shipping and not a guess
@@ -924,6 +931,11 @@ impl Driver<'_> {
                                         cpu: used.cpu.map(|c| c.div_f64(speed)),
                                         ..*used
                                     },
+                                );
+                                history.record_job_on(
+                                    &subject,
+                                    &exec.host,
+                                    &Measured { wall: built, ..*used },
                                 );
                                 // every output, not only the wanted ones: Nix
                                 // builds them all, and a wanted output may
