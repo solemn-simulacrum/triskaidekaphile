@@ -330,13 +330,16 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
 
     let t = std::time::Instant::now();
     let drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
+    let read = t.elapsed();
     let mut plan =
         plan::plan(&drvs, &args.drvs, &mut Query(&executors[0])).map_err(|e| e.to_string())?;
     eprintln!(
-        "planned {} derivations against {} in {:.2}s",
+        "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
         drvs.len(),
         executors[0].name,
-        t.elapsed().as_secs_f64()
+        t.elapsed().as_secs_f64(),
+        read.as_secs_f64(),
+        (t.elapsed() - read).as_secs_f64()
     );
 
     // prefetching fills a cache the home daemon reads from disk, so home
