@@ -23,17 +23,22 @@ pub struct Executor {
     pub cap: Resources,
     pub platform: Platform,
     pub role: Role,
+    /// The machine's load, read from it. `None` where builds do not run in
+    /// `nix-daemon.service` (a chroot store), which would read as its
+    /// owner's: there the charges are all there is.
+    pub watch: Option<crate::load::Watch>,
     idle: Mutex<Vec<Connection>>,
 }
 
 /// What a machine is in the pool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
-    /// A build machine: all of `cap` is for builds.
+    /// A build machine: whatever its owner's services leave is for builds.
     Dedicated,
     /// Someone's machine that lends what they are not using. It gets a job
     /// only when no dedicated executor can start it now, and only within
-    /// the room the watch reads.
-    Spare(crate::spare::Watch),
+    /// what its watch reads as idle.
+    Spare,
 }
 
 /// What a machine can build: Nix's `system` and `extra-platforms`, and its
@@ -73,20 +78,26 @@ impl Executor {
             cap,
             platform,
             role: Role::Dedicated,
+            watch: None,
             idle: Mutex::new(Vec::new()),
         }
     }
 
     pub fn is_spare(&self) -> bool {
-        matches!(self.role, Role::Spare(_))
+        self.role == Role::Spare
     }
 
-    /// What builds may fill now: all of it on a dedicated machine, what the
-    /// owner leaves on a spare one.
-    pub fn room(&self) -> Resources {
-        match &self.role {
-            Role::Dedicated => self.cap,
-            Role::Spare(w) => w.room(),
+    /// The capacity to schedule against now, with `used` charged to what
+    /// runs here: the machine less what its owner and over-running builds
+    /// use (`crate::load`), or its size where it is not watched.
+    pub fn capacity(&self, used: Resources) -> Resources {
+        let lending = match self.role {
+            Role::Dedicated => crate::load::Lending::All,
+            Role::Spare => crate::load::Lending::Spare,
+        };
+        match &self.watch {
+            Some(w) => w.capacity(self.cap, used, lending),
+            None => self.cap,
         }
     }
 

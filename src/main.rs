@@ -171,16 +171,34 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
             .map(|&(url, spare)| {
                 s.spawn(move || {
                     let mut e = open_executor(url, args.net_slots, args.disk_iops)?;
+                    // only where builds run in nix-daemon.service, which is
+                    // how the sampler tells them from the owner's work: the
+                    // system daemon, or a host's over plain ssh
+                    let argv = match url.strip_prefix("ssh-ng://") {
+                        Some(rest) if !rest.contains("remote-store=") => Some(
+                            triskaidekaphile::worker::ssh_argv(rest.split(['?', '/']).next().unwrap_or(rest)),
+                        ),
+                        None if matches!(url.as_str(), "daemon" | "local") || url.starts_with("unix://") => {
+                            Some(vec!["sh".into(), "-c".into()])
+                        }
+                        _ => None,
+                    };
+                    match argv {
+                        Some(argv) => {
+                            let watch = triskaidekaphile::load::Watch::start(&argv)
+                                .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
+                            e.watch = Some(watch);
+                        }
+                        None if spare => {
+                            return Err(format!(
+                                "{url}: a spare machine must be its system daemon (no remote-store), \
+                                 whose builds can be told from its owner's work"
+                            ));
+                        }
+                        None => {}
+                    }
                     if spare {
-                        let argv = match url.strip_prefix("ssh-ng://") {
-                            Some(rest) => triskaidekaphile::worker::ssh_argv(
-                                rest.split(['?', '/']).next().unwrap_or(rest),
-                            ),
-                            None => vec!["sh".into(), "-c".into()],
-                        };
-                        let watch = triskaidekaphile::spare::Watch::start(&argv, e.cap)
-                            .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
-                        e.role = executor::Role::Spare(watch);
+                        e.role = executor::Role::Spare;
                     }
                     Ok(e)
                 })

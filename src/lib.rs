@@ -12,7 +12,7 @@ pub mod plan;
 pub mod prefetch;
 pub mod run;
 pub mod sched;
-pub mod spare;
+pub mod load;
 pub mod stage;
 pub mod store;
 pub mod worker;

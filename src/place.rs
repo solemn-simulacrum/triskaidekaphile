@@ -161,11 +161,13 @@ impl Placer<'_> {
     /// and a spare one can, sooner. A job never waits for a spare machine
     /// (its room is its owner's to take back) unless only spare machines
     /// can build it.
-    fn choose(&self, all: &[(ExecutorId, Terms)]) -> Option<(ExecutorId, Terms)> {
+    fn choose(&self, all: &[(ExecutorId, Terms)], views: &[ExecutorView]) -> Option<(ExecutorId, Terms)> {
+        // on equal cost, the machine with more cpu free: ties went to home,
+        // which piled every job on luna while Callisto idled
         let cheapest = |spare: bool, fits_only: bool| {
             all.iter()
                 .filter(|(id, t)| self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only))
-                .min_by_key(|(_, t)| t.total())
+                .min_by_key(|(id, t)| (t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
                 .copied()
         };
         match (cheapest(false, false), cheapest(true, true)) {
@@ -217,7 +219,7 @@ impl Placer<'_> {
             })
             .map(|v| (v.id, self.terms(node, v)))
             .collect();
-        let Some((best, t)) = self.choose(&all) else {
+        let Some((best, t)) = self.choose(&all, views) else {
             return Placement::Nowhere;
         };
         if self.log && all.len() > 1 && t.fits {
@@ -470,10 +472,7 @@ mod tests {
             CAP,
             crate::executor::Platform::new(&["x86_64-linux"], &[]),
         );
-        // `true` exits at once: no readings, and the room is the view's
-        desk.role = crate::executor::Role::Spare(
-            crate::spare::Watch::start(&["true".into()], CAP).unwrap(),
-        );
+        desk.role = crate::executor::Role::Spare;
         e.push(desk);
         e
     }

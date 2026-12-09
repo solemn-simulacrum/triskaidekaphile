@@ -84,6 +84,26 @@ came back with `failed to fill whole buffer`, the probe failed within
 0.6 s, the finished leaf's output (only on the lost store) was rebuilt at
 home, then the lost leaf, and the root built with all four.
 
+## Machines that do other things
+
+Charges alone assume a machine does nothing but vanalles' builds. A real
+pool's machines do other things: luna is a home server whose services and
+other sessions keep 2-3 of its 8 cores busy, and a build uses more than its
+average at times. On the wide bench, placing by charges alone, luna "had
+room" for every job while it ran eleven builds on top of its services:
+`libffi`, expected at 557 s, took 3,082 s, and Callisto sat idle for 48 of
+the run's 51 minutes.
+
+So every machine whose builds run in `nix-daemon.service` (the system
+daemon, a host over plain `ssh-ng://`) is watched: a sampler on it reports,
+every 5 s, the cpu its owner uses and the cpu the daemon's builds use
+(`src/load.rs`). Its free room is its size, less the owner's average use
+over the last 15 s, less whatever the builds use beyond what they were
+charged. A chroot store is not watched: its builds run under vanalles' own
+process or a user session, and would read as the owner's. When two
+machines would finish a job equally soon, the one with more cpu free gets
+it; ties used to go to home.
+
 ## Build machines and spare machines
 
 Not every machine in a pool is there to build. A build machine (`--store`)
@@ -92,7 +112,7 @@ only what its owner is not using, and should stop being given work the
 moment they start something.
 
 - **Its room is measured, not assumed.** A sampler runs on the machine over
-  the same ssh (`src/spare.rs`). Every 5 s it reports the cpu in use outside
+  the same ssh (`src/load.rs`). Every 5 s it reports the cpu in use outside
   `nix-daemon.service`'s cgroup, which is where Nix's builds run, and the
   memory builds could have. Builds are told apart from the owner, so
   triskaidekaphile' own work does not read as the owner's and shrink the room as it

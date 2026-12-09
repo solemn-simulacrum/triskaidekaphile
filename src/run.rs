@@ -413,10 +413,12 @@ impl Driver<'_> {
 
         thread::scope(|s| {
             while !sched.finished() {
+                // what each machine has free now, its owner's use and any
+                // build over-running its charge taken out
                 for (i, e) in executors.iter().enumerate() {
-                    if e.is_spare() {
-                        sched.set_capacity(ExecutorId::from_ix(i), e.room());
-                    }
+                    let id = ExecutorId::from_ix(i);
+                    let used = sched.executors()[i].used;
+                    sched.set_capacity(id, e.capacity(used));
                 }
                 let ends: Vec<Vec<(Duration, Resources)>> = running
                     .iter()
@@ -554,9 +556,9 @@ impl Driver<'_> {
                 if sched.finished() {
                     break;
                 }
-                // a spare machine's room changes with no job ending, so
-                // with one in the pool the loop also wakes on its readings
-                let mut d = if executors.iter().any(Executor::is_spare) {
+                // a watched machine's room changes with no job ending, so
+                // the loop also wakes on its readings
+                let mut d = if executors.iter().any(|e| e.watch.is_some()) {
                     match rx.recv_timeout(SPARE_TICK) {
                         Ok(d) => d,
                         Err(mpsc::RecvTimeoutError::Timeout) => continue,

@@ -1,0 +1,293 @@
+//! What a machine has free right now, read from the machine.
+//!
+//! The placer charges each job an estimate and admits work while the
+//! charges fit. On a machine that does nothing else that would be enough.
+//! The machines of a real pool do other things: luna is a home server whose
+//! services and other sessions keep 2-3 of its 8 cores busy, and a build
+//! uses more than its average at times. On the wide bench, with charges
+//! alone, luna "had room" for every job while it ran eleven builds on top of
+//! its services, and Callisto sat idle for 48 of the run's 51 minutes.
+//!
+//! So a sampler runs on each machine and reports, every 5 s, the cpu in use
+//! outside the Nix daemon (its owner's), the cpu the daemon's builds use, and
+//! the memory a build could have. Builds run in `nix-daemon.service`'s cgroup
+//! (unless Nix's `use-cgroups` moves them, which then reads as owner load),
+//! which is how they are told apart.
+//!
+//! A build machine's room is its size minus its owner's average use, minus
+//! whatever the builds use beyond what they were charged. A spare machine,
+//! someone's desktop, lends less: its owner's highest use counts, and a core
+//! and 2 GiB are always left to them.
+
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+use crate::cost::Resources;
+
+/// Prints, every 5 s (the first after 1 s): the cpu in use outside the Nix
+/// daemon and the cpu its builds use, in thousandths of a core, and the
+/// memory a build could have, in MiB (`MemAvailable` plus what the daemon's
+/// builds hold now).
+const SAMPLER: &str = r#"
+cg=/sys/fs/cgroup/system.slice/nix-daemon.service
+n=$(nproc); hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+jiffies() { awk '/^cpu / { print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6 }' /proc/stat; }
+nixcpu() { awk '/^usage_usec/ { print $2 }' $cg/cpu.stat 2>/dev/null || echo 0; }
+set -- $(jiffies); t0=$1; i0=$2; u0=$(nixcpu); d=1
+while sleep $d; do
+  set -- $(jiffies); t1=$1; i1=$2; u1=$(nixcpu)
+  m=$(cat $cg/memory.current 2>/dev/null || echo 0)
+  awk -v n=$n -v hz=$hz -v dt=$((t1 - t0)) -v di=$((i1 - i0)) -v du=$((u1 - u0)) -v m=$m '
+    /^MemAvailable:/ { avail = $2 }
+    END {
+      if (dt <= 0) exit
+      busy = (dt - di) / dt * n
+      nix = du / 1e6 / (dt / n / hz)
+      other = busy - nix; if (other < 0) other = 0
+      printf "%d %d %d\n", other * 1000, nix * 1000, (avail + m / 1024) / 1024
+    }' /proc/meminfo
+  t0=$t1; i0=$i1; u0=$u1; d=5
+done
+"#;
+
+/// One reading of a machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reading {
+    /// Cpu in use outside the Nix daemon, in thousandths of a core.
+    pub owner_cpu_milli: u32,
+    /// Cpu the daemon's builds use, in thousandths of a core.
+    pub build_cpu_milli: u32,
+    /// Memory builds could have, in MiB.
+    pub build_mem_mb: u32,
+}
+
+impl Reading {
+    pub fn parse(line: &str) -> Option<Reading> {
+        let mut it = line.split_whitespace();
+        let r = Reading {
+            owner_cpu_milli: it.next()?.parse().ok()?,
+            build_cpu_milli: it.next()?.parse().ok()?,
+            build_mem_mb: it.next()?.parse().ok()?,
+        };
+        it.next().is_none().then_some(r)
+    }
+}
+
+/// How a machine lends itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lending {
+    /// A build machine: everything its owner does not use.
+    All,
+    /// Someone's machine: what they leave idle, at its least over the last
+    /// readings, less a share always left to them.
+    Spare,
+}
+
+/// Left to a spare machine's owner whatever their use: one core and 2 GiB,
+/// so a build that starts in a quiet moment does not take the machine from
+/// under them.
+const OWNER_CPU_MILLI: u32 = 1000;
+const OWNER_MEM_MB: u32 = 2048;
+
+/// How many readings the room is taken over: 15 s. On a spare machine the
+/// owner's use counts at its highest in that window, so it backs off within
+/// one reading of the owner starting something and comes back only after a
+/// quiet 15 s. On a build machine it is the average, since its services
+/// come and go and none of them is someone at the keyboard.
+const WINDOW: usize = 3;
+
+/// The capacity to give the scheduler for a machine of size `total` with
+/// `used` charged to the jobs running there, from its recent readings. Its
+/// free room (capacity less `used`) is then the machine less its owner's
+/// use, less what the builds really use where that exceeds their charges.
+pub fn capacity(total: Resources, used: Resources, recent: &VecDeque<Reading>, lending: Lending) -> Resources {
+    let Some(last) = recent.back() else {
+        return match lending {
+            // nothing read yet: a build machine is taken at its size, a
+            // spare one lends nothing until it has been looked at
+            Lending::All => total,
+            Lending::Spare => Resources {
+                cpu_milli: 0,
+                mem_mb: 0,
+                ..total
+            },
+        };
+    };
+    let n = recent.len() as u32;
+    let (owner_cpu, reserve_cpu, reserve_mem, build_mem) = match lending {
+        Lending::All => (
+            recent.iter().map(|r| r.owner_cpu_milli).sum::<u32>() / n,
+            0,
+            0,
+            recent.iter().map(|r| r.build_mem_mb).sum::<u32>() / n,
+        ),
+        Lending::Spare => (
+            recent.iter().map(|r| r.owner_cpu_milli).max().unwrap_or(0),
+            OWNER_CPU_MILLI,
+            OWNER_MEM_MB,
+            recent.iter().map(|r| r.build_mem_mb).min().unwrap_or(0),
+        ),
+    };
+    // builds using more than they were charged take that from the room
+    let excess = last.build_cpu_milli.saturating_sub(used.cpu_milli);
+    Resources {
+        cpu_milli: total
+            .cpu_milli
+            .saturating_sub(owner_cpu + reserve_cpu + excess),
+        mem_mb: total.mem_mb.min(build_mem.saturating_sub(reserve_mem)),
+        ..total
+    }
+}
+
+/// The sampler running on a machine, and its latest readings.
+pub struct Watch {
+    recent: Arc<Mutex<VecDeque<Reading>>>,
+    child: Mutex<Child>,
+}
+
+impl Watch {
+    /// Starts the sampler with `argv` in front of it: `["sh", "-c"]` for this
+    /// machine, or an ssh command line.
+    pub fn start(argv: &[String]) -> std::io::Result<Watch> {
+        let mut child = Command::new(&argv[0])
+            .args(&argv[1..])
+            .arg(SAMPLER)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let out = child.stdout.take().expect("piped");
+        let recent = Arc::new(Mutex::new(VecDeque::new()));
+        let feed = recent.clone();
+        thread::spawn(move || {
+            for line in BufReader::new(out).lines().map_while(Result::ok) {
+                if let Some(r) = Reading::parse(&line) {
+                    let mut q = feed.lock().expect("readings");
+                    q.push_back(r);
+                    while q.len() > WINDOW {
+                        q.pop_front();
+                    }
+                }
+            }
+            // the sampler ended: its last readings would go stale, so they
+            // go, and the machine is taken as if never read
+            feed.lock().expect("readings").clear();
+        });
+        Ok(Watch {
+            recent,
+            child: Mutex::new(child),
+        })
+    }
+
+    pub fn capacity(&self, total: Resources, used: Resources, lending: Lending) -> Resources {
+        capacity(total, used, &self.recent.lock().expect("readings"), lending)
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        let mut c = self.child.lock().expect("sampler");
+        let _ = c.kill();
+        let _ = c.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MACHINE: Resources = Resources {
+        cpu_milli: 8000,
+        mem_mb: 12000,
+        net_slots: 24,
+        disk_iops: 100_000,
+    };
+
+    fn r(owner: u32, builds: u32, mem: u32) -> Reading {
+        Reading {
+            owner_cpu_milli: owner,
+            build_cpu_milli: builds,
+            build_mem_mb: mem,
+        }
+    }
+
+    fn used(cpu: u32) -> Resources {
+        Resources {
+            cpu_milli: cpu,
+            ..Resources::default()
+        }
+    }
+
+    #[test]
+    fn reads_the_sampler() {
+        assert_eq!(Reading::parse("1530 2000 9120"), Some(r(1530, 2000, 9120)));
+        assert_eq!(Reading::parse("1530 9120"), None);
+        assert_eq!(Reading::parse("1530 1 9120 7"), None);
+        assert_eq!(Reading::parse("x 1 9120"), None);
+    }
+
+    #[test]
+    fn a_busy_home_server_has_less_room_than_its_size() {
+        // luna: 2.5 cores of services, builds using what they were charged
+        let q = VecDeque::from([r(2500, 3000, 20000)]);
+        let cap = capacity(MACHINE, used(3000), &q, Lending::All);
+        assert_eq!(cap.cpu_milli, 8000 - 2500);
+        assert_eq!(cap.saturating_sub(used(3000)).cpu_milli, 2500);
+    }
+
+    #[test]
+    fn builds_using_more_than_charged_take_it_from_the_room() {
+        // charged 4 cores, really using 7: free is 8 - 0 - 7 = 1
+        let q = VecDeque::from([r(0, 7000, 20000)]);
+        let cap = capacity(MACHINE, used(4000), &q, Lending::All);
+        assert_eq!(cap.saturating_sub(used(4000)).cpu_milli, 1000);
+    }
+
+    #[test]
+    fn an_idle_desktop_lends_all_but_the_owners_share() {
+        let q = VecDeque::from([r(200, 0, 16000)]);
+        let cap = capacity(MACHINE, used(0), &q, Lending::Spare);
+        assert_eq!(cap.cpu_milli, 8000 - 200 - 1000);
+        // capped at what the executor was described with
+        assert_eq!(cap.mem_mb, 12000);
+    }
+
+    #[test]
+    fn the_owner_starting_something_takes_a_desktops_room_at_once() {
+        // quiet, then a compile of their own on six cores
+        let q = VecDeque::from([r(100, 0, 14000), r(100, 0, 14000), r(6000, 0, 9000)]);
+        let cap = capacity(MACHINE, used(0), &q, Lending::Spare);
+        assert_eq!(cap.cpu_milli, 1000);
+        assert_eq!(cap.mem_mb, 9000 - 2048);
+        // where a build machine would average it out
+        let cap = capacity(MACHINE, used(0), &q, Lending::All);
+        assert_eq!(cap.cpu_milli, 8000 - 2066);
+        // a desktop fully in use lends nothing
+        let busy = VecDeque::from([r(8000, 0, 1000)]);
+        let cap = capacity(MACHINE, used(0), &busy, Lending::Spare);
+        assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
+    }
+
+    #[test]
+    fn before_the_first_reading() {
+        let none = VecDeque::new();
+        assert_eq!(capacity(MACHINE, used(0), &none, Lending::All), MACHINE);
+        let cap = capacity(MACHINE, used(0), &none, Lending::Spare);
+        assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
+    }
+
+    #[test]
+    fn the_sampler_reads_this_machine() {
+        let w = Watch::start(&["sh".into(), "-c".into()]).unwrap();
+        let t = std::time::Instant::now();
+        while w.recent.lock().unwrap().is_empty() {
+            assert!(t.elapsed().as_secs() < 10, "no reading from the sampler");
+            thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let q = w.recent.lock().unwrap();
+        assert!(q[0].build_mem_mb > 0);
+    }
+}

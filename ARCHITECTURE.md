@@ -89,8 +89,10 @@ DRV paths
   A placer function decides where a ready job goes. Tested by simulation.
 - `place.rs`: the multi-executor cost model, `wait + ship + run`, and the
   rule that a spare machine only gets what the build machines cannot start.
-- `spare.rs`: a spare machine's room: a sampler on the machine reports the
-  cpu its owner uses and the memory builds could have, every 5 s.
+- `load.rs`: what a machine has free now. A sampler on each machine reports,
+  every 5 s, the cpu its owner uses, the cpu the Nix daemon's builds use and
+  the memory builds could have; a build machine lends all of that, a spare
+  one less.
 - `stage.rs`: makes a job's `.drv` closure and inputs valid on its executor:
   the executor substitutes what it can, the rest is copied in one stream per
   holder.
