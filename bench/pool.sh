@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wall time of `nix build` against `vanalles build` across several machines,
+# Wall time of `nix build` against `triskaidekaphile build` across several machines,
 # into luna's own store.
 #
 #   nix develop --command bench/pool.sh [ROUNDS] [DRV_NIX]
@@ -9,22 +9,22 @@
 # they are on a pool in use. What is new every run is the salt, so every
 # build in DRV_NIX (bench/wide.nix) is new to every store and every cache.
 #
-# Variants (VANALLES_BENCH_VARIANTS), in rotating order:
+# Variants (TRISKAIDEKAPHILE_BENCH_VARIANTS), in rotating order:
 #   nix-local       nix build, builders = "" (this machine alone)
 #   nix-pool        nix build with the deployed build pool (nix.conf's builders)
-#   vanalles-local  vanalles build --store daemon
-#   vanalles-pool   vanalles build --store daemon --store ssh-ng://H for each
-#                   host in VANALLES_BENCH_HOSTS
+#   triskaidekaphile-local  triskaidekaphile build --store daemon
+#   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for each
+#                   host in TRISKAIDEKAPHILE_BENCH_HOSTS
 set -euo pipefail
 export LC_ALL=C
 
 rounds=${1:-3}
 drv_nix=${2:-bench/wide.nix}
-hosts=${VANALLES_BENCH_HOSTS:-callisto.tailaf2719.ts.net}
-variants=(${VANALLES_BENCH_VARIANTS:-nix-local nix-pool vanalles-local vanalles-pool})
-warmup=(${VANALLES_BENCH_WARMUP:-nix-pool vanalles-pool})
-vanalles=${VANALLES:-target/release/vanalles}
-out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)${VANALLES_BENCH_TAG:+-$VANALLES_BENCH_TAG}
+hosts=${TRISKAIDEKAPHILE_BENCH_HOSTS:-callisto.tailaf2719.ts.net}
+variants=(${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix-local nix-pool triskaidekaphile-local triskaidekaphile-pool})
+warmup=(${TRISKAIDEKAPHILE_BENCH_WARMUP:-nix-pool triskaidekaphile-pool})
+triskaidekaphile=${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}
+out=bench/results/$(date +%Y-%m-%d)-$(basename "$drv_nix" .nix)${TRISKAIDEKAPHILE_BENCH_TAG:+-$TRISKAIDEKAPHILE_BENCH_TAG}
 mkdir -p "$out"
 history=$out/history.json
 rm -f "$history"
@@ -36,7 +36,7 @@ rm -f "$history"
     echo "host $h: $(ssh "$h" 'echo "$(nproc) cores, $(awk "/MemTotal/ {print int(\$2/1048576)}" /proc/meminfo) GiB"')"
   done
   echo "pool: $(cat /run/build-pool/machines 2>/dev/null)"
-  echo "vanalles: $(git rev-parse --short HEAD)"
+  echo "triskaidekaphile: $(git rev-parse --short HEAD)"
   grep -E '^(max-jobs|cores|builders|builders-use-substitutes) ' /etc/nix/nix.conf || true
 } | tee "$out/env.txt"
 
@@ -69,8 +69,8 @@ run() {
   case $variant in
     nix-local) cmd=(nix build --no-link --builders '' "$drv^*") ;;
     nix-pool) cmd=(nix build --no-link "$drv^*") ;;
-    vanalles-local) cmd=("$vanalles" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
-    vanalles-pool) cmd=("$vanalles" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
+    triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
+    triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
   esac
   quiet_machines
