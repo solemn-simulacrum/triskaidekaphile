@@ -328,11 +328,26 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     }
     let mut history = History::load(&args.history);
 
+    let agent = vanalles::prefetch::agent();
     let t = std::time::Instant::now();
     let drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
     let read = t.elapsed();
-    let mut plan =
-        plan::plan(&drvs, &args.drvs, &mut Query(&executors[0])).map_err(|e| e.to_string())?;
+    // a home on this machine substitutes from this machine's nix.conf
+    let subs = (executors[0].host == "local")
+        .then(|| vanalles::prefetch::daemon_substituters(&agent))
+        .flatten();
+    let mut q = executor::FastQuery {
+        daemon: Query(&executors[0]),
+        subs,
+        agent: &agent,
+        seen: vanalles::prefetch::Seen::load(&vanalles::prefetch::Seen::default_path()),
+    };
+    let mut plan = plan::plan(&drvs, &args.drvs, &mut q).map_err(|e| e.to_string())?;
+    if q.subs.is_some()
+        && let Err(e) = q.seen.save()
+    {
+        eprintln!("vanalles: cannot save the narinfo cache: {e}");
+    }
     eprintln!(
         "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
         drvs.len(),
@@ -344,7 +359,6 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
 
     // prefetching fills a cache the home daemon reads from disk, so home
     // must be on this machine
-    let agent = vanalles::prefetch::agent();
     let mut nar_cache = None;
     let mut infos = BTreeMap::new();
     if args.prefetch && executors[0].host == "local" {

@@ -161,6 +161,256 @@ fn lookup(subs: &[Substituter], path: &StorePath, agent: &ureq::Agent) -> Option
     None
 }
 
+/// What the substituters say about one path, asked directly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    /// The first substituter by priority that has it, and what its narinfo
+    /// says.
+    Cached(crate::worker::Substitutable),
+    /// Every substituter answered 404.
+    Nowhere,
+    /// Some substituter did not answer (an error, a timeout), so only the
+    /// daemon can say.
+    Unknown,
+}
+
+/// `References`, `FileSize` and `NarSize` from a narinfo, the way the
+/// daemon's `QuerySubstitutablePathInfos` reports them. References are base
+/// names; the store is `/nix/store`, as a binary cache's always is.
+fn substitutable_of(text: &str) -> Option<crate::worker::Substitutable> {
+    let mut refs = Vec::new();
+    let (mut file, mut nar) = (0, None);
+    for line in text.lines() {
+        match line.split_once(": ") {
+            Some(("References", v)) => {
+                for r in v.split_whitespace() {
+                    refs.push(StorePath::from_base_name(r).ok()?);
+                }
+            }
+            Some(("FileSize", v)) => file = v.trim().parse().ok()?,
+            Some(("NarSize", v)) => nar = Some(v.trim().parse().ok()?),
+            _ => {}
+        }
+    }
+    Some(crate::worker::Substitutable {
+        references: refs,
+        download_size: file,
+        nar_size: nar?,
+    })
+}
+
+/// Every substituter about every path at once. The daemon asks them one
+/// after another for each path, and a miss costs a round trip to each:
+/// 0.4–0.5 s per remote cache here, about 2 s a path with nine of them.
+/// Asked together, a path costs the slowest one.
+///
+/// Requests go out substituter by substituter, in priority order, and a
+/// path a higher-priority substituter already has is not asked again: with
+/// mostly hits (an empty store), asking all nine about every path made the
+/// plan slower than the daemon's sequential walk, 15.7 s against 13.6 s.
+pub fn ask_all(
+    subs: &[Substituter],
+    paths: &[StorePath],
+    agent: &ureq::Agent,
+) -> BTreeMap<StorePath, Answer> {
+    const WIDTH: usize = 64;
+    /// What one substituter said about one path.
+    #[derive(Clone)]
+    enum Said {
+        Has(crate::worker::Substitutable),
+        No,
+        Silent,
+    }
+    let heard: Mutex<BTreeMap<(usize, usize), Said>> = Mutex::new(BTreeMap::new());
+    // the lowest-index substituter known to have each path
+    let first_hit: Mutex<Vec<usize>> = Mutex::new(vec![usize::MAX; paths.len()]);
+    let pairs: Vec<(usize, usize)> = (0..subs.len())
+        .flat_map(|s| (0..paths.len()).map(move |p| (p, s)))
+        .collect();
+    let next = Mutex::new(pairs.iter());
+    thread::scope(|sc| {
+        for _ in 0..WIDTH.min(pairs.len()) {
+            sc.spawn(|| {
+                loop {
+                    let Some(&(p, s)) = next.lock().expect("queue").next() else {
+                        break;
+                    };
+                    if first_hit.lock().expect("hits")[p] < s {
+                        continue;
+                    }
+                    let hash = &paths[p].base_name()[..32];
+                    let said = match agent.get(&format!("{}/{hash}.narinfo", subs[s].base)).call() {
+                        Ok(r) => match r.into_string().ok().and_then(|t| substitutable_of(&t)) {
+                            Some(info) => Said::Has(info),
+                            None => Said::Silent,
+                        },
+                        Err(ureq::Error::Status(404 | 403, _)) => Said::No,
+                        Err(_) => Said::Silent,
+                    };
+                    if matches!(said, Said::Has(_)) {
+                        let mut h = first_hit.lock().expect("hits");
+                        h[p] = h[p].min(s);
+                    }
+                    heard.lock().expect("answers").insert((p, s), said);
+                }
+            });
+        }
+    });
+    let heard = heard.into_inner().expect("answers");
+    paths
+        .iter()
+        .enumerate()
+        .map(|(p, path)| {
+            let mut answer = Answer::Nowhere;
+            // in priority order, so the first hit is the one the daemon takes;
+            // a pair never asked comes after a hit
+            for s in 0..subs.len() {
+                match heard.get(&(p, s)) {
+                    Some(Said::Has(info)) => {
+                        answer = Answer::Cached(info.clone());
+                        break;
+                    }
+                    Some(Said::No) | None => {}
+                    Some(Said::Silent) => answer = Answer::Unknown,
+                }
+            }
+            (path.clone(), answer)
+        })
+        .collect()
+}
+
+/// What substituters said about paths, kept between runs, as the daemon
+/// keeps it: its cache made its plan of an empty store take 0.6 s against
+/// 9.2 s for asking every cache afresh. A hit is kept for 30 days and a miss
+/// for an hour, Nix's own `narinfo-cache-positive-ttl` and
+/// `narinfo-cache-negative-ttl`: a hit never changes (a store path is its
+/// content) unless a cache collects it, while a miss may be pushed any time.
+pub struct Seen {
+    path: std::path::PathBuf,
+    entries: BTreeMap<String, SeenEntry>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct SeenEntry {
+    /// Unix seconds.
+    at: u64,
+    /// `None`: every substituter said 404.
+    hit: Option<SeenHit>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct SeenHit {
+    references: Vec<String>,
+    download_size: u64,
+    nar_size: u64,
+}
+
+const HIT_TTL_S: u64 = 30 * 24 * 3600;
+const MISS_TTL_S: u64 = 3600;
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+impl Seen {
+    pub fn default_path() -> std::path::PathBuf {
+        let base = std::env::var_os("XDG_CACHE_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))
+            .unwrap_or_else(|| std::path::PathBuf::from("."));
+        base.join("vanalles/narinfo.json")
+    }
+
+    /// A missing or unreadable file is an empty cache.
+    pub fn load(path: &Path) -> Seen {
+        let now = unix_now();
+        let mut entries: BTreeMap<String, SeenEntry> = fs::read(path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        entries.retain(|_, e| {
+            let ttl = if e.hit.is_some() { HIT_TTL_S } else { MISS_TTL_S };
+            now.saturating_sub(e.at) < ttl
+        });
+        Seen {
+            path: path.to_path_buf(),
+            entries,
+        }
+    }
+
+    /// `Some(Some(info))` a known hit, `Some(None)` a known miss, `None`
+    /// not known.
+    pub fn get(&self, p: &StorePath) -> Option<Option<crate::worker::Substitutable>> {
+        let e = self.entries.get(&p.base_name()[..32])?;
+        let Some(h) = &e.hit else {
+            return Some(None);
+        };
+        Some(Some(crate::worker::Substitutable {
+            references: h
+                .references
+                .iter()
+                .map(|r| StorePath::from_base_name(r))
+                .collect::<Result<_, _>>()
+                .ok()?,
+            download_size: h.download_size,
+            nar_size: h.nar_size,
+        }))
+    }
+
+    pub fn put(&mut self, p: &StorePath, info: Option<&crate::worker::Substitutable>) {
+        self.entries.insert(
+            p.base_name()[..32].to_string(),
+            SeenEntry {
+                at: unix_now(),
+                hit: info.map(|i| SeenHit {
+                    references: i.references.iter().map(|r| r.base_name().to_string()).collect(),
+                    download_size: i.download_size,
+                    nar_size: i.nar_size,
+                }),
+            },
+        );
+    }
+
+    pub fn save(&self) -> io::Result<()> {
+        if let Some(dir) = self.path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let tmp = self.path.with_extension("json.tmp");
+        fs::write(&tmp, serde_json::to_vec(&self.entries).expect("plain data"))?;
+        fs::rename(tmp, &self.path)
+    }
+}
+
+/// The daemon's substituters, as `nix config show` resolves them (with
+/// `!include`s and `extra-substituters`), when every one is an HTTP cache
+/// this process can ask itself. `None` when any is not (`ssh://`, `s3://`,
+/// `file://`, or one that does not answer): then only the daemon knows.
+pub fn daemon_substituters(agent: &ureq::Agent) -> Option<Vec<Substituter>> {
+    let out = std::process::Command::new("nix")
+        .args(["config", "show", "substituters"])
+        .output()
+        .ok()?;
+    let urls: Vec<String> = String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    if !out.status.success() || urls.is_empty() {
+        return None;
+    }
+    let found: Vec<Option<Substituter>> = thread::scope(|s| {
+        let handles: Vec<_> = urls
+            .iter()
+            .map(|u| s.spawn(move || substituter(u, agent)))
+            .collect();
+        handles.into_iter().map(|h| h.join().ok().flatten()).collect()
+    });
+    let mut subs: Vec<Substituter> = found.into_iter().collect::<Option<_>>()?;
+    subs.sort_by_key(|s| s.priority);
+    Some(subs)
+}
+
 /// Narinfos for as many of `paths` as some substituter has signed, asked
 /// over several connections at once.
 pub fn lookup_all(
@@ -192,6 +442,11 @@ pub fn lookup_all(
 
 pub fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
+        // ureq keeps one idle connection per host by default; with dozens of
+        // threads asking the same caches, every other request paid a TLS
+        // handshake
+        .max_idle_connections_per_host(64)
+        .max_idle_connections(256)
         .timeout_connect(Duration::from_secs(10))
         .timeout_read(Duration::from_secs(60))
         .build()
@@ -285,6 +540,34 @@ fn write_atomically(dest: &Path, bytes: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_seen_hit_survives_a_round_trip_and_expires() {
+        let dir = std::env::temp_dir().join(format!("vanalles-seen-{}", std::process::id()));
+        let file = dir.join("narinfo.json");
+        let p = StorePath::from_base_name("0123456789abcdfghijklmnpqrsvwxyz-foo-1.0").unwrap();
+        let info = crate::worker::Substitutable {
+            references: vec![p.clone()],
+            download_size: 10,
+            nar_size: 30,
+        };
+        let q = StorePath::from_base_name("1123456789abcdfghijklmnpqrsvwxyz-new-1.0").unwrap();
+        let mut s = Seen::load(&file);
+        assert_eq!(s.get(&p), None);
+        s.put(&p, Some(&info));
+        s.put(&q, None);
+        s.save().unwrap();
+        let mut back = Seen::load(&file);
+        assert_eq!(back.get(&p), Some(Some(info)));
+        assert_eq!(back.get(&q), Some(None));
+        // two hours on: the miss is forgotten, the hit kept
+        back.entries.values_mut().for_each(|e| e.at -= 7200);
+        back.save().unwrap();
+        let later = Seen::load(&file);
+        assert!(matches!(later.get(&p), Some(Some(_))));
+        assert_eq!(later.get(&q), None);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn extra_substituters_add_and_substituters_replace() {

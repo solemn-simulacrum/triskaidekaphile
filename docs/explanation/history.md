@@ -3,6 +3,37 @@
 Ideas that were built and measured, newest first, so nobody has to try the
 same idea twice. The full results are under `bench/results/`.
 
+## Asking the substituters at plan time
+
+*2026-12-09*
+
+**Observation.** Planning the wide bench (35 salted builds, every other
+path already valid) took 11–13 s before the first build, of which 7–8 s was
+the daemon's `QuerySubstitutablePathInfos`. Four waves of the walk had
+outputs to ask about, at 1.4–2.4 s each. A miss costs a round trip to each
+of the nine configured substituters, one after another, and the remote
+ones answer a 404 in 0.4–0.5 s.
+
+**Change.** When every substituter the daemon uses (`nix config show
+substituters`) is an HTTP cache, vanalles asks them itself, all at once:
+substituter by substituter in priority order, skipping a path a
+higher-priority one already has, with kept-alive connections. Anything a
+substituter did not answer for still goes to the daemon. Answers are kept
+as the daemon keeps them: hits for 30 days, misses for an hour.
+
+**Result.** Plans identical to the daemon's, on the wide bench and on the
+precompile bench against an empty store. Asking the store took:
+
+| | daemon | direct, first try | direct, kept answers |
+|---|---|---|---|
+| wide bench, all misses | 7.9–8.7 s | 2.2–3.9 s | (new paths every run) |
+| precompile, empty store | 13.6 s | 9.2 s | 0.55 s (daemon: 0.6 s) |
+
+Two versions were slower and are not kept: asking all nine substituters
+about every path at once (31.8 s on the empty store, with ureq's default of
+one idle connection per host), and asking all nine about every path even
+with kept-alive connections (15.7 s).
+
 ## Disk capacity: 250, 1,000 or unlimited
 
 *2026-12-08*
