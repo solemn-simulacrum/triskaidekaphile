@@ -1,0 +1,59 @@
+executor daemon: 8 cores at speed 0.54, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+planned 778 derivations against daemon in 1.65s (0.03s reading them, 1.62s asking the store)
+prefetching 0 of 0 substitutes (0 worth it, 0 with a signed narinfo; 25.0 MB/s down, 150.0 MB/s unpack; 0.00s)
+[    0.0s] start build      ncurses-6.6 (1.2 cores) on daemon
+[    0.0s] start build      zstd-1.5.7 (1.2 cores) on daemon
+[    0.0s] start build      pcre2-10.49 (1.6 cores) on daemon
+[    0.0s] start build      findutils-4.11.0 (0.5 cores) on daemon
+[    0.0s] start build      libxml2-2.15.4 (1.0 cores) on daemon
+[    0.0s] start build      gmp-with-cxx-6.3.0 (1.0 cores) on daemon
+[    0.0s] start build      xz-5.8.4 (0.8 cores) on daemon
+[    0.0s] start build      patch-2.8.1 (0.3 cores) on daemon
+[    0.0s] start build      gnused-4.10 (0.4 cores) on daemon
+[    0.0s] start build      diffutils-3.12 (0.5 cores) on daemon
+[    0.0s] start build      libpng-apng-1.6.59 (0.3 cores) on daemon
+[    0.0s] start build      jq-1.8.2 (0.5 cores) on daemon
+[    0.0s] start build      nettle-3.10.2 (1.2 cores) on daemon
+[    5.0s] start build      file-5.48 (0.6 cores) on daemon
+[   86.6s] done  build      nettle-3.10.2 in 86.6s (expected 126.5s) [1/27]
+[   86.6s] start build      expat-2.10.0 (0.7 cores) on daemon
+[   88.3s] done  build      file-5.48 in 83.3s (expected 101.0s) [2/27]
+[   88.3s] start build      lz4-1.10.0 (1.5 cores) on daemon
+[  100.6s] done  build      xz-5.8.4 in 100.6s (expected 151.1s) [3/27]
+[  100.6s] start build      libffi-3.8.0 (0.4 cores) on daemon
+[  121.1s] done  build      libxml2-2.15.4 in 121.1s (expected 176.0s) [4/27]
+[  121.1s] start build      libxslt-1.1.45 (0.5 cores) on daemon
+[  121.1s] start build      bzip2-1.0.8 (0.6 cores) on daemon
+[  148.3s] done  build      jq-1.8.2 in 148.3s (expected 230.4s) [5/27]
+[  158.0s] done  build      pcre2-10.49 in 158.0s (expected 219.9s) [6/27]
+[  158.0s] start build      gnugrep-3.12 (0.6 cores) on daemon
+[  158.0s] start build      zlib-1.4 (1.5 cores) on daemon
+[  162.3s] done  build      libffi-3.8.0 in 61.7s (expected 67.5s) [7/27]
+[  165.4s] done  build      lz4-1.10.0 in 77.1s (expected 72.0s) [8/27]
+[  166.6s] done  build      expat-2.10.0 in 80.0s (expected 98.2s) [9/27]
+[  167.5s] done  build      libpng-apng-1.6.59 in 167.5s (expected 278.4s) [10/27]
+[  168.7s] done  build      zstd-1.5.7 in 168.7s (expected 229.2s) [11/27]
+[  168.7s] start build      libarchive-3.8.10 (1.1 cores) on daemon
+[  175.5s] done  build      zlib-1.4 in 17.5s (expected 24.7s) [12/27]
+[  182.4s] done  build      bzip2-1.0.8 in 61.2s (expected 64.7s) [13/27]
+[  207.6s] done  build      libxslt-1.1.45 in 86.5s (expected 139.2s) [14/27]
+[  211.4s] done  build      gmp-with-cxx-6.3.0 in 211.4s (expected 337.3s) [15/27]
+[  211.4s] start build      mpfr-4.2.2 (3.1 cores) on daemon
+[  223.2s] done  build      diffutils-3.12 in 223.2s (expected 347.5s) [16/27]
+[  227.3s] done  build      patch-2.8.1 in 227.3s (expected 367.3s) [17/27]
+[  238.0s] done  build      gnused-4.10 in 238.0s (expected 366.6s) [18/27]
+[  248.3s] done  build      mpfr-4.2.2 in 36.9s (expected 54.4s) [19/27]
+[  248.3s] start build      libmpc-1.4.1 (2.2 cores) on daemon
+[  260.5s] done  build      ncurses-6.6 in 260.5s (expected 408.3s) [20/27]
+[  260.5s] start build      readline-8.3p3 (0.8 cores) on daemon
+[  260.7s] done  build      findutils-4.11.0 in 260.7s (expected 427.7s) [21/27]
+[  260.8s] done  build      libmpc-1.4.1 in 12.5s (expected 18.8s) [22/27]
+[  277.7s] done  build      gnugrep-3.12 in 119.7s (expected 241.2s) [23/27]
+[  284.8s] done  build      libarchive-3.8.10 in 116.1s (expected 243.0s) [24/27]
+[  290.7s] done  build      readline-8.3p3 in 30.2s (expected 49.6s) [25/27]
+[  290.7s] start build      lua-5.4.9 (0.9 cores) on daemon
+[  301.1s] done  build      lua-5.4.9 in 10.5s (expected 19.0s) [26/27]
+[  301.1s] start build      triskaidekaphile-wide (0.9 cores) on daemon
+[  301.3s] done  build      triskaidekaphile-wide in 0.1s (expected 0.2s) [27/27]
+27 jobs in 301.3s, 0 failed, 0 skipped
+/nix/store/2bfl4nxmdn3j4d2zkizhx7i8c7vdbv3d-triskaidekaphile-wide
