@@ -95,6 +95,9 @@ pub struct Staged {
 pub struct Sources<'a> {
     pub executors: &'a [Executor],
     pub local: &'a Executor,
+    /// Which paths a substituter has, so a remote executor fetches those
+    /// itself instead of receiving them from here.
+    pub caches: Option<&'a crate::prefetch::Caches<'a>>,
 }
 
 impl Sources<'_> {
@@ -150,44 +153,80 @@ pub fn stage(
         .mark(on, valid.iter().cloned());
     let missing: Vec<StorePath> = unknown.into_iter().filter(|p| !valid.contains(p)).collect();
 
-    // the closure of what is missing, minus what the destination will
-    // substitute for itself (its daemon fetches those closures)
-    let mut to_sub = Vec::new();
+    // A remote executor fetches from the caches what they have, rather than
+    // receive it from here: across the internet, home's upload is the
+    // slowest link there is. A store on this machine is faster to copy into.
+    let ask_caches = dest.host != "local" && src.caches.is_some_and(|c| c.askable());
     let mut to_copy: BTreeMap<StorePath, (Holder, PathInfo)> = BTreeMap::new();
-    let mut frontier = missing;
-    while !frontier.is_empty() {
-        let (subs, copies): (Vec<StorePath>, Vec<StorePath>) = frontier
-            .into_iter()
-            .filter(|p| !to_copy.contains_key(p))
-            .partition(|p| substitutable.contains(p));
-        to_sub.extend(subs);
-        let mut refs = BTreeSet::new();
-        for (p, found) in find_all(src, on, copies, hold)? {
-            refs.extend(found.1.references.iter().filter(|r| **r != p).cloned());
-            to_copy.insert(p, found);
+    // what the destination could not substitute after all: copied instead
+    let mut no_sub: BTreeSet<StorePath> = BTreeSet::new();
+    let mut todo = missing;
+    while !todo.is_empty() {
+        // the closure of what is missing, minus what the destination will
+        // substitute for itself (its daemon fetches those closures)
+        let mut to_sub = Vec::new();
+        let mut frontier = todo;
+        while !frontier.is_empty() {
+            let fresh: Vec<StorePath> = frontier
+                .into_iter()
+                .filter(|p| !to_copy.contains_key(p) && !to_sub.contains(p))
+                .collect();
+            let cached = if ask_caches {
+                // a .drv is never in a cache, and asking costs a round trip
+                let ask: Vec<StorePath> = fresh
+                    .iter()
+                    .filter(|p| {
+                        !substitutable.contains(*p) && !no_sub.contains(*p) && !p.name().ends_with(".drv")
+                    })
+                    .cloned()
+                    .collect();
+                let caches = src.caches.expect("askable");
+                caches
+                    .ask(&ask)
+                    .into_iter()
+                    .filter_map(|(p, a)| matches!(a, crate::prefetch::Answer::Cached(_)).then_some(p))
+                    .collect()
+            } else {
+                BTreeSet::new()
+            };
+            let (subs, copies): (Vec<StorePath>, Vec<StorePath>) = fresh.into_iter().partition(|p| {
+                !no_sub.contains(p) && (substitutable.contains(p) || cached.contains(p))
+            });
+            to_sub.extend(subs);
+            let mut refs = BTreeSet::new();
+            for (p, found) in find_all(src, on, copies, hold)? {
+                refs.extend(found.1.references.iter().filter(|r| **r != p).cloned());
+                to_copy.insert(p, found);
+            }
+            let ask: Vec<StorePath> = {
+                let h = hold.lock().expect("holdings");
+                refs.into_iter()
+                    .filter(|r| !to_copy.contains_key(r) && !h.holds(on, r))
+                    .collect()
+            };
+            let valid = c.query_valid_paths(&ask, false).map_err(err)?;
+            hold.lock()
+                .expect("holdings")
+                .mark(on, valid.iter().cloned());
+            frontier = ask.into_iter().filter(|p| !valid.contains(p)).collect();
         }
-        let ask: Vec<StorePath> = {
-            let h = hold.lock().expect("holdings");
-            refs.into_iter()
-                .filter(|r| !to_copy.contains_key(r) && !h.holds(on, r))
-                .collect()
-        };
-        let valid = c.query_valid_paths(&ask, false).map_err(err)?;
-        hold.lock()
-            .expect("holdings")
-            .mark(on, valid.iter().cloned());
-        frontier = ask.into_iter().filter(|p| !valid.contains(p)).collect();
-    }
 
-    if !to_sub.is_empty() {
-        let t = Instant::now();
-        let got = c.query_valid_paths(&to_sub, true).map_err(err)?;
-        if let Some(p) = to_sub.iter().find(|p| !got.contains(*p)) {
-            return Err(format!("{} could not substitute {p}", dest.name));
+        todo = Vec::new();
+        if !to_sub.is_empty() {
+            let t = Instant::now();
+            let got = c.query_valid_paths(&to_sub, true).map_err(err)?;
+            for p in to_sub {
+                if !got.contains(&p) {
+                    // the daemon could not fetch it (or the path's closure):
+                    // round again, copying it this time
+                    no_sub.insert(p.clone());
+                    todo.push(p);
+                }
+            }
+            stats.substituted += got.len();
+            stats.substitute_took += t.elapsed();
+            hold.lock().expect("holdings").mark(on, got);
         }
-        stats.substituted = to_sub.len();
-        stats.substitute_took = t.elapsed();
-        hold.lock().expect("holdings").mark(on, got);
     }
     let t = Instant::now();
 

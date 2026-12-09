@@ -383,6 +383,80 @@ impl Seen {
     }
 }
 
+/// The substituters, asked directly, with what they said remembered: the
+/// planner asks them about missing outputs, and staging about paths it would
+/// otherwise copy to a remote machine.
+pub struct Caches<'a> {
+    /// `None` when the daemon's substituters cannot all be asked from here;
+    /// then nothing is answered and the daemon is asked instead.
+    subs: Option<Vec<Substituter>>,
+    agent: &'a ureq::Agent,
+    seen: Mutex<Seen>,
+}
+
+impl<'a> Caches<'a> {
+    pub fn new(subs: Option<Vec<Substituter>>, agent: &'a ureq::Agent, seen: Seen) -> Caches<'a> {
+        Caches {
+            subs,
+            agent,
+            seen: Mutex::new(seen),
+        }
+    }
+
+    /// Whether `ask` answers at all.
+    pub fn askable(&self) -> bool {
+        self.subs.is_some()
+    }
+
+    /// What the substituters say about each of `paths`: remembered answers
+    /// first, the rest asked. Every path is `Unknown` when they cannot be
+    /// asked from here.
+    pub fn ask(&self, paths: &[StorePath]) -> BTreeMap<StorePath, Answer> {
+        let Some(subs) = &self.subs else {
+            return paths.iter().map(|p| (p.clone(), Answer::Unknown)).collect();
+        };
+        let mut out = BTreeMap::new();
+        let mut ask = Vec::new();
+        {
+            let seen = self.seen.lock().expect("seen");
+            for p in paths {
+                match seen.get(p) {
+                    Some(Some(info)) => {
+                        out.insert(p.clone(), Answer::Cached(info));
+                    }
+                    Some(None) => {
+                        out.insert(p.clone(), Answer::Nowhere);
+                    }
+                    None => ask.push(p.clone()),
+                }
+            }
+        }
+        let asked = ask_all(subs, &ask, self.agent);
+        let mut seen = self.seen.lock().expect("seen");
+        for (p, a) in asked {
+            match &a {
+                Answer::Cached(info) => seen.put(&p, Some(info)),
+                Answer::Nowhere => seen.put(&p, None),
+                Answer::Unknown => {}
+            }
+            out.insert(p, a);
+        }
+        out
+    }
+
+    /// A hit the daemon found where a substituter did not answer here.
+    pub fn remember(&self, p: &StorePath, info: &crate::worker::Substitutable) {
+        self.seen.lock().expect("seen").put(p, Some(info));
+    }
+
+    pub fn save(&self) -> io::Result<()> {
+        if self.subs.is_none() {
+            return Ok(());
+        }
+        self.seen.lock().expect("seen").save()
+    }
+}
+
 /// The daemon's substituters, as `nix config show` resolves them (with
 /// `!include`s and `extra-substituters`), when every one is an HTTP cache
 /// this process can ask itself. `None` when any is not (`ssh://`, `s3://`,

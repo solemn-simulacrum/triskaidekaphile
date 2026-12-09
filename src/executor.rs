@@ -199,15 +199,12 @@ impl StoreQuery for Query<'_> {
 /// A plan's questions with the substituters asked directly, where that gives
 /// the daemon's answer sooner (`crate::prefetch::ask_all`). Validity, and
 /// any path a substituter did not answer for, still go to the daemon.
-pub struct FastQuery<'a> {
+pub struct FastQuery<'a, 'c> {
     pub daemon: Query<'a>,
-    /// `None` when the daemon's substituters cannot all be asked from here.
-    pub subs: Option<Vec<crate::prefetch::Substituter>>,
-    pub agent: &'a ureq::Agent,
-    pub seen: crate::prefetch::Seen,
+    pub caches: &'a crate::prefetch::Caches<'c>,
 }
 
-impl StoreQuery for FastQuery<'_> {
+impl StoreQuery for FastQuery<'_, '_> {
     type Error = worker::Error;
 
     fn valid(&mut self, paths: &[StorePath]) -> worker::Result<BTreeSet<StorePath>> {
@@ -218,40 +215,28 @@ impl StoreQuery for FastQuery<'_> {
         &mut self,
         paths: &[StorePath],
     ) -> worker::Result<BTreeMap<StorePath, Substitutable>> {
-        let Some(subs) = &self.subs else {
-            return self.daemon.substitutable(paths);
-        };
+        use crate::prefetch::Answer;
         let mut found = BTreeMap::new();
-        let mut ask = Vec::new();
-        for p in paths {
-            match self.seen.get(p) {
-                Some(Some(info)) => {
-                    found.insert(p.clone(), info);
-                }
-                Some(None) => {}
-                None => ask.push(p.clone()),
-            }
-        }
         let mut unknown = Vec::new();
-        for (p, a) in crate::prefetch::ask_all(subs, &ask, self.agent) {
+        for (p, a) in self.caches.ask(paths) {
             match a {
-                crate::prefetch::Answer::Cached(info) => {
-                    self.seen.put(&p, Some(&info));
+                Answer::Cached(info) => {
                     found.insert(p, info);
                 }
-                crate::prefetch::Answer::Nowhere => self.seen.put(&p, None),
-                crate::prefetch::Answer::Unknown => unknown.push(p),
+                Answer::Nowhere => {}
+                Answer::Unknown => unknown.push(p),
             }
         }
         // the daemon's answer, which is not remembered as a miss: a
         // substituter that did not answer may still have it
         for (p, info) in self.daemon.substitutable(&unknown)? {
-            self.seen.put(&p, Some(&info));
+            self.caches.remember(&p, &info);
             found.insert(p, info);
         }
         Ok(found)
     }
 }
+
 
 /// The share of a machine's memory triskaidekaphile will plan to fill.
 const MEM_SHARE: f64 = 0.8;

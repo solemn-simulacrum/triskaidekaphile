@@ -32,7 +32,13 @@ valid there:
 
 A missing path that a substituter has is fetched by the executor itself:
 `QueryValidPaths` with the substitute flag, which is Nix's
-`builders-use-substitutes`. Any other missing path is copied from a store
+`builders-use-substitutes`. That covers what the plan substitutes, and on a
+remote executor also anything else a cache has, such as a build tool home
+already holds: the caches are asked directly, as the planner asks them. A
+build on Callisto that needed cmake used to receive it from luna (78 MB in
+11 s over wifi); it now fetches it and its closure, 188 paths, itself, and
+only the 727 `.drv` files and sources come from home. A path the executor
+fails to substitute is copied after all. Any other missing path is copied from a store
 that holds it, through triskaidekaphile. Path infos are asked in pipelined batches.
 Then each holder's paths go in one framed `AddMultipleToStore` stream,
 references first, each NAR read with `NarFromPath` and passed straight

@@ -337,16 +337,17 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     let subs = (executors[0].host == "local")
         .then(|| triskaidekaphile::prefetch::daemon_substituters(&agent))
         .flatten();
+    let caches = triskaidekaphile::prefetch::Caches::new(
+        subs,
+        &agent,
+        triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
+    );
     let mut q = executor::FastQuery {
         daemon: Query(&executors[0]),
-        subs,
-        agent: &agent,
-        seen: triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
+        caches: &caches,
     };
     let mut plan = plan::plan(&drvs, &args.drvs, &mut q).map_err(|e| e.to_string())?;
-    if q.subs.is_some()
-        && let Err(e) = q.seen.save()
-    {
+    if let Err(e) = caches.save() {
         eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
     }
     eprintln!(
@@ -458,6 +459,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         local: &local,
         history: &mut history,
         estimates,
+        caches: &caches,
         rank,
         quiet: args.quiet,
         prefetch: nar_cache.as_ref().map(|cache| triskaidekaphile::run::Prefetching {
@@ -469,6 +471,9 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     .run();
     drop(roots);
 
+    if let Err(e) = caches.save() {
+        eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
+    }
     if let Err(e) = history.save(&args.history) {
         eprintln!(
             "triskaidekaphile: cannot save history to {}: {e}",

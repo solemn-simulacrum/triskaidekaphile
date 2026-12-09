@@ -279,6 +279,8 @@ pub struct Driver<'a> {
     /// Per executor, per node. Worked out again as jobs finish, so a run
     /// learns from its own first builds.
     pub estimates: Vec<Vec<Estimate>>,
+    /// Asked by staging which paths a remote executor could substitute.
+    pub caches: &'a crate::prefetch::Caches<'a>,
     pub rank: Vec<Duration>,
     pub quiet: bool,
     pub prefetch: Option<Prefetching<'a>>,
@@ -293,6 +295,7 @@ impl Driver<'_> {
             local,
             history,
             estimates,
+            caches,
             rank,
             quiet,
             prefetch,
@@ -301,7 +304,11 @@ impl Driver<'_> {
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
         let holdings = Mutex::new(Holdings::new(executors.len()));
-        let sources = Sources { executors, local };
+        let sources = Sources {
+            executors,
+            local,
+            caches: Some(caches),
+        };
         let sub_bytes: BTreeMap<StorePath, u64> = plan
             .nodes
             .iter()
