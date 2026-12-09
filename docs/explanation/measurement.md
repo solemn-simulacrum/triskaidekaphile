@@ -33,14 +33,18 @@ all three keys. `triskaidekaphile plan` prints which tier each estimate came fro
 
 The lower two keys are coarse. Two unrelated derivations can share a pname
 or a shape. That is acceptable for a prior, and it must not be trusted as
-more than one. Only an exact sample is compared with a run to learn how
-fast a host is.
+more than one.
 
 Times are kept in the seconds of a speed-1.0 host: a run's wall and cpu
-time are divided by its host's learned speed before they are recorded, and
-the placer multiplies estimates by the speed of the host it considers.
-Recording raw times would let whichever host ran a job first define its
-cost, and every host's speed would then be measured against that one.
+time are divided by its host's speed before they are recorded, and the
+placer multiplies estimates by the speed of the host it considers. A host's
+speed is probed at the start of every run, as part of describing the
+machine: three runs of a fixed awk loop, the fastest counted, against
+250 ms for speed 1.0. It is not learned from builds. It was, from builds
+whose expected time was itself a mix of earlier hosts' times, and that
+never converged: on the wide bench every host still looked alike while
+luna, pinned at 800 MHz by its cpu governor, took 667 ms on the probe
+against Callisto's 225 ms, and its builds were that much slower.
 
 Rates belong to a host, not to a derivation: download bytes per second
 (`local`, `ssh:HOST`), copy bytes per second into a host (`copy:HOST`), and
@@ -146,5 +150,5 @@ each on every core.
 
 Estimates are not fixed for the run. After every build or fetch, what is
 still to run is costed again, and the critical-path ranks with it, so a
-cold run learns from its own first builds: the typical build, a host's
-speed, and the cost of a shape it has just met.
+cold run learns from its own first builds: the typical build and the cost
+of a shape it has just met.

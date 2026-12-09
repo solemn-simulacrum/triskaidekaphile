@@ -5,7 +5,7 @@
 //! ```text
 //! wait(e)   until e has room for n's charge, from its running jobs' expected ends
 //! + ship(e) for each input e lacks: a per-path cost plus bytes over e's link
-//! + run(e)  n's expected duration times e's measured speed
+//! + run(e)  n's expected duration times e's probed speed
 //! ```
 //!
 //! The cheapest executor wins. If it has no room now, the job waits for it
@@ -147,7 +147,7 @@ impl Placer<'_> {
             per_path(e) * copies
                 + Duration::from_secs_f64(copy_bytes as f64 / copy_bps + sub_bytes as f64 / sub_bps)
         };
-        let speed = self.history.speed(&e.host).unwrap_or(1.0);
+        let speed = e.speed;
         Terms {
             wait,
             ship,

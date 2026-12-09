@@ -22,6 +22,9 @@ pub struct Executor {
     pub transport: Transport,
     pub cap: Resources,
     pub platform: Platform,
+    /// A build's time here over its time on a speed-1.0 machine, from the
+    /// probe (`Machine::speed`).
+    pub speed: f64,
     pub role: Role,
     /// The machine's load, read from it. `None` where builds do not run in
     /// `nix-daemon.service` (a chroot store), which would read as its
@@ -77,6 +80,7 @@ impl Executor {
             transport,
             cap,
             platform,
+            speed: 1.0,
             role: Role::Dedicated,
             watch: None,
             idle: Mutex::new(Vec::new()),
@@ -296,9 +300,19 @@ fn rotational(path: &Path) -> Option<bool> {
 /// executor costs one connection to describe. `nix config show` prints every
 /// setting as `key = value`, which is how Nix's own view of what the machine
 /// builds is read, not guessed.
+///
+/// It also times a fixed loop of awk arithmetic, three times, for a speed
+/// probe: luna, pinned at 800 MHz by its governor, takes 667 ms where
+/// Callisto takes 225 ms, and its builds were that much slower.
 const DESCRIBE: &str = "echo \"cores $(nproc)\"; grep MemTotal /proc/meminfo; \
     echo \"arch $(uname -m)\"; \
-    nix config show 2>/dev/null | grep -E '^(system|extra-platforms|system-features) = '";
+    nix config show 2>/dev/null | grep -E '^(system|extra-platforms|system-features) = '; \
+    for i in 1 2 3; do s=$(date +%s%N); awk 'BEGIN { for (i = 0; i < 2000000; i++) x += i * i }'; \
+    e=$(date +%s%N); echo \"probe $(( (e - s) / 1000000 ))\"; done";
+
+/// The probe time of a speed-1.0 machine, in milliseconds: about a current
+/// desktop core. Estimates and history are in that machine's seconds.
+const PROBE_MS_AT_SPEED_1: f64 = 250.0;
 
 /// A machine as triskaidekaphile plans for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -306,6 +320,8 @@ pub struct Machine {
     pub cores: u32,
     pub mem_kb: u64,
     pub platform: Platform,
+    /// The fastest of the probe's runs, in milliseconds.
+    pub probe_ms: Option<u32>,
 }
 
 impl Machine {
@@ -316,12 +332,15 @@ impl Machine {
     pub fn parse(text: &str) -> Option<Machine> {
         let mut cores = None;
         let mut arch = None;
+        let mut probe_ms: Option<u32> = None;
         let mut platform = Platform::default();
         for line in text.lines() {
             if let Some(n) = line.strip_prefix("cores ") {
                 cores = n.trim().parse().ok();
             } else if let Some(a) = line.strip_prefix("arch ") {
                 arch = Some(a.trim().to_string());
+            } else if let Some(ms) = line.strip_prefix("probe ").and_then(|m| m.trim().parse().ok()) {
+                probe_ms = Some(probe_ms.map_or(ms, |p: u32| p.min(ms)));
             } else if let Some((k, v)) = line.split_once(" = ") {
                 let words = v.split_whitespace().map(str::to_string);
                 match k {
@@ -338,7 +357,15 @@ impl Machine {
             cores: cores?,
             mem_kb: parse_mem_total_kb(text)?,
             platform,
+            probe_ms,
         })
+    }
+
+    /// How long a build takes here relative to a speed-1.0 machine: 2.0 is
+    /// twice as long. 1.0 when the probe did not run.
+    pub fn speed(&self) -> f64 {
+        self.probe_ms
+            .map_or(1.0, |ms| f64::from(ms.max(1)) / PROBE_MS_AT_SPEED_1)
     }
 
     pub fn capacity(&self, net_slots: u32, disk_iops: u32) -> Resources {
@@ -402,6 +429,11 @@ mod tests {
                    system-features = benchmark big-parallel kvm nixos-test\n";
         let m = Machine::parse(out).unwrap();
         assert_eq!(m.cores, 8);
+        assert_eq!(m.speed(), 1.0);
+        let probed = format!("{out}probe 700\nprobe 667\nprobe 690\n");
+        let m = Machine::parse(&probed).unwrap();
+        assert_eq!(m.probe_ms, Some(667));
+        assert!((m.speed() - 2.668).abs() < 1e-9);
         assert_eq!(m.mem_kb, 16253632);
         assert_eq!(
             m.platform,

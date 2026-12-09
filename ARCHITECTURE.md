@@ -81,7 +81,8 @@ DRV paths
 - `history.rs`: the JSON history file. Jobs are keyed on kind, system,
   pname and shape, then on pname alone, then on shape alone. Times are in
   the seconds of a speed-1.0 host. Links (download, copy and unpack rates)
-  and speeds are keyed on host.
+  are keyed on host. A host's speed is not history: it is probed each run
+  (`executor::Machine::speed`).
 - `sched.rs`: the scheduler core, with no IO and no clock. It holds job
   states (`Blocked`, `Ready`, `Running`, `Done`), executor usage and health,
   admission, failure propagation, and the way back: a job put back after a

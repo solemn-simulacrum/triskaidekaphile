@@ -131,7 +131,9 @@ fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Ex
         ),
     };
     let cap = machine.capacity(net_slots, disk_iops.unwrap_or(iops));
-    let e = Executor::new(url.to_string(), transport, cap, machine.platform);
+    let speed = machine.speed();
+    let mut e = Executor::new(url.to_string(), transport, cap, machine.platform);
+    e.speed = speed;
     let c = e.checkout().map_err(|err| format!("{url}: {err}"))?;
     e.give_back(c);
     Ok(e)
@@ -334,10 +336,11 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     for e in &executors {
         let c = e.cap;
         eprintln!(
-            "executor {}{}: {} cores, {} MiB, {} net slots, {} disk ops/s, {}{}",
+            "executor {}{}: {} cores at speed {:.2}, {} MiB, {} net slots, {} disk ops/s, {}{}",
             e.name,
             if e.is_spare() { " (spare)" } else { "" },
             c.cpu_milli / 1000,
+            e.speed,
             c.mem_mb,
             c.net_slots,
             c.disk_iops,

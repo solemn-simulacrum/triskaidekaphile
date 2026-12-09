@@ -151,7 +151,7 @@ wait    until it has room for the job's charge, from its running jobs'
 ship    per missing path: 0.5 ms locally, 5 ms over ssh (a round trip)
         + bytes it must receive over the copy link
         + bytes it must substitute over its own link
-run     expected duration × the host's measured speed
+run     expected duration × the host's probed speed
 ```
 
 The lowest `wait + ship + run` wins. If that executor has no room now, the
@@ -216,9 +216,6 @@ overrides, and the hang is gone.
   closure upload entirely, as Nix's remote builders do. With batching, that
   upload is a few seconds on a fresh executor and nothing after, so it is
   no longer the first thing to do.
-- **Speed priors.** Every host starts at speed 1.0. A prior from core counts,
-  or a quick calibration build, would give the first placement something
-  to go on.
 - **Remote cpu, memory and disk.** They are only measured for local chroot
   stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
   in a cgroup the same way, with a small helper reporting the numbers.

@@ -67,14 +67,6 @@ pub enum Tier {
     Shape,
 }
 
-impl Tier {
-    /// Whether a sample is this very build's, so comparing a run with it
-    /// says how fast the host is. A shape's is a cohort average; a pname's
-    /// alone may be another recipe.
-    pub fn is_own(self) -> bool {
-        self == Tier::Exact
-    }
-}
 
 /// What a job is, as history knows it.
 #[derive(Debug, Clone, Copy)]
@@ -151,10 +143,6 @@ pub struct History {
     version: u32,
     jobs: BTreeMap<String, Sample>,
     links: BTreeMap<String, Link>,
-    /// Per host: a build's wall time there over the time history expected.
-    /// Below 1 is faster than the average machine this history saw.
-    #[serde(default)]
-    speed: BTreeMap<String, f64>,
 }
 
 /// The two kinds of job whose duration is a property of the derivation.
@@ -290,23 +278,6 @@ impl History {
                 .and_modify(|x| x.update(m))
                 .or_insert_with(|| Sample::first(m));
         }
-    }
-
-    pub fn speed(&self, host: &str) -> Option<f64> {
-        self.speed.get(host).copied()
-    }
-
-    /// One build on `host` took `wall` where history expected `expected`.
-    pub fn record_speed(&mut self, host: &str, wall: Duration, expected: Duration) {
-        // short builds are dominated by fixed costs, not by the machine
-        if expected < Duration::from_secs(5) || wall.is_zero() {
-            return;
-        }
-        let ratio = wall.as_secs_f64() / expected.as_secs_f64();
-        self.speed
-            .entry(host.to_string())
-            .and_modify(|s| *s = ewma(*s, ratio))
-            .or_insert(ratio);
     }
 
     pub fn link(&self, executor: &str) -> Option<&Link> {

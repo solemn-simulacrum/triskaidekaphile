@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::cost::{Estimate, Lane, Resources, Source};
+use crate::cost::{Estimate, Lane, Resources};
 use crate::executor::Executor;
 use crate::history::{History, JobKind, Measured, Subject};
 use crate::place::{NodeInputs, Placer};
@@ -511,7 +511,7 @@ impl Driver<'_> {
                         );
                     }
                     // in this host's seconds, as the placer's wait terms are
-                    let speed = history.speed(&exec.host).unwrap_or(1.0);
+                    let speed = exec.speed;
                     running[on.ix()].insert(
                         node,
                         (t0.elapsed() + est.duration.mul_f64(speed), est.charge),
@@ -651,16 +651,11 @@ impl Driver<'_> {
                                 // History is kept in the seconds of a
                                 // speed-1.0 machine, which is what every
                                 // estimate is and what the placer scales by a
-                                // host's speed. Recording raw times would let
-                                // whichever host ran a job first define its
-                                // cost, and every speed is measured against
-                                // that.
-                                let speed = history.speed(&exec.host).unwrap_or(1.0);
-                                if let Source::Learned(tier) = d.est.source
-                                    && tier.is_own()
-                                {
-                                    history.record_speed(&exec.host, built, d.est.duration);
-                                }
+                                // host's probed speed. Raw times would make a
+                                // job cost whatever the machine it last ran on
+                                // was: luna at 800 MHz, or Callisto at three
+                                // times that.
+                                let speed = exec.speed;
                                 let subject = Subject {
                                     kind,
                                     system: &n.system,
