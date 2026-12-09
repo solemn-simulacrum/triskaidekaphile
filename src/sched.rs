@@ -40,12 +40,9 @@ pub enum State {
         waiting: u32,
     },
     Ready,
-    /// On one executor, or on two once a straggler is backed up: whichever
-    /// finishes first completes the job (`crate::run`).
-    Running {
-        first: Run,
-        backup: Option<Run>,
-    },
+    /// On one executor or several (`Scheduler::runs`): a job can be raced,
+    /// and whichever run finishes first completes it (`crate::run`).
+    Running,
     Done(Outcome),
 }
 
@@ -141,6 +138,9 @@ pub struct Scheduler {
     left: usize,
     /// Failed by `admit` for want of an executor, not yet taken by the driver.
     nowhere: Vec<NodeId>,
+    /// Per node, its runs: one or more, on distinct executors, while it is
+    /// `Running`, and none otherwise.
+    runs: Vec<Vec<Run>>,
 }
 
 impl Scheduler {
@@ -170,6 +170,7 @@ impl Scheduler {
                 .collect(),
             left: plan.nodes.len(),
             nowhere: Vec::new(),
+            runs: vec![Vec::new(); plan.nodes.len()],
         };
         for (i, n) in plan.nodes.iter().enumerate() {
             if n.deps.is_empty() {
@@ -198,6 +199,17 @@ impl Scheduler {
 
     pub fn finished(&self) -> bool {
         self.left == 0
+    }
+
+    /// Jobs ready and not yet admitted.
+    pub fn ready_count(&self) -> usize {
+        self.ready.len()
+    }
+
+    /// A job's place in the critical-path order: the longest chain of
+    /// expected time from it to a root.
+    pub fn rank(&self, n: NodeId) -> Duration {
+        self.rank[n.ix()]
     }
 
     pub fn running(&self) -> usize {
@@ -250,10 +262,8 @@ impl Scheduler {
                     e.used = e.used + est.charge;
                     e.running += 1;
                     self.ready.remove(&key);
-                    self.state[node.ix()] = State::Running {
-                        first: Run { on, est },
-                        backup: None,
-                    };
+                    self.state[node.ix()] = State::Running;
+                    self.runs[node.ix()] = vec![Run { on, est }];
                     admitted.push(Admission { node, on, est });
                 }
                 Placement::Wait {
@@ -309,52 +319,53 @@ impl Scheduler {
     /// A running job that did not fail on its own account (its executor, or
     /// a store it copied from, went away) goes back to be placed again.
     pub fn requeue(&mut self, node: NodeId) {
-        let State::Running { first, backup: None } = self.state[node.ix()] else {
-            panic!("{node:?} requeued while {:?}", self.state[node.ix()]);
-        };
-        self.release(first);
+        assert!(
+            self.state[node.ix()] == State::Running && self.runs[node.ix()].len() == 1,
+            "{node:?} requeued while {:?} on {:?}",
+            self.state[node.ix()],
+            self.runs[node.ix()]
+        );
+        for r in std::mem::take(&mut self.runs[node.ix()]) {
+            self.release(r);
+        }
         self.set_waiting(node);
     }
 
-    /// Starts a second run of `node`, a straggler, on `on`. The first keeps
-    /// going; whichever finishes first completes the job.
-    pub fn back_up(&mut self, node: NodeId, on: ExecutorId, est: Estimate) {
-        let State::Running { first, backup: None } = self.state[node.ix()] else {
-            panic!("{node:?} backed up while {:?}", self.state[node.ix()]);
-        };
-        assert_ne!(first.on, on, "a backup runs somewhere else");
+    /// Where `node` is running, one run per executor.
+    pub fn runs(&self, node: NodeId) -> &[Run] {
+        &self.runs[node.ix()]
+    }
+
+    /// Starts another run of a running `node` on `on`, where it is not
+    /// running yet. The others keep going; whichever finishes first
+    /// completes the job.
+    pub fn race(&mut self, node: NodeId, on: ExecutorId, est: Estimate) {
+        assert_eq!(self.state[node.ix()], State::Running, "{node:?} raced while not running");
+        assert!(
+            self.runs[node.ix()].iter().all(|r| r.on != on),
+            "{node:?} already runs on {on:?}"
+        );
         let e = &mut self.executors[on.ix()];
         e.used = e.used + est.charge;
         e.running += 1;
-        self.state[node.ix()] = State::Running {
-            first,
-            backup: Some(Run { on, est }),
-        };
+        self.runs[node.ix()].push(Run { on, est });
     }
 
-    /// The run of a backed-up `node` on `on` ended without finishing it
-    /// (failed, or its connection broke), and the other run goes on alone.
-    /// False, and nothing changed, when `on` was running it alone: then the
-    /// job is requeued or completed as usual.
+    /// The run of `node` on `on` ended without finishing it (failed, its
+    /// connection broke, or its machine's owner wanted it gone) while
+    /// other runs go on. False, and nothing changed, when `on` was running
+    /// it alone: then the job is requeued or completed as usual.
     pub fn drop_run(&mut self, node: NodeId, on: ExecutorId) -> bool {
-        let State::Running {
-            first,
-            backup: Some(backup),
-        } = self.state[node.ix()]
-        else {
+        let runs = &mut self.runs[node.ix()];
+        if runs.len() < 2 {
             return false;
-        };
-        let (gone, kept) = if first.on == on {
-            (first, backup)
-        } else {
-            assert_eq!(backup.on, on, "{node:?} does not run on {on:?}");
-            (backup, first)
-        };
+        }
+        let i = runs
+            .iter()
+            .position(|r| r.on == on)
+            .unwrap_or_else(|| panic!("{node:?} does not run on {on:?}"));
+        let gone = runs.remove(i);
         self.release(gone);
-        self.state[node.ix()] = State::Running {
-            first: kept,
-            backup: None,
-        };
         true
     }
 
@@ -415,14 +426,15 @@ impl Scheduler {
     }
 
     /// Records the end of a running job and unblocks what it was holding.
-    /// A backup's other run is released too: the driver cancels it.
+    /// Its other runs are released too: the driver cancels them.
     pub fn complete(&mut self, node: NodeId, ok: bool) {
-        let State::Running { first, backup } = self.state[node.ix()] else {
-            panic!("{node:?} completed while {:?}", self.state[node.ix()]);
-        };
-        self.release(first);
-        if let Some(b) = backup {
-            self.release(b);
+        assert_eq!(
+            self.state[node.ix()],
+            State::Running,
+            "{node:?} completed while not running"
+        );
+        for r in std::mem::take(&mut self.runs[node.ix()]) {
+            self.release(r);
         }
         self.left -= 1;
         if ok {
@@ -839,25 +851,28 @@ mod tests {
     }
 
     #[test]
-    fn a_backed_up_job_holds_both_machines_until_one_run_ends_it() {
+    fn a_raced_job_holds_every_machine_it_runs_on_until_one_run_ends_it() {
         let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[0])]);
         let ests = [est(Lane::Cpu, 2000, 10), est(Lane::Cpu, 1000, 10)];
-        let mut s = two(&p, &ests);
+        let rank = crate::cost::ranks(&p, |n| ests[n.ix()].duration);
+        let mut s = Scheduler::new(&p, rank, &[CAP, CAP, CAP]);
         let a = s.admit(first_fit(|n, _| ests[n.ix()]));
         assert_eq!(a[0].on, ExecutorId(0));
-        s.back_up(NodeId(0), ExecutorId(1), ests[0]);
-        assert_eq!(s.executors()[1].used.cpu_milli, 2000);
-        assert_eq!(s.running(), 2);
-        // the backup's machine fails it: the first run carries on alone
+        s.race(NodeId(0), ExecutorId(1), ests[0]);
+        s.race(NodeId(0), ExecutorId(2), ests[0]);
+        assert_eq!(s.runs(NodeId(0)).len(), 3);
+        assert_eq!(s.running(), 3);
+        // one racer's machine fails it: the other two go on
         assert!(s.drop_run(NodeId(0), ExecutorId(1)));
         assert_eq!(s.executors()[1].used.cpu_milli, 0);
-        assert!(!s.drop_run(NodeId(0), ExecutorId(0)), "a lone run is not dropped");
-        // backed up again, and the backup wins: both machines are free
-        s.back_up(NodeId(0), ExecutorId(1), ests[0]);
+        assert!(s.drop_run(NodeId(0), ExecutorId(0)));
+        assert!(!s.drop_run(NodeId(0), ExecutorId(2)), "a lone run is not dropped");
+        // raced again, and one run wins: every machine is free
+        s.race(NodeId(0), ExecutorId(0), ests[0]);
         s.complete(NodeId(0), true);
         assert_eq!(s.running(), 0);
-        assert_eq!(s.executors()[0].used.cpu_milli, 0);
-        assert_eq!(s.executors()[1].used.cpu_milli, 0);
+        assert!(s.executors().iter().all(|e| e.used.cpu_milli == 0));
+        assert!(s.runs(NodeId(0)).is_empty());
         assert_eq!(s.state(NodeId(1)), State::Ready);
     }
 

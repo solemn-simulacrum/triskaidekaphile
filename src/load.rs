@@ -18,6 +18,12 @@
 //! whatever the builds use beyond what they were charged. A spare machine,
 //! someone's desktop, lends less: its owner's highest use counts, and a core
 //! and 2 GiB are always left to them.
+//!
+//! And the owner can say no. A desktop is someone's game or video call, and
+//! "it got sluggish" should have an answer that takes one click: the sampler
+//! reports a "nah" flag, and while it is up the machine lends nothing and
+//! its runs move elsewhere (`crate::run`). Builds are pure, so stopping one
+//! here and starting it over on another machine loses only the time spent.
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
@@ -28,11 +34,33 @@ use std::thread;
 use crate::cost::Resources;
 
 /// Prints, every 5 s (the first after 1 s): the cpu in use outside the Nix
-/// daemon and the cpu its builds use, in thousandths of a core, and the
-/// memory a build could have, in MiB (`MemAvailable` plus what the daemon's
-/// builds hold now).
+/// daemon and the cpu its builds use, in thousandths of a core, the memory
+/// a build could have, in MiB (`MemAvailable` plus what the daemon's builds
+/// hold now), and 1 while its owner has said no (`NAH_FILE`), else 0.
+///
+/// It ends when its reader goes: a write to the closed pipe kills `awk`,
+/// and the loop stops on that. Over ssh, nothing else stops it. Before
+/// this, every sampler of the day was still running on Callisto, under
+/// pid 1, the oldest for 13 hours.
+///
+/// With `TK_NOTIFY` set (spare machines), it also tells the owner when
+/// builds start there, with a button that says no for an hour, if the
+/// machine has `notify-send` and a session bus. It tells them again only
+/// after builds have been gone for a minute, so a run is one notification.
 const SAMPLER: &str = r#"
 cg=/sys/fs/cgroup/system.slice/nix-daemon.service
+rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}; nah_file=$rt/triskaidekaphile-nah
+export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$rt/bus}
+nah() { u=$(cat "$nah_file" 2>/dev/null) && [ "${u:-0}" -gt "$(date +%s)" ] 2>/dev/null && echo 1 || echo 0; }
+builds() { ps -o comm= -p "$(paste -sd, $cg/cgroup.procs 2>/dev/null)" 2>/dev/null | grep -vc '^nix-daemon$'; }
+told=0; quiet=0
+tell() {
+  command -v notify-send >/dev/null || return 0
+  ( a=$(notify-send -a triskaidekaphile -i system-run --action=nah="Stop, I need it" --wait \
+        "Building Nix jobs for ${TK_FROM:-another machine}" \
+        "If this machine got sluggish: stop them here and they move elsewhere. Or run: triskaidekaphile nah" 2>/dev/null)
+    [ "$a" = nah ] && echo $(( $(date +%s) + 3600 )) > "$nah_file" ) </dev/null >/dev/null 2>&1 &
+}
 n=$(nproc); hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
 jiffies() { awk '/^cpu / { print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6 }' /proc/stat; }
 nixcpu() { awk '/^usage_usec/ { print $2 }' $cg/cpu.stat 2>/dev/null || echo 0; }
@@ -40,15 +68,23 @@ set -- $(jiffies); t0=$1; i0=$2; u0=$(nixcpu); d=1
 while sleep $d; do
   set -- $(jiffies); t1=$1; i1=$2; u1=$(nixcpu)
   m=$(cat $cg/memory.current 2>/dev/null || echo 0)
-  awk -v n=$n -v hz=$hz -v dt=$((t1 - t0)) -v di=$((i1 - i0)) -v du=$((u1 - u0)) -v m=$m '
+  no=$(nah)
+  if [ -n "$TK_NOTIFY" ]; then
+    if [ "$(builds)" -gt 0 ]; then
+      quiet=0; [ $told = 0 ] && [ $no = 0 ] && { told=1; tell; }
+    else
+      quiet=$((quiet + 1)); [ $quiet -ge 12 ] && told=0
+    fi
+  fi
+  awk -v n=$n -v hz=$hz -v dt=$((t1 - t0)) -v di=$((i1 - i0)) -v du=$((u1 - u0)) -v m=$m -v no=$no '
     /^MemAvailable:/ { avail = $2 }
     END {
       if (dt <= 0) exit
       busy = (dt - di) / dt * n
       nix = du / 1e6 / (dt / n / hz)
       other = busy - nix; if (other < 0) other = 0
-      printf "%d %d %d\n", other * 1000, nix * 1000, (avail + m / 1024) / 1024
-    }' /proc/meminfo
+      printf "%d %d %d %d\n", other * 1000, nix * 1000, (avail + m / 1024) / 1024, no
+    }' /proc/meminfo || exit 0
   t0=$t1; i0=$i1; u0=$u1; d=5
 done
 "#;
@@ -62,6 +98,8 @@ pub struct Reading {
     pub build_cpu_milli: u32,
     /// Memory builds could have, in MiB.
     pub build_mem_mb: u32,
+    /// The owner wants the machine back.
+    pub nah: bool,
 }
 
 impl Reading {
@@ -71,10 +109,19 @@ impl Reading {
             owner_cpu_milli: it.next()?.parse().ok()?,
             build_cpu_milli: it.next()?.parse().ok()?,
             build_mem_mb: it.next()?.parse().ok()?,
+            nah: match it.next()? {
+                "0" => false,
+                "1" => true,
+                _ => return None,
+            },
         };
         it.next().is_none().then_some(r)
     }
 }
+
+/// Where a machine's owner says no, in their runtime directory: the Unix
+/// time until which it holds. `triskaidekaphile nah` writes it on the machine itself.
+pub const NAH_FILE: &str = "triskaidekaphile-nah";
 
 /// How a machine lends itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,6 +165,13 @@ pub const CPU_OVERCOMMIT: f64 = 1.5;
 /// to them are taken out, and so is whatever the builds already there use
 /// beyond their charges.
 pub fn capacity(total: Resources, used: Resources, recent: &VecDeque<Reading>, lending: Lending) -> Resources {
+    if recent.back().is_some_and(|r| r.nah) {
+        return Resources {
+            cpu_milli: 0,
+            mem_mb: 0,
+            ..total
+        };
+    }
     let Some(last) = recent.back() else {
         return match lending {
             // nothing read yet: a build machine is taken at its size, a
@@ -178,11 +232,20 @@ pub struct Watch {
 
 impl Watch {
     /// Starts the sampler with `argv` in front of it: `["sh", "-c"]` for this
-    /// machine, or an ssh command line.
-    pub fn start(argv: &[String]) -> std::io::Result<Watch> {
+    /// machine, or an ssh command line. With `notify_for`, the machine's
+    /// owner is told when builds for that host start there.
+    pub fn start(argv: &[String], notify_for: Option<&str>) -> std::io::Result<Watch> {
+        let script = match notify_for {
+            // single quotes, so neither shell on the way expands the name
+            Some(from) => format!(
+                "TK_NOTIFY=1 TK_FROM='{}'\n{SAMPLER}",
+                from.replace('\'', "")
+            ),
+            None => SAMPLER.to_string(),
+        };
         let mut child = Command::new(&argv[0])
             .args(&argv[1..])
-            .arg(SAMPLER)
+            .arg(script)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -213,6 +276,11 @@ impl Watch {
     pub fn capacity(&self, total: Resources, used: Resources, lending: Lending) -> Resources {
         capacity(total, used, &self.recent.lock().expect("readings"), lending)
     }
+
+    /// The owner has said no, as of the last reading.
+    pub fn says_no(&self) -> bool {
+        self.recent.lock().expect("readings").back().is_some_and(|r| r.nah)
+    }
 }
 
 impl Drop for Watch {
@@ -239,6 +307,7 @@ mod tests {
             owner_cpu_milli: owner,
             build_cpu_milli: builds,
             build_mem_mb: mem,
+            nah: false,
         }
     }
 
@@ -251,10 +320,24 @@ mod tests {
 
     #[test]
     fn reads_the_sampler() {
-        assert_eq!(Reading::parse("1530 2000 9120"), Some(r(1530, 2000, 9120)));
-        assert_eq!(Reading::parse("1530 9120"), None);
+        assert_eq!(Reading::parse("1530 2000 9120 0"), Some(r(1530, 2000, 9120)));
+        assert_eq!(
+            Reading::parse("1530 2000 9120 1"),
+            Some(Reading { nah: true, ..r(1530, 2000, 9120) })
+        );
+        assert_eq!(Reading::parse("1530 9120 0"), None);
         assert_eq!(Reading::parse("1530 1 9120 7"), None);
-        assert_eq!(Reading::parse("x 1 9120"), None);
+        assert_eq!(Reading::parse("1530 1 9120 0 0"), None);
+        assert_eq!(Reading::parse("x 1 9120 0"), None);
+    }
+
+    #[test]
+    fn an_owner_who_says_no_gets_the_whole_machine_back() {
+        let q = VecDeque::from([r(100, 4000, 20000), Reading { nah: true, ..r(100, 4000, 20000) }]);
+        for lending in [Lending::All, Lending::Spare] {
+            let cap = capacity(MACHINE, used(4000), &q, lending);
+            assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
+        }
     }
 
     #[test]
@@ -316,7 +399,7 @@ mod tests {
 
     #[test]
     fn the_sampler_reads_this_machine() {
-        let w = Watch::start(&["sh".into(), "-c".into()]).unwrap();
+        let w = Watch::start(&["sh".into(), "-c".into()], None).unwrap();
         let t = std::time::Instant::now();
         while w.recent.lock().unwrap().is_empty() {
             assert!(t.elapsed().as_secs() < 10, "no reading from the sampler");

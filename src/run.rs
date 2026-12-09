@@ -45,8 +45,8 @@ pub struct TraceEntry {
     pub charge_mem_mb: u32,
     pub expected_s: f64,
     pub ok: bool,
-    /// A second run of a straggler, started on another machine.
-    pub backup: bool,
+    /// An extra run of a job already running elsewhere (a race).
+    pub raced: bool,
     /// Stopped because the job's other run finished first.
     pub cancelled: bool,
 }
@@ -63,10 +63,12 @@ pub struct Report {
     pub lost: Vec<String>,
     /// Jobs placed again after their connection broke.
     pub requeued: usize,
-    /// Stragglers given a second run elsewhere, and how many of those
-    /// second runs finished first.
-    pub backups: usize,
-    pub backups_won: usize,
+    /// Extra runs of a running job on other machines, and how many of
+    /// them finished first.
+    pub races: usize,
+    pub races_won: usize,
+    /// Runs stopped because their machine's owner said no.
+    pub withdrawn: usize,
 }
 
 /// Whether `n`'s outputs will be wanted at home anyway: they are roots, or
@@ -171,7 +173,7 @@ struct Done {
     node: NodeId,
     on: ExecutorId,
     ticket: u64,
-    backup: bool,
+    raced: bool,
     est: Estimate,
     started: Duration,
     ended: Duration,
@@ -275,7 +277,7 @@ fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool
         charge_mem_mb: d.est.charge.mem_mb,
         expected_s: d.est.duration.as_secs_f64(),
         ok: d.result.is_ok() && !cancelled,
-        backup: d.backup,
+        raced: d.raced,
         cancelled,
     }
 }
@@ -292,14 +294,28 @@ struct Live {
 /// time on its machine...
 const STRAGGLER_FACTOR: f64 = 2.0;
 /// ...and this much longer than expected: short jobs' estimates are rough,
-/// and a backup costs a staging.
+/// and a race costs a staging.
 const STRAGGLER_MIN_OVER: Duration = Duration::from_secs(30);
-/// A second run starts only if it would finish within this share of the
-/// time the first has run. "A job that ran t needs about t more" is a weak
-/// guess for a job just past its estimate: with a margin of 1, the bench's
-/// ordinary misestimates (up to 1.8x) started 19 second runs in one set,
-/// and every first run finished first, typically seconds later.
-const BACKUP_MARGIN: f64 = 0.5;
+/// Another run starts only if it would finish within this share of the
+/// time its best run is expected to still need. A straggler that ran t is
+/// expected to need about t more, a weak guess for a job just past its
+/// estimate: with a margin of 1, the bench's ordinary misestimates (up to
+/// 1.8x) started 19 second runs in one set, and every first run finished
+/// first, typically seconds later.
+const RACE_MARGIN: f64 = 0.5;
+
+/// How much longer a run is expected to take: what its estimate has left,
+/// or, once it is a straggler, as long as it has run. A run past its
+/// estimate but not yet a straggler is about to finish.
+fn remaining(ran: Duration, expected: Duration) -> Duration {
+    if ran.as_secs_f64() >= expected.as_secs_f64() * STRAGGLER_FACTOR
+        && ran >= expected + STRAGGLER_MIN_OVER
+    {
+        ran
+    } else {
+        expected.saturating_sub(ran)
+    }
+}
 
 /// How often the driver looks again with no job ending: a watched machine's
 /// room (its sampler's period) and stragglers change with time alone.
@@ -555,33 +571,75 @@ impl Driver<'_> {
                     let used = sched.executors()[i].used;
                     sched.set_capacity(id, e.capacity(used));
                 }
-                // Builds running far past their estimate, longest first. A
-                // machine can be slower than its probe says: its disk shared
-                // with someone's compiles, its owner back, its cpu throttled.
-                // A job that ran t is expected to need about t more, so a
-                // second run that would finish well within that, somewhere
-                // with room now, goes ahead; whichever run ends first wins.
-                // The bench run that called for this had gnused 2073 s on
-                // luna, 67 s of it cpu, while Callisto idled.
+                // An owner who said no gets the machine back now, not when
+                // its builds end: each run there is cut (its daemon kills
+                // the build) and the job goes on elsewhere, raced or placed
+                // again. Not an attempt against the job: nothing failed.
+                for (i, e) in executors.iter().enumerate() {
+                    let id = ExecutorId::from_ix(i);
+                    if !e.owner_says_no() {
+                        continue;
+                    }
+                    let here: Vec<NodeId> = live
+                        .iter()
+                        .filter(|(_, runs)| runs.iter().any(|l| l.on == id))
+                        .map(|(&n, _)| n)
+                        .collect();
+                    for node in here {
+                        let runs = live.get_mut(&node).expect("live");
+                        let i = runs.iter().position(|l| l.on == id).expect("runs here");
+                        runs.remove(i).cancel.fire();
+                        running[id.ix()].remove(&node);
+                        let elsewhere = !runs.is_empty();
+                        if elsewhere {
+                            sched.drop_run(node, id);
+                        } else {
+                            live.remove(&node);
+                            sched.requeue(node);
+                        }
+                        report.withdrawn += 1;
+                        eprintln!(
+                            "[{:7.1}s] nah   {} on {}: its owner wants it back; {}",
+                            t0.elapsed().as_secs_f64(),
+                            plan.node(node).class.name(),
+                            e.name,
+                            if elsewhere { "its other runs go on" } else { "placed again" }
+                        );
+                    }
+                }
+                // Running builds that another machine might finish first.
+                // Builds are pure, so a job can run in several places at
+                // once and whichever run ends first completes it; the
+                // others are cancelled. Two cases call for it: a machine
+                // slower than it looked (its disk shared with someone's
+                // compiles, its owner back, its cpu throttled: set 2 had
+                // gnused 2,073 s on luna, 67 s of it cpu, while Callisto
+                // idled), and a job that started on a slow machine before a
+                // fast one came free. Each candidate comes with how long its
+                // best run is expected to still need.
                 let now = t0.elapsed();
-                let mut stragglers: Vec<(NodeId, ExecutorId, Duration, Duration)> = Vec::new();
+                let mut raceable: Vec<(NodeId, Duration)> = Vec::new();
                 if executors.len() > 1 {
                     for (&node, runs) in &live {
-                        let ([l], Class::Build { .. }) = (&runs[..], &plan.node(node).class) else {
+                        if !matches!(plan.node(node).class, Class::Build { .. }) {
                             continue;
-                        };
-                        let State::Running { first, backup: None } = sched.state(node) else {
-                            continue;
-                        };
-                        let expected = first.est.duration.mul_f64(executors[l.on.ix()].speed);
-                        let ran = now.saturating_sub(l.started);
-                        if ran.as_secs_f64() >= expected.as_secs_f64() * STRAGGLER_FACTOR
-                            && ran >= expected + STRAGGLER_MIN_OVER
+                        }
+                        let best = runs
+                            .iter()
+                            .filter_map(|l| {
+                                let r = sched.runs(node).iter().find(|r| r.on == l.on)?;
+                                let expected = r.est.duration.mul_f64(executors[l.on.ix()].speed);
+                                Some(remaining(now.saturating_sub(l.started), expected))
+                            })
+                            .min();
+                        if let Some(best) = best
+                            && best > STRAGGLER_MIN_OVER
                         {
-                            stragglers.push((node, l.on, ran, expected));
+                            raceable.push((node, best));
                         }
                     }
-                    stragglers.sort_by_key(|&(n, _, ran, _)| (std::cmp::Reverse(ran), n));
+                    // the critical path first
+                    raceable.sort_by_key(|&(n, _)| (std::cmp::Reverse(sched.rank(n)), n));
                 }
                 let ends: Vec<Vec<(Duration, Resources)>> = running
                     .iter()
@@ -594,7 +652,7 @@ impl Driver<'_> {
                         (0..plan.nodes.len())
                             .map(|i| NodeId(i as u32))
                             .filter(|&n| sched.state(n) == State::Ready)
-                            .chain(stragglers.iter().map(|&(n, ..)| n))
+                            .chain(raceable.iter().map(|&(n, _)| n))
                             .map(|n| (n, need_of(n)))
                             .collect()
                     } else {
@@ -634,43 +692,53 @@ impl Driver<'_> {
                     eprintln!("[{:7.1}s] FAIL  {} {}: {why}", t0.elapsed().as_secs_f64(), n.class.label(), n.class.name());
                     report.failed.push((n.class.name().to_string(), why));
                 }
-                // after admission: a backup takes only room no ready job took
-                let mut backups = Vec::new();
-                for (node, from, ran, expected) in stragglers {
+                // After admission, so a race takes only room no ready job
+                // took. A machine with nothing to do while nothing is ready
+                // races anything it might win: its time is free, and the
+                // run measures how this build fares there, for per-host
+                // history. Otherwise a race must be a clear win.
+                let mut races = Vec::new();
+                let nothing_ready = sched.ready_count() == 0;
+                for (node, mut best) in raceable {
                     let n = plan.node(node);
-                    let views = sched.executors().to_vec();
-                    let best = views
-                        .iter()
-                        .filter(|v| {
-                            v.id != from
-                                && v.health == Health::Up
-                                && executors[v.id.ix()].platform.can_build(&n.system, &n.features)
-                        })
-                        .map(|v| (v.id, placer.terms(node, v)))
-                        .filter(|(_, t)| t.fits && t.total() < ran.mul_f64(BACKUP_MARGIN))
-                        .min_by_key(|(_, t)| t.total());
-                    if let Some((on, t)) = best {
+                    loop {
+                        let views = sched.executors().to_vec();
+                        let here: Vec<ExecutorId> = sched.runs(node).iter().map(|r| r.on).collect();
+                        let pick = views
+                            .iter()
+                            .filter(|v| {
+                                !here.contains(&v.id)
+                                    && v.health == Health::Up
+                                    && executors[v.id.ix()].platform.can_build(&n.system, &n.features)
+                            })
+                            .map(|v| (v, placer.terms(node, v)))
+                            .filter(|(v, t)| {
+                                let margin = if nothing_ready && v.running == 0 { 1.0 } else { RACE_MARGIN };
+                                t.fits && t.total() < best.mul_f64(margin)
+                            })
+                            .min_by_key(|(_, t)| t.total())
+                            .map(|(v, t)| (v.id, t));
+                        let Some((on, t)) = pick else { break };
                         eprintln!(
-                            "[{:7.1}s] slow  {} on {}: {:.0}s against {:.0}s expected; a second run on {} (expected {:.0}s)",
+                            "[{:7.1}s] race  {} on {}: its best run needs ~{:.0}s more, here ~{:.0}s",
                             now.as_secs_f64(),
                             n.class.name(),
-                            executors[from.ix()].name,
-                            ran.as_secs_f64(),
-                            expected.as_secs_f64(),
                             executors[on.ix()].name,
+                            best.as_secs_f64(),
                             t.total().as_secs_f64()
                         );
-                        sched.back_up(node, on, t.est);
+                        sched.race(node, on, t.est);
                         placer.running.borrow_mut()[on.ix()].push((now + t.run, t.est.charge));
-                        report.backups += 1;
-                        backups.push(Admission { node, on, est: t.est });
+                        report.races += 1;
+                        races.push(Admission { node, on, est: t.est });
+                        best = best.min(t.total());
                     }
                 }
                 let launches = admitted
                     .into_iter()
                     .map(|a| (a, false))
-                    .chain(backups.into_iter().map(|a| (a, true)));
-                for (Admission { node, on, est }, backup) in launches {
+                    .chain(races.into_iter().map(|a| (a, true)));
+                for (Admission { node, on, est }, raced) in launches {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
                     let cores = if exec.is_spare() {
@@ -712,7 +780,7 @@ impl Driver<'_> {
                         eprintln!(
                             "[{:7.1}s] start {:<10} {} ({lane}) on {}",
                             t0.elapsed().as_secs_f64(),
-                            if backup { "backup" } else { n.class.label() },
+                            if raced { "race" } else { n.class.label() },
                             n.class.name(),
                             exec.name
                         );
@@ -762,7 +830,7 @@ impl Driver<'_> {
                             node,
                             on,
                             ticket,
-                            backup,
+                            raced,
                             est,
                             started,
                             ended: t0.elapsed(),
@@ -799,42 +867,43 @@ impl Driver<'_> {
                 let runs = live.get_mut(&d.node).expect("live");
                 runs.remove(i);
                 running[d.on.ix()].remove(&d.node);
-                if !runs.is_empty() {
-                    if let Err(e) = &d.result {
-                        // the other run may still finish it
-                        eprintln!(
-                            "[{:7.1}s] DROP  {} {} on {}: {}; its other run goes on",
-                            d.ended.as_secs_f64(),
-                            n.class.label(),
-                            n.class.name(),
-                            exec.name,
-                            e.message().lines().next().unwrap_or("")
-                        );
-                        sched.drop_run(d.node, d.on);
-                        report.trace.push(trace_entry(n, exec, &d, false));
-                        if matches!(e, JobError::Lost(_)) {
-                            for e in find_lost(executors, &sched) {
-                                total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
-                                report.lost.push(executors[e.ix()].name.clone());
-                            }
+                if !runs.is_empty()
+                    && let Err(e) = &d.result
+                {
+                    // the other run may still finish it
+                    eprintln!(
+                        "[{:7.1}s] DROP  {} {} on {}: {}; its other runs go on",
+                        d.ended.as_secs_f64(),
+                        n.class.label(),
+                        n.class.name(),
+                        exec.name,
+                        e.message().lines().next().unwrap_or("")
+                    );
+                    sched.drop_run(d.node, d.on);
+                    report.trace.push(trace_entry(n, exec, &d, false));
+                    if matches!(e, JobError::Lost(_)) {
+                        for e in find_lost(executors, &sched) {
+                            total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                            report.lost.push(executors[e.ix()].name.clone());
                         }
-                        continue;
                     }
+                    continue;
                 }
+                let mut won_by_race = false;
                 for o in live.remove(&d.node).unwrap_or_default() {
                     o.cancel.fire();
                     running[o.on.ix()].remove(&d.node);
                     eprintln!(
-                        "[{:7.1}s] stop  {} on {}: its {} finished first on {}",
+                        "[{:7.1}s] stop  {} on {}: it finished first on {}",
                         d.ended.as_secs_f64(),
                         n.class.name(),
                         executors[o.on.ix()].name,
-                        if d.backup { "second run" } else { "first run" },
                         exec.name
                     );
-                    if d.backup {
-                        report.backups_won += 1;
-                    }
+                    won_by_race |= d.raced;
+                }
+                if won_by_race {
+                    report.races_won += 1;
                 }
                 if let Err(JobError::Lost(why)) = &d.result {
                     attempts[d.node.ix()] += 1;

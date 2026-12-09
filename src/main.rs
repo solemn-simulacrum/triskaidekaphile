@@ -16,6 +16,10 @@ use triskaidekaphile::worker::Transport;
 const USAGE: &str = "\
 usage: triskaidekaphile plan  [options] DRV...
        triskaidekaphile build [options] DRV...
+       triskaidekaphile nah [MINUTES]
+
+nah: on a machine lending itself to builds, stop them and lend nothing for
+MINUTES (default 60; 0 lends again). What ran here starts over elsewhere.
 
 options:
   --store URL       a store to build in; repeat for more executors. The first
@@ -187,7 +191,14 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
                     };
                     match argv {
                         Some(argv) => {
-                            let watch = triskaidekaphile::load::Watch::start(&argv)
+                            // a desktop's owner is told builds started there,
+                            // and for whom
+                            let from = spare.then(|| {
+                                std::fs::read_to_string("/proc/sys/kernel/hostname")
+                                    .map(|h| h.trim().to_string())
+                                    .unwrap_or_default()
+                            });
+                            let watch = triskaidekaphile::load::Watch::start(&argv, from.as_deref())
                                 .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
                             e.watch = Some(watch);
                         }
@@ -313,7 +324,40 @@ fn print_plan(plan: &Plan, est: &dyn Fn(NodeId) -> Estimate, rank: &[Duration]) 
     }
 }
 
+/// The owner's "no": the time it holds until, in their runtime directory,
+/// where the machine's load sampler reads it (`load::NAH_FILE`).
+fn nah(minutes: Option<String>) -> Result<(), String> {
+    let minutes: u64 = match minutes {
+        Some(m) => m.parse().map_err(|e| format!("nah: {m}: {e}"))?,
+        None => 60,
+    };
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .ok_or("nah: XDG_RUNTIME_DIR is not set")?;
+    let file = dir.join(triskaidekaphile::load::NAH_FILE);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_secs();
+    std::fs::write(&file, format!("{}\n", now + minutes * 60)).map_err(|e| format!("{}: {e}", file.display()))?;
+    if minutes == 0 {
+        eprintln!("lending this machine again");
+    } else {
+        eprintln!("this machine lends nothing for {minutes} min; its builds move elsewhere within 5 s");
+    }
+    Ok(())
+}
+
 fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("nah") {
+        return match nah(std::env::args().nth(2)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let args = match parse_args() {
         Ok(a) => a,
         Err(e) => {
@@ -554,10 +598,13 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
             report.requeued
         );
     }
-    if report.backups > 0 {
+    if report.withdrawn > 0 {
+        eprintln!("{} run(s) moved off a machine whose owner said no", report.withdrawn);
+    }
+    if report.races > 0 {
         eprintln!(
-            "{} straggler(s) given a second run elsewhere; the second run finished first {} time(s)",
-            report.backups, report.backups_won
+            "{} extra run(s) raced on other machines; {} finished first",
+            report.races, report.races_won
         );
     }
     if report.return_home.copied > 0 {

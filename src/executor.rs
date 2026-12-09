@@ -105,6 +105,11 @@ impl Executor {
         }
     }
 
+    /// Its owner wants it back: what runs there goes elsewhere.
+    pub fn owner_says_no(&self) -> bool {
+        self.watch.as_ref().is_some_and(|w| w.says_no())
+    }
+
     pub fn checkout(&self) -> worker::Result<Connection> {
         self.checkout_with(None)
     }

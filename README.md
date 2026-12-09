@@ -56,13 +56,39 @@ its own (local chroot stores; cpu only for the system daemon) and recorded
 per pname and per shape. NARs are downloaded out of reference order into a
 local cache, where that beats letting the daemon stream them.
 
-**Milestone 2 (several executors): works, tested on luna and saturn, not
-benched.** See [Milestone 2 status](#milestone-2-status).
+**Milestone 2 (several executors): works, benched on luna and Callisto.**
+See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: triskaidekaphile is not faster than `nix build` here.** On the
-precompile bench, the best configuration is 12% slower than `nix build`:
+**Short version: across two machines, triskaidekaphile is 8% faster than `nix
+build` with the same build pool. On one machine, it is 12% slower.**
+
+**Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `ram3` at
+`27c2415`): 27 salted nixpkgs builds in chains and leaves, into luna's
+daemon, with Callisto (8 threads, SSD) as the second machine for both. Nix
+gets it as a build-pool machine (`--builders`, the pool's own line),
+triskaidekaphile as `--store ssh-ng://`. Seconds of wall time, 3 counted rounds in
+rotating order after one uncounted warm-up:
+
+| | r1 | r2 | r3 | mean |
+|---|---|---|---|---|
+| `nix build`, build pool | 255.6 | 238.2 | 275.0 | 256.3 |
+| same, luna's build dir in RAM | 257.0 | 243.7 | 249.0 | 249.9 |
+| triskaidekaphile | 253.6 | 227.8 | 223.2 | **234.9** |
+| same, luna's build dir in RAM | 241.8 | 225.2 | 225.4 | **230.8** |
+
+What made the difference was history per machine. luna has the faster cpu
+but builds on a spinning disk shared with other work, and Callisto builds on
+an SSD. With history normalized by a cpu probe alone, triskaidekaphile put 13 of 27
+builds on luna and left Callisto idle for 400 s, and lost to Nix (set
+`ram2`). Kept per machine as well, Callisto gets 10-12 builds and both
+stay busy until about 130 s. luna was quiet during this set, so the RAM
+build dir made no difference; under load from other sessions it made
+configure-heavy builds about 2.4x faster, for Nix as well. Every set, and
+what each found, is in `bench/results/2026-12-09-wide-*/NOTES.md`.
+
+**Precompile, one machine.** On the precompile bench, the best configuration is 12% slower than `nix build`:
 154.0 s against 138.0 s. The traces say why: the critical path is
 `llvm-lib`'s download and unpack, then `rustc`'s, then the `crane-utils`
 compile, and the store has to register them in that order whatever runs

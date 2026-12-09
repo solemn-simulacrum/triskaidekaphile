@@ -122,17 +122,27 @@ builds by 104 s and sat idle for the remaining half hour. Nix with its build poo
 took 484 s.
 
 The cause there was the disk, but it could as well be an owner, a throttled
-cpu, or a flaky link, so the remedy does not guess at it. A build becomes a
-**straggler** once it has run twice its expected time on its machine and at
-least 30 s more. A job that has run that long is expected to need about as
-long again. If another machine has room now (after admission, so only room
-no ready job took) and would finish it, staging included, in under half
-that, the job gets a **second run** there. The margin is from the bench:
-without it, ordinary misestimates (up to 1.8× on the wide set) started 19
-second runs in one set, and the first run won every time. Whichever run finishes first
-completes the job; the other is cancelled, and its late report is ignored.
-A run that fails or loses its connection while the other goes on is
-dropped, not failed.
+cpu, or a flaky link, so the remedy does not guess at it. Builds are pure,
+so a job can run in several places at once: whichever run finishes first
+completes it, and the others are cancelled. That is a **race**. Every
+5 s, after admission (so only room no ready job took), each running build
+on the critical path, highest rank first, is checked against every machine
+it is not running on. It gets another run there if that would finish,
+staging included, in under half the time its best run is expected to
+still need. That leaves two cases where a race starts:
+
+- **A straggler.** A run that has gone twice its expected time and at least
+  30 s more is expected to need about as long again as it has run. The
+  half margin is from the bench: with "sooner" alone, ordinary
+  misestimates (up to 1.8× on the wide set) started 19 second runs in one
+  set, and the first run won every time.
+- **A faster machine came free.** A long build that started on the slower
+  machine because the faster one was full, with most of its time to go.
+
+A machine with nothing to do while nothing is ready races anything it
+might win, without the margin: its time is free, and the race measures
+how the build fares there, which per-host history keeps. A run that fails or loses its
+connection while others go on is dropped, not failed.
 
 Cancelling cuts the run's connection. The daemon at the other end notices
 its client gone (Nix's `MonitorFdHup`), and kills the build and its output
@@ -145,10 +155,10 @@ interrupt. SIGKILL would leave a local daemon's builder running.
 Tested with `bench/straggler.nix`: four leaves that sleep 400 s on a chosen
 cpu model and 5 s elsewhere.
 
-- **luna slow:** the leaf luna ran was backed up at 70 s (34 s expected).
+- **luna slow:** the leaf luna ran got a second run at 70 s (34 s expected).
   The second run finished on Callisto at 76 s, luna's build was stopped,
   and the whole run took 76 s.
-- **Callisto slow:** all three of its leaves were backed up on luna. The
+- **Callisto slow:** all three of its leaves got second runs on luna. The
   run took 56 s, and no `sleep` was left on Callisto afterwards.
 
 ## Build machines and spare machines
@@ -175,8 +185,18 @@ moment they start something.
   `cores` is set to that on the remote daemon's command line. Sent over the
   protocol, it is not forwarded: a build sent `cores = 6` on Callisto ran
   with `NIX_BUILD_CORES=8`.
-- **What it already runs, it finishes.** triskaidekaphile does not kill a build
-  when the owner comes back. nixconf runs every host's daemon with
+- **Its owner can say no, and the work moves.** When builds start there,
+  the owner gets a notification (`notify-send`, if the machine has it)
+  saying whose builds they are, with a "Stop, I need it" button. The
+  button, or `triskaidekaphile nah [MINUTES]` on the machine, writes the time until
+  which the answer is no into `$XDG_RUNTIME_DIR/triskaidekaphile-nah` (an hour by
+  default). The sampler reports it within 5 s. The machine then lends
+  nothing, and each run there is cut the way a lost race is: its daemon
+  kills the build. The job carries on with its other runs, or is placed
+  again elsewhere. That does not count as a failed attempt, since nothing
+  failed. Builds are pure, so nothing is lost but the time spent.
+- **Otherwise, what it already runs, it finishes.** triskaidekaphile does not kill a
+  build because the owner's use went up. nixconf runs every host's daemon with
   `nix.daemonCPUSchedPolicy = "idle"` and `daemonIOSchedClass = "idle"`
   (`modules/base/nixos-default.nix`), so a build there gives way to the
   owner at once.

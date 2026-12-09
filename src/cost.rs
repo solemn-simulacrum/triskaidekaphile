@@ -107,6 +107,11 @@ pub enum Source {
     OnHost(Tier),
 }
 
+/// How much faster than elsewhere a build is assumed to go on a machine
+/// that never ran it, at most. luna's spinning, shared build disk made
+/// configure-heavy builds 3-4x slower than on Callisto's SSD.
+const UNTRIED_BEST: f64 = 4.0;
+
 /// An executor as the estimates see it.
 #[derive(Debug, Clone, Copy)]
 pub struct Seat<'a> {
@@ -293,9 +298,15 @@ fn estimate_with(node: &Node, h: &History, typical: Option<(f64, Duration)>, sea
                 // on another machine's disk (parallelism under 1) is assumed
                 // not to stall here, so an untried machine gets tried, and
                 // its first build puts its own record in place of the guess.
+                // Not more than `UNTRIED_BEST` better than it was, though:
+                // a build can wait on other things than a disk (sleeps in a
+                // test, the network), and leaves that slept 60 s on no cpu
+                // were costed at 0 s on a machine that never ran them.
                 Some((s, tier)) if s.cpu_s.is_some_and(|c| c < s.wall_s) => (
                     1000,
-                    Duration::from_secs_f64(s.cpu_s.expect("checked")),
+                    Duration::from_secs_f64(
+                        s.cpu_s.expect("checked").max(s.wall_s / UNTRIED_BEST),
+                    ),
                     Source::Learned(tier),
                 ),
                 Some((s, tier)) => {
