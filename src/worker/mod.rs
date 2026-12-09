@@ -20,7 +20,7 @@ use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::store::path::{DrvPath, OutputName, StorePath};
@@ -391,10 +391,50 @@ pub struct Substitutable {
     pub nar_size: u64,
 }
 
+/// Cuts a connection from another thread, so an op blocked on it returns
+/// an IO error. The daemon at the other end notices its client gone (Nix's
+/// `MonitorFdHup` on the connection) and kills the builds it was running for
+/// it: that is what frees a cancelled build's output lock.
+#[derive(Clone)]
+pub struct Canceller(Cut);
+
+#[derive(Clone)]
+enum Cut {
+    Socket(Arc<UnixStream>),
+    /// Shared with the connection, which takes the child out before reaping
+    /// it, so a kill never reaches a reused pid.
+    Child(Arc<Mutex<Option<Child>>>),
+}
+
+impl Canceller {
+    pub fn cancel(&self) {
+        match &self.0 {
+            Cut::Socket(s) => {
+                let _ = s.shutdown(std::net::Shutdown::Both);
+            }
+            // SIGTERM, not `Child::kill`'s SIGKILL: Nix turns SIGTERM into an
+            // interrupt that kills its builds on the way out (a local
+            // `nix-daemon --stdio`), and ssh exits on it closing the session
+            // (a remote one, which then sees its client gone). A SIGKILLed
+            // local daemon leaves its builder running, holding the lock.
+            Cut::Child(c) => {
+                if let Some(c) = c.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+                    let _ = Command::new("kill")
+                        .args(["-TERM", &c.id().to_string()])
+                        .stderr(Stdio::null())
+                        .status();
+                }
+            }
+        }
+    }
+}
+
 pub struct Connection {
     to: BufWriter<Box<dyn Write + Send>>,
     from: BufReader<Box<dyn Read + Send>>,
-    child: Option<Child>,
+    child: Arc<Mutex<Option<Child>>>,
+    /// A handle on the socket, for `Canceller`.
+    socket: Option<Arc<UnixStream>>,
     /// The process serving this connection, when it runs on this machine.
     worker_pid: Option<u32>,
     /// The cgroup of a local `nix-daemon --stdio` child and its builders.
@@ -412,7 +452,8 @@ pub struct Connection {
 impl Drop for Connection {
     fn drop(&mut self) {
         let _ = self.to.flush();
-        if let Some(mut c) = self.child.take() {
+        let child = self.child.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(mut c) = child {
             // ssh exits on EOF of its stdin, which `to` holds; replace it
             // first, and kill as well in case the remote end lingers
             self.to = BufWriter::new(Box::new(io::sink()));
@@ -428,6 +469,7 @@ impl Connection {
         // nix-daemon process that appears is ours; see `procfs`.
         static FORKS: Mutex<()> = Mutex::new(());
         let mut fork_guard = None;
+        let mut socket = None;
         let (to, from, child): (Box<dyn Write + Send>, Box<dyn Read + Send>, _) = match t {
             Transport::Unix(p) => {
                 let guard = FORKS.lock().unwrap_or_else(|e| e.into_inner());
@@ -435,6 +477,7 @@ impl Connection {
                 let s = UnixStream::connect(p).map_err(|e| {
                     Error::Io(io::Error::new(e.kind(), format!("{}: {e}", p.display())))
                 })?;
+                socket = Some(Arc::new(s.try_clone()?));
                 (Box::new(s.try_clone()?), Box::new(s), None)
             }
             Transport::Stdio { argv } => {
@@ -468,7 +511,8 @@ impl Connection {
                 }
                 _ => None,
             },
-            child,
+            child: Arc::new(Mutex::new(child)),
+            socket,
             minor: 0,
             daemon_version: String::new(),
             trusted: None,
@@ -484,6 +528,14 @@ impl Connection {
             }
         }
         Ok(c)
+    }
+
+    /// A handle that cuts this connection from another thread.
+    pub fn canceller(&self) -> Canceller {
+        match &self.socket {
+            Some(s) => Canceller(Cut::Socket(s.clone())),
+            None => Canceller(Cut::Child(self.child.clone())),
+        }
     }
 
     /// CPU time of every builder this connection's worker has reaped so far,

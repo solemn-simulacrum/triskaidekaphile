@@ -40,11 +40,20 @@ pub enum State {
         waiting: u32,
     },
     Ready,
+    /// On one executor, or on two once a straggler is backed up: whichever
+    /// finishes first completes the job (`crate::run`).
     Running {
-        on: ExecutorId,
-        est: Estimate,
+        first: Run,
+        backup: Option<Run>,
     },
     Done(Outcome),
+}
+
+/// One executor's attempt at a running job, and what it was charged there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Run {
+    pub on: ExecutorId,
+    pub est: Estimate,
 }
 
 /// Whether an executor still takes work.
@@ -241,7 +250,10 @@ impl Scheduler {
                     e.used = e.used + est.charge;
                     e.running += 1;
                     self.ready.remove(&key);
-                    self.state[node.ix()] = State::Running { on, est };
+                    self.state[node.ix()] = State::Running {
+                        first: Run { on, est },
+                        backup: None,
+                    };
                     admitted.push(Admission { node, on, est });
                 }
                 Placement::Wait {
@@ -297,13 +309,59 @@ impl Scheduler {
     /// A running job that did not fail on its own account (its executor, or
     /// a store it copied from, went away) goes back to be placed again.
     pub fn requeue(&mut self, node: NodeId) {
-        let State::Running { on, est } = self.state[node.ix()] else {
+        let State::Running { first, backup: None } = self.state[node.ix()] else {
             panic!("{node:?} requeued while {:?}", self.state[node.ix()]);
         };
-        let e = &mut self.executors[on.ix()];
-        e.used = e.used - est.charge;
-        e.running -= 1;
+        self.release(first);
         self.set_waiting(node);
+    }
+
+    /// Starts a second run of `node`, a straggler, on `on`. The first keeps
+    /// going; whichever finishes first completes the job.
+    pub fn back_up(&mut self, node: NodeId, on: ExecutorId, est: Estimate) {
+        let State::Running { first, backup: None } = self.state[node.ix()] else {
+            panic!("{node:?} backed up while {:?}", self.state[node.ix()]);
+        };
+        assert_ne!(first.on, on, "a backup runs somewhere else");
+        let e = &mut self.executors[on.ix()];
+        e.used = e.used + est.charge;
+        e.running += 1;
+        self.state[node.ix()] = State::Running {
+            first,
+            backup: Some(Run { on, est }),
+        };
+    }
+
+    /// The run of a backed-up `node` on `on` ended without finishing it
+    /// (failed, or its connection broke), and the other run goes on alone.
+    /// False, and nothing changed, when `on` was running it alone: then the
+    /// job is requeued or completed as usual.
+    pub fn drop_run(&mut self, node: NodeId, on: ExecutorId) -> bool {
+        let State::Running {
+            first,
+            backup: Some(backup),
+        } = self.state[node.ix()]
+        else {
+            return false;
+        };
+        let (gone, kept) = if first.on == on {
+            (first, backup)
+        } else {
+            assert_eq!(backup.on, on, "{node:?} does not run on {on:?}");
+            (backup, first)
+        };
+        self.release(gone);
+        self.state[node.ix()] = State::Running {
+            first: kept,
+            backup: None,
+        };
+        true
+    }
+
+    fn release(&mut self, run: Run) {
+        let e = &mut self.executors[run.on.ix()];
+        e.used = e.used - run.est.charge;
+        e.running -= 1;
     }
 
     /// Finished jobs whose outputs are gone with a lost executor, and that
@@ -357,13 +415,15 @@ impl Scheduler {
     }
 
     /// Records the end of a running job and unblocks what it was holding.
+    /// A backup's other run is released too: the driver cancels it.
     pub fn complete(&mut self, node: NodeId, ok: bool) {
-        let State::Running { on, est } = self.state[node.ix()] else {
+        let State::Running { first, backup } = self.state[node.ix()] else {
             panic!("{node:?} completed while {:?}", self.state[node.ix()]);
         };
-        let e = &mut self.executors[on.ix()];
-        e.used = e.used - est.charge;
-        e.running -= 1;
+        self.release(first);
+        if let Some(b) = backup {
+            self.release(b);
+        }
         self.left -= 1;
         if ok {
             self.state[node.ix()] = State::Done(Outcome::Succeeded);
@@ -775,6 +835,29 @@ mod tests {
         let a = s.admit(on_1);
         assert_eq!(a[0].on, ExecutorId(0), "the lost executor gets nothing");
         s.complete(NodeId(0), true);
+        assert_eq!(s.state(NodeId(1)), State::Ready);
+    }
+
+    #[test]
+    fn a_backed_up_job_holds_both_machines_until_one_run_ends_it() {
+        let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[0])]);
+        let ests = [est(Lane::Cpu, 2000, 10), est(Lane::Cpu, 1000, 10)];
+        let mut s = two(&p, &ests);
+        let a = s.admit(first_fit(|n, _| ests[n.ix()]));
+        assert_eq!(a[0].on, ExecutorId(0));
+        s.back_up(NodeId(0), ExecutorId(1), ests[0]);
+        assert_eq!(s.executors()[1].used.cpu_milli, 2000);
+        assert_eq!(s.running(), 2);
+        // the backup's machine fails it: the first run carries on alone
+        assert!(s.drop_run(NodeId(0), ExecutorId(1)));
+        assert_eq!(s.executors()[1].used.cpu_milli, 0);
+        assert!(!s.drop_run(NodeId(0), ExecutorId(0)), "a lone run is not dropped");
+        // backed up again, and the backup wins: both machines are free
+        s.back_up(NodeId(0), ExecutorId(1), ests[0]);
+        s.complete(NodeId(0), true);
+        assert_eq!(s.running(), 0);
+        assert_eq!(s.executors()[0].used.cpu_milli, 0);
+        assert_eq!(s.executors()[1].used.cpu_milli, 0);
         assert_eq!(s.state(NodeId(1)), State::Ready);
     }
 

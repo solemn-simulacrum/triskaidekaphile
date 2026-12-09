@@ -527,6 +527,12 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
             report.requeued
         );
     }
+    if report.backups > 0 {
+        eprintln!(
+            "{} straggler(s) given a second run elsewhere; the second run finished first {} time(s)",
+            report.backups, report.backups_won
+        );
+    }
     if report.return_home.copied > 0 {
         eprintln!(
             "copied {} paths ({}) home in {:.1}s",

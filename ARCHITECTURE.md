@@ -87,7 +87,9 @@ DRV paths
   states (`Blocked`, `Ready`, `Running`, `Done`), executor usage and health,
   admission, failure propagation, and the way back: a job put back after a
   lost connection, and finished jobs reopened when their outputs were lost.
-  A placer function decides where a ready job goes. Tested by simulation.
+  A running job may have a second run on another executor (a backed-up
+  straggler); either run can complete it. A placer function decides where a
+  ready job goes. Tested by simulation.
 - `place.rs`: the multi-executor cost model, `wait + ship + run`, and the
   rule that a spare machine only gets what the build machines cannot start.
 - `load.rs`: what a machine has free now. A sampler on each machine reports,
@@ -102,7 +104,8 @@ DRV paths
   matched by options. It also implements `StoreQuery`.
 - `run.rs`: the driver. Admitted jobs run on scoped threads, completions
   come back on a channel, and history and the trace are written from the
-  main thread.
+  main thread. Every 5 s it also looks for stragglers, starts their second
+  runs, and cancels whichever run of a job loses.
 - `main.rs`: the command line.
 
 ## Where the explanations are

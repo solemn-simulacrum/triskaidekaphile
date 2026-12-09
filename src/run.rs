@@ -45,6 +45,10 @@ pub struct TraceEntry {
     pub charge_mem_mb: u32,
     pub expected_s: f64,
     pub ok: bool,
+    /// A second run of a straggler, started on another machine.
+    pub backup: bool,
+    /// Stopped because the job's other run finished first.
+    pub cancelled: bool,
 }
 
 #[derive(Debug, Default)]
@@ -59,6 +63,10 @@ pub struct Report {
     pub lost: Vec<String>,
     /// Jobs placed again after their connection broke.
     pub requeued: usize,
+    /// Stragglers given a second run elsewhere, and how many of those
+    /// second runs finished first.
+    pub backups: usize,
+    pub backups_won: usize,
 }
 
 /// Whether `n`'s outputs will be wanted at home anyway: they are roots, or
@@ -162,6 +170,8 @@ fn lose(
 struct Done {
     node: NodeId,
     on: ExecutorId,
+    ticket: u64,
+    backup: bool,
     est: Estimate,
     started: Duration,
     ended: Duration,
@@ -179,18 +189,115 @@ enum JobError {
     /// A connection broke under it: its executor, or a store its inputs
     /// came from, may be gone. The job is not at fault and goes back.
     Lost(String),
+    /// Its other run finished first.
+    Cancelled,
 }
 
 impl JobError {
     fn message(&self) -> &str {
         match self {
             JobError::Failed(m) | JobError::Lost(m) => m,
+            JobError::Cancelled => "cancelled",
         }
     }
 }
 
-/// How often a spare machine's room is read again: its sampler's period.
-const SPARE_TICK: Duration = Duration::from_secs(5);
+/// Stops one run of a job from the driver's thread, whether the run is
+/// still staging (it then never starts its build) or already building (its
+/// connection is cut, and the daemon kills the build).
+#[derive(Clone)]
+struct Cancel(Arc<Mutex<Cut>>);
+
+enum Cut {
+    Staging,
+    Building(worker::Canceller),
+    /// The run is over; a late cancel must not cut a pooled connection.
+    Ended,
+    Cancelled,
+}
+
+impl Cancel {
+    fn new() -> Cancel {
+        Cancel(Arc::new(Mutex::new(Cut::Staging)))
+    }
+
+    fn fire(&self) {
+        let mut cut = self.0.lock().expect("cancel");
+        if let Cut::Building(c) = &*cut {
+            c.cancel();
+        }
+        if !matches!(*cut, Cut::Ended) {
+            *cut = Cut::Cancelled;
+        }
+    }
+
+    /// False if the run was cancelled before its build began.
+    fn arm(&self, c: worker::Canceller) -> bool {
+        let mut cut = self.0.lock().expect("cancel");
+        match *cut {
+            Cut::Cancelled => false,
+            _ => {
+                *cut = Cut::Building(c);
+                true
+            }
+        }
+    }
+
+    /// Ends the run; true if it had been cancelled.
+    fn end(&self) -> bool {
+        let mut cut = self.0.lock().expect("cancel");
+        let was = matches!(*cut, Cut::Cancelled);
+        *cut = Cut::Ended;
+        was
+    }
+}
+
+fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool) -> TraceEntry {
+    let used = d.result.as_ref().ok();
+    TraceEntry {
+        name: n.class.name().to_string(),
+        pname: n.pname.clone(),
+        class: n.class.label(),
+        executor: exec.name.clone(),
+        start_s: d.started.as_secs_f64(),
+        end_s: d.ended.as_secs_f64(),
+        stage_s: d.staged.took.as_secs_f64(),
+        staged_paths: d.staged.copied + d.staged.substituted,
+        cpu_s: used.and_then(|u| u.cpu).map(|c| c.as_secs_f64()),
+        peak_mem_mb: used
+            .and_then(|u| u.peak_mem)
+            .map(|b| b as f64 / (1u64 << 20) as f64),
+        io_mb: used
+            .and_then(|u| u.io_bytes)
+            .map(|b| b as f64 / (1u64 << 20) as f64),
+        io_ops: used.and_then(|u| u.io_ops),
+        charge_cpu_milli: d.est.charge.cpu_milli,
+        charge_mem_mb: d.est.charge.mem_mb,
+        expected_s: d.est.duration.as_secs_f64(),
+        ok: d.result.is_ok() && !cancelled,
+        backup: d.backup,
+        cancelled,
+    }
+}
+
+/// One run in flight, as the driver tracks it.
+struct Live {
+    ticket: u64,
+    on: ExecutorId,
+    started: Duration,
+    cancel: Cancel,
+}
+
+/// A build is a straggler once it has run this many times its expected
+/// time on its machine...
+const STRAGGLER_FACTOR: f64 = 2.0;
+/// ...and this much longer than expected: short jobs' estimates are rough,
+/// and a backup costs a staging.
+const STRAGGLER_MIN_OVER: Duration = Duration::from_secs(30);
+
+/// How often the driver looks again with no job ending: a watched machine's
+/// room (its sampler's period) and stragglers change with time alone.
+const TICK: Duration = Duration::from_secs(5);
 
 /// Attempts at one job before a broken connection counts as its failure:
 /// enough to ride out one lost machine and a stale connection to another.
@@ -217,10 +324,29 @@ fn request(class: &Class) -> Vec<DerivedPath> {
     }
 }
 
-fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measured, JobError> {
+fn build(exec: &Executor, opts: &Options, req: &[DerivedPath], cancel: &Cancel) -> Result<Measured, JobError> {
     let mut c = exec
         .checkout_with(Some(opts))
         .map_err(|e| JobError::Lost(e.to_string()))?;
+    if !cancel.arm(c.canceller()) {
+        exec.give_back(c);
+        return Err(JobError::Cancelled);
+    }
+    let (r, reusable) = build_on(&mut c, req);
+    // ended before the connection goes back, so no late cancel cuts it in
+    // the pool
+    if cancel.end() {
+        // whatever the cut connection made of it
+        return Err(JobError::Cancelled);
+    }
+    if reusable {
+        exec.give_back(c);
+    }
+    r
+}
+
+/// The build's result, and whether the connection is fit for another op.
+fn build_on(c: &mut worker::Connection, req: &[DerivedPath]) -> (Result<Measured, JobError>, bool) {
     let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, JobError>> {
         let mark = c.usage_mark();
         let before = c.children_cpu();
@@ -247,17 +373,11 @@ fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measure
             io_ops: used.map(|u| u.io_ops),
         }))
     };
-    match run(&mut c) {
-        Ok(r) => {
-            exec.give_back(c);
-            r
-        }
+    match run(c) {
+        Ok(r) => (r, true),
         // a daemon-side error ends the op cleanly; an IO error may not have
-        Err(e @ worker::Error::Daemon(_)) => {
-            exec.give_back(c);
-            Err(JobError::Failed(e.to_string()))
-        }
-        Err(e) => Err(JobError::Lost(e.to_string())),
+        Err(e @ worker::Error::Daemon(_)) => (Err(JobError::Failed(e.to_string())), true),
+        Err(e) => (Err(JobError::Lost(e.to_string())), false),
     }
 }
 
@@ -410,6 +530,8 @@ impl Driver<'_> {
         let mut attempts = vec![0u32; plan.nodes.len()];
         let mut running: Vec<BTreeMap<NodeId, (Duration, Resources)>> =
             vec![BTreeMap::new(); executors.len()];
+        let mut live: BTreeMap<NodeId, Vec<Live>> = BTreeMap::new();
+        let mut next_ticket = 0u64;
 
         thread::scope(|s| {
             while !sched.finished() {
@@ -419,6 +541,34 @@ impl Driver<'_> {
                     let id = ExecutorId::from_ix(i);
                     let used = sched.executors()[i].used;
                     sched.set_capacity(id, e.capacity(used));
+                }
+                // Builds running far past their estimate, longest first. A
+                // machine can be slower than its probe says: its disk shared
+                // with someone's compiles, its owner back, its cpu throttled.
+                // A job that ran t is expected to need about t more, so a
+                // second run that would finish sooner than that, somewhere
+                // with room now, goes ahead; whichever run ends first wins.
+                // The bench run that called for this had gnused 2073 s on
+                // luna, 67 s of it cpu, while Callisto idled.
+                let now = t0.elapsed();
+                let mut stragglers: Vec<(NodeId, ExecutorId, Duration, Duration)> = Vec::new();
+                if executors.len() > 1 {
+                    for (&node, runs) in &live {
+                        let ([l], Class::Build { .. }) = (&runs[..], &plan.node(node).class) else {
+                            continue;
+                        };
+                        let State::Running { first, backup: None } = sched.state(node) else {
+                            continue;
+                        };
+                        let expected = first.est.duration.mul_f64(executors[l.on.ix()].speed);
+                        let ran = now.saturating_sub(l.started);
+                        if ran.as_secs_f64() >= expected.as_secs_f64() * STRAGGLER_FACTOR
+                            && ran >= expected + STRAGGLER_MIN_OVER
+                        {
+                            stragglers.push((node, l.on, ran, expected));
+                        }
+                    }
+                    stragglers.sort_by_key(|&(n, _, ran, _)| (std::cmp::Reverse(ran), n));
                 }
                 let ends: Vec<Vec<(Duration, Resources)>> = running
                     .iter()
@@ -431,6 +581,7 @@ impl Driver<'_> {
                         (0..plan.nodes.len())
                             .map(|i| NodeId(i as u32))
                             .filter(|&n| sched.state(n) == State::Ready)
+                            .chain(stragglers.iter().map(|&(n, ..)| n))
                             .map(|n| (n, need_of(n)))
                             .collect()
                     } else {
@@ -449,7 +600,7 @@ impl Driver<'_> {
                     holdings: &holdings,
                     substitutable: &sub_bytes,
                     running: std::cell::RefCell::new(ends),
-                    now: t0.elapsed(),
+                    now,
                     log: !quiet,
                 };
                 let admitted = sched.admit(|n, views| placer.place(n, views));
@@ -470,7 +621,43 @@ impl Driver<'_> {
                     eprintln!("[{:7.1}s] FAIL  {} {}: {why}", t0.elapsed().as_secs_f64(), n.class.label(), n.class.name());
                     report.failed.push((n.class.name().to_string(), why));
                 }
-                for Admission { node, on, est } in admitted {
+                // after admission: a backup takes only room no ready job took
+                let mut backups = Vec::new();
+                for (node, from, ran, expected) in stragglers {
+                    let n = plan.node(node);
+                    let views = sched.executors().to_vec();
+                    let best = views
+                        .iter()
+                        .filter(|v| {
+                            v.id != from
+                                && v.health == Health::Up
+                                && executors[v.id.ix()].platform.can_build(&n.system, &n.features)
+                        })
+                        .map(|v| (v.id, placer.terms(node, v)))
+                        .filter(|(_, t)| t.fits && t.total() < ran)
+                        .min_by_key(|(_, t)| t.total());
+                    if let Some((on, t)) = best {
+                        eprintln!(
+                            "[{:7.1}s] slow  {} on {}: {:.0}s against {:.0}s expected; a second run on {} (expected {:.0}s)",
+                            now.as_secs_f64(),
+                            n.class.name(),
+                            executors[from.ix()].name,
+                            ran.as_secs_f64(),
+                            expected.as_secs_f64(),
+                            executors[on.ix()].name,
+                            t.total().as_secs_f64()
+                        );
+                        sched.back_up(node, on, t.est);
+                        placer.running.borrow_mut()[on.ix()].push((now + t.run, t.est.charge));
+                        report.backups += 1;
+                        backups.push(Admission { node, on, est: t.est });
+                    }
+                }
+                let launches = admitted
+                    .into_iter()
+                    .map(|a| (a, false))
+                    .chain(backups.into_iter().map(|a| (a, true)));
+                for (Admission { node, on, est }, backup) in launches {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
                     let cores = if exec.is_spare() {
@@ -505,7 +692,7 @@ impl Driver<'_> {
                         eprintln!(
                             "[{:7.1}s] start {:<10} {} ({lane}) on {}",
                             t0.elapsed().as_secs_f64(),
-                            n.class.label(),
+                            if backup { "backup" } else { n.class.label() },
                             n.class.name(),
                             exec.name
                         );
@@ -516,6 +703,15 @@ impl Driver<'_> {
                         node,
                         (t0.elapsed() + est.duration.mul_f64(speed), est.charge),
                     );
+                    let ticket = next_ticket;
+                    next_ticket += 1;
+                    let cancel = Cancel::new();
+                    live.entry(node).or_default().push(Live {
+                        ticket,
+                        on,
+                        started: t0.elapsed(),
+                        cancel: cancel.clone(),
+                    });
                     let need = need_of(node);
                     let req = request(&n.class);
                     let (tx, holdings, sources, substitutable) =
@@ -535,7 +731,7 @@ impl Driver<'_> {
                             (Staged::default(), r)
                         } else {
                             match stage::stage(sources, on, &need, substitutable, holdings) {
-                                Ok(st) => (st, build(exec, &opts, &req)),
+                                Ok(st) => (st, build(exec, &opts, &req, &cancel)),
                                 Err(e) => (
                                     Staged::default(),
                                     Err(JobError::Lost(format!("staging inputs: {e}"))),
@@ -545,6 +741,8 @@ impl Driver<'_> {
                         let _ = tx.send(Done {
                             node,
                             on,
+                            ticket,
+                            backup,
                             est,
                             started,
                             ended: t0.elapsed(),
@@ -556,24 +754,68 @@ impl Driver<'_> {
                 if sched.finished() {
                     break;
                 }
-                // a watched machine's room changes with no job ending, so
-                // the loop also wakes on its readings
-                let mut d = if executors.iter().any(|e| e.watch.is_some()) {
-                    match rx.recv_timeout(SPARE_TICK) {
-                        Ok(d) => d,
-                        Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                        Err(e) => panic!("job threads gone: {e}"),
-                    }
-                } else {
-                    assert!(
-                        sched.running() > 0,
-                        "scheduler admitted nothing and nothing runs"
-                    );
-                    rx.recv().expect("a running job reports back")
+                assert!(
+                    sched.running() > 0 || executors.iter().any(|e| e.watch.is_some()),
+                    "scheduler admitted nothing and nothing runs"
+                );
+                // a watched machine's room and a straggler change with no job
+                // ending, so the loop also wakes on a tick
+                let mut d = match rx.recv_timeout(TICK) {
+                    Ok(d) => d,
+                    Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(e) => panic!("job threads gone: {e}"),
                 };
-                running[d.on.ix()].remove(&d.node);
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];
+                let Some(i) = live
+                    .get(&d.node)
+                    .and_then(|v| v.iter().position(|l| l.ticket == d.ticket))
+                else {
+                    // a run cancelled when its other run finished, and
+                    // released then
+                    report.trace.push(trace_entry(n, exec, &d, true));
+                    continue;
+                };
+                let runs = live.get_mut(&d.node).expect("live");
+                runs.remove(i);
+                running[d.on.ix()].remove(&d.node);
+                if !runs.is_empty() {
+                    if let Err(e) = &d.result {
+                        // the other run may still finish it
+                        eprintln!(
+                            "[{:7.1}s] DROP  {} {} on {}: {}; its other run goes on",
+                            d.ended.as_secs_f64(),
+                            n.class.label(),
+                            n.class.name(),
+                            exec.name,
+                            e.message().lines().next().unwrap_or("")
+                        );
+                        sched.drop_run(d.node, d.on);
+                        report.trace.push(trace_entry(n, exec, &d, false));
+                        if matches!(e, JobError::Lost(_)) {
+                            for e in find_lost(executors, &sched) {
+                                total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                                report.lost.push(executors[e.ix()].name.clone());
+                            }
+                        }
+                        continue;
+                    }
+                }
+                for o in live.remove(&d.node).unwrap_or_default() {
+                    o.cancel.fire();
+                    running[o.on.ix()].remove(&d.node);
+                    eprintln!(
+                        "[{:7.1}s] stop  {} on {}: its {} finished first on {}",
+                        d.ended.as_secs_f64(),
+                        n.class.name(),
+                        executors[o.on.ix()].name,
+                        if d.backup { "second run" } else { "first run" },
+                        exec.name
+                    );
+                    if d.backup {
+                        report.backups_won += 1;
+                    }
+                }
                 if let Err(JobError::Lost(why)) = &d.result {
                     attempts[d.node.ix()] += 1;
                     eprintln!(
@@ -736,39 +978,7 @@ impl Driver<'_> {
                         report.failed.push((n.class.name().to_string(), e.message().to_string()));
                     }
                 }
-                report.trace.push(TraceEntry {
-                    name: n.class.name().to_string(),
-                    pname: n.pname.clone(),
-                    class: n.class.label(),
-                    executor: exec.name.clone(),
-                    start_s: d.started.as_secs_f64(),
-                    end_s: d.ended.as_secs_f64(),
-                    stage_s: d.staged.took.as_secs_f64(),
-                    staged_paths: d.staged.copied + d.staged.substituted,
-                    cpu_s: d
-                        .result
-                        .as_ref()
-                        .ok()
-                        .and_then(|u| u.cpu)
-                        .map(|c| c.as_secs_f64()),
-                    peak_mem_mb: d
-                        .result
-                        .as_ref()
-                        .ok()
-                        .and_then(|u| u.peak_mem)
-                        .map(|b| b as f64 / (1u64 << 20) as f64),
-                    io_mb: d
-                        .result
-                        .as_ref()
-                        .ok()
-                        .and_then(|u| u.io_bytes)
-                        .map(|b| b as f64 / (1u64 << 20) as f64),
-                    io_ops: d.result.as_ref().ok().and_then(|u| u.io_ops),
-                    charge_cpu_milli: d.est.charge.cpu_milli,
-                    charge_mem_mb: d.est.charge.mem_mb,
-                    expected_s: d.est.duration.as_secs_f64(),
-                    ok,
-                });
+                report.trace.push(trace_entry(n, exec, &d, false));
                 sched.complete(d.node, ok);
                 // what this build measured is in history now: what is still
                 // to run is costed again, and the critical path with it

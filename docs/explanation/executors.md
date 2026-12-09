@@ -110,6 +110,45 @@ process or a user session, and would read as the owner's. When two
 machines would finish a job equally soon, the one with more cpu free gets
 it; ties used to go to home.
 
+## Machines slower than they look
+
+A machine's probe and its load can both look fine while its builds crawl.
+On 2026-12-09, luna probed as the faster machine (speed 0.55 against
+Callisto's 0.89) with cpu to spare. But its build directory shares a btrfs
+disk with another session's cargo test loops, Prometheus and the media
+stack, and its I/O pressure sat at 17% "full". `gnused` took 2,073 s, 67 s
+of it cpu; `ncurses` 1,224 s, `gnugrep` 1,640 s. Callisto finished its own
+builds by 104 s and sat idle for the remaining half hour. Nix with its build pool
+took 484 s.
+
+The cause there was the disk, but it could as well be an owner, a throttled
+cpu, or a flaky link, so the remedy does not guess at it. A build becomes a
+**straggler** once it has run twice its expected time on its machine and at
+least 30 s more. A job that has run that long is expected to need about as
+long again. If another machine has room now (after admission, so only room
+no ready job took) and would finish it, staging included, sooner than
+that, the job gets a **second run** there. Whichever run finishes first
+completes the job; the other is cancelled, and its late report is ignored.
+A run that fails or loses its connection while the other goes on is
+dropped, not failed.
+
+Cancelling cuts the run's connection. The daemon at the other end notices
+its client gone (Nix's `MonitorFdHup`), and kills the build and its output
+lock with it. That is what makes the second run's output usable at home
+straight away: copying a path into a store waits on a build holding its
+lock. On a socket the connection is shut down. Over ssh, and for a local
+`nix-daemon --stdio`, the child gets SIGTERM, which Nix turns into an
+interrupt. SIGKILL would leave a local daemon's builder running.
+
+Tested with `bench/straggler.nix`: four leaves that sleep 400 s on a chosen
+cpu model and 5 s elsewhere.
+
+- **luna slow:** the leaf luna ran was backed up at 70 s (34 s expected).
+  The second run finished on Callisto at 76 s, luna's build was stopped,
+  and the whole run took 76 s.
+- **Callisto slow:** all three of its leaves were backed up on luna. The
+  run took 56 s, and no `sleep` was left on Callisto afterwards.
+
 ## Build machines and spare machines
 
 Not every machine in a pool is there to build. A build machine (`--store`)
