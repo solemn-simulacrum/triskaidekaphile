@@ -97,9 +97,15 @@ the run's 51 minutes.
 So every machine whose builds run in `nix-daemon.service` (the system
 daemon, a host over plain `ssh-ng://`) is watched: a sampler on it reports,
 every 5 s, the cpu its owner uses and the cpu the daemon's builds use
-(`src/load.rs`). Its free room is its size, less the owner's average use
-over the last 15 s, less whatever the builds use beyond what they were
-charged. A chroot store is not watched: its builds run under vanalles' own
+(`src/load.rs`). A build machine's cpu capacity is what its owner left over
+the last 15 s, times 1.5. A build is charged its average parallelism, but
+builds alternate serial phases with bursts on every core, and charges
+summed to exactly the machine left cores idle: alone on luna, 4-5 builds
+ran where Nix ran 8, and took 1,598 s to Nix's 1,309 s. Cpu is shared by
+time, so running over costs little; memory is never overcommitted. A build
+machine with nothing of ours on it always takes a job, however busy its
+owner: once, another load took luna for a while, and the run sat idle for
+200 s. A chroot store is not watched: its builds run under vanalles' own
 process or a user session, and would read as the owner's. When two
 machines would finish a job equally soon, the one with more cpu free gets
 it; ties used to go to home.

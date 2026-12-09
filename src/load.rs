@@ -99,16 +99,30 @@ const OWNER_MEM_MB: u32 = 2048;
 /// come and go and none of them is someone at the keyboard.
 const WINDOW: usize = 3;
 
+/// How far a build machine's cpu is charged past what its owner leaves.
+/// A build is charged its average parallelism, but builds alternate serial
+/// phases (configure, linking, single-threaded tests) with bursts on every
+/// core, and charges summed to the machine's size left cores idle: on the
+/// wide bench, alone on luna, 4-5 builds ran where Nix ran 8 and finished
+/// in 1,309 s against 1,598 s. Cpu is shared by time, so running over costs
+/// little; memory is not, and is never overcommitted.
+pub const CPU_OVERCOMMIT: f64 = 1.5;
+
 /// The capacity to give the scheduler for a machine of size `total` with
-/// `used` charged to the jobs running there, from its recent readings. Its
-/// free room (capacity less `used`) is then the machine less its owner's
-/// use, less what the builds really use where that exceeds their charges.
+/// `used` charged to the jobs running there, from its recent readings.
+///
+/// A build machine's cpu is what its owner leaves, times `CPU_OVERCOMMIT`,
+/// and never so little that nothing of ours runs there: when another load
+/// took all of luna for a while, a run sat idle for 200 s. A spare machine
+/// lends strictly: its owner's highest recent use and a share always left
+/// to them are taken out, and so is whatever the builds already there use
+/// beyond their charges.
 pub fn capacity(total: Resources, used: Resources, recent: &VecDeque<Reading>, lending: Lending) -> Resources {
     let Some(last) = recent.back() else {
         return match lending {
             // nothing read yet: a build machine is taken at its size, a
             // spare one lends nothing until it has been looked at
-            Lending::All => total,
+            Lending::All => overcommitted(total),
             Lending::Spare => Resources {
                 cpu_milli: 0,
                 mem_mb: 0,
@@ -117,27 +131,41 @@ pub fn capacity(total: Resources, used: Resources, recent: &VecDeque<Reading>, l
         };
     };
     let n = recent.len() as u32;
-    let (owner_cpu, reserve_cpu, reserve_mem, build_mem) = match lending {
-        Lending::All => (
-            recent.iter().map(|r| r.owner_cpu_milli).sum::<u32>() / n,
-            0,
-            0,
-            recent.iter().map(|r| r.build_mem_mb).sum::<u32>() / n,
-        ),
-        Lending::Spare => (
-            recent.iter().map(|r| r.owner_cpu_milli).max().unwrap_or(0),
-            OWNER_CPU_MILLI,
-            OWNER_MEM_MB,
-            recent.iter().map(|r| r.build_mem_mb).min().unwrap_or(0),
-        ),
-    };
-    // builds using more than they were charged take that from the room
-    let excess = last.build_cpu_milli.saturating_sub(used.cpu_milli);
+    match lending {
+        Lending::All => {
+            let owner = recent.iter().map(|r| r.owner_cpu_milli).sum::<u32>() / n;
+            let build_mem = recent.iter().map(|r| r.build_mem_mb).sum::<u32>() / n;
+            let left = f64::from(total.cpu_milli.saturating_sub(owner));
+            let mut cpu = (left * CPU_OVERCOMMIT) as u32;
+            if used.cpu_milli == 0 {
+                cpu = cpu.max(total.cpu_milli);
+            }
+            Resources {
+                cpu_milli: cpu,
+                mem_mb: total.mem_mb.min(build_mem),
+                ..total
+            }
+        }
+        Lending::Spare => {
+            let owner = recent.iter().map(|r| r.owner_cpu_milli).max().unwrap_or(0);
+            let build_mem = recent.iter().map(|r| r.build_mem_mb).min().unwrap_or(0);
+            // builds using more than they were charged take that from the room
+            let excess = last.build_cpu_milli.saturating_sub(used.cpu_milli);
+            Resources {
+                cpu_milli: total
+                    .cpu_milli
+                    .saturating_sub(owner + OWNER_CPU_MILLI + excess),
+                mem_mb: total.mem_mb.min(build_mem.saturating_sub(OWNER_MEM_MB)),
+                ..total
+            }
+        }
+    }
+}
+
+/// A build machine not watched: its size, its cpu overcommitted.
+pub fn overcommitted(total: Resources) -> Resources {
     Resources {
-        cpu_milli: total
-            .cpu_milli
-            .saturating_sub(owner_cpu + reserve_cpu + excess),
-        mem_mb: total.mem_mb.min(build_mem.saturating_sub(reserve_mem)),
+        cpu_milli: (f64::from(total.cpu_milli) * CPU_OVERCOMMIT) as u32,
         ..total
     }
 }
@@ -230,20 +258,27 @@ mod tests {
     }
 
     #[test]
-    fn a_busy_home_server_has_less_room_than_its_size() {
-        // luna: 2.5 cores of services, builds using what they were charged
-        let q = VecDeque::from([r(2500, 3000, 20000)]);
+    fn a_busy_home_server_lends_what_its_services_leave_overcommitted() {
+        // luna: 2 cores of services; 6 left, charged up to 9
+        let q = VecDeque::from([r(2000, 3000, 20000)]);
         let cap = capacity(MACHINE, used(3000), &q, Lending::All);
-        assert_eq!(cap.cpu_milli, 8000 - 2500);
-        assert_eq!(cap.saturating_sub(used(3000)).cpu_milli, 2500);
+        assert_eq!(cap.cpu_milli, 9000);
     }
 
     #[test]
-    fn builds_using_more_than_charged_take_it_from_the_room() {
-        // charged 4 cores, really using 7: free is 8 - 0 - 7 = 1
-        let q = VecDeque::from([r(0, 7000, 20000)]);
-        let cap = capacity(MACHINE, used(4000), &q, Lending::All);
-        assert_eq!(cap.saturating_sub(used(4000)).cpu_milli, 1000);
+    fn a_build_machine_taken_by_something_else_still_runs_one_job() {
+        let q = VecDeque::from([r(8000, 0, 20000)]);
+        assert_eq!(capacity(MACHINE, used(0), &q, Lending::All).cpu_milli, 8000);
+        // and nothing more once it does
+        assert_eq!(capacity(MACHINE, used(4000), &q, Lending::All).cpu_milli, 0);
+    }
+
+    #[test]
+    fn builds_over_running_their_charge_take_from_a_desktops_room() {
+        // charged 2 cores, really using 4: 8 - 0.1 - 1 - 2 over
+        let q = VecDeque::from([r(100, 4000, 20000)]);
+        let cap = capacity(MACHINE, used(2000), &q, Lending::Spare);
+        assert_eq!(cap.cpu_milli, 8000 - 100 - 1000 - 2000);
     }
 
     #[test]
@@ -262,9 +297,9 @@ mod tests {
         let cap = capacity(MACHINE, used(0), &q, Lending::Spare);
         assert_eq!(cap.cpu_milli, 1000);
         assert_eq!(cap.mem_mb, 9000 - 2048);
-        // where a build machine would average it out
-        let cap = capacity(MACHINE, used(0), &q, Lending::All);
-        assert_eq!(cap.cpu_milli, 8000 - 2066);
+        // where a build machine would average it out, and overcommit
+        let cap = capacity(MACHINE, used(2000), &q, Lending::All);
+        assert_eq!(cap.cpu_milli, ((8000 - 2066) as f64 * 1.5) as u32);
         // a desktop fully in use lends nothing
         let busy = VecDeque::from([r(8000, 0, 1000)]);
         let cap = capacity(MACHINE, used(0), &busy, Lending::Spare);
@@ -274,7 +309,7 @@ mod tests {
     #[test]
     fn before_the_first_reading() {
         let none = VecDeque::new();
-        assert_eq!(capacity(MACHINE, used(0), &none, Lending::All), MACHINE);
+        assert_eq!(capacity(MACHINE, used(0), &none, Lending::All), overcommitted(MACHINE));
         let cap = capacity(MACHINE, used(0), &none, Lending::Spare);
         assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
     }

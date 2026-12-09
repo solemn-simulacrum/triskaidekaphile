@@ -101,7 +101,7 @@ impl Executor {
         };
         match &self.watch {
             Some(w) => w.capacity(self.cap, used, lending),
-            None => self.cap,
+            None => crate::load::overcommitted(self.cap),
         }
     }
 
