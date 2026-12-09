@@ -126,8 +126,10 @@ cpu, or a flaky link, so the remedy does not guess at it. A build becomes a
 **straggler** once it has run twice its expected time on its machine and at
 least 30 s more. A job that has run that long is expected to need about as
 long again. If another machine has room now (after admission, so only room
-no ready job took) and would finish it, staging included, sooner than
-that, the job gets a **second run** there. Whichever run finishes first
+no ready job took) and would finish it, staging included, in under half
+that, the job gets a **second run** there. The margin is from the bench:
+without it, ordinary misestimates (up to 1.8× on the wide set) started 19
+second runs in one set, and the first run won every time. Whichever run finishes first
 completes the job; the other is cancelled, and its late report is ignored.
 A run that fails or loses its connection while the other goes on is
 dropped, not failed.

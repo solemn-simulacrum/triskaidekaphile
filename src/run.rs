@@ -294,6 +294,12 @@ const STRAGGLER_FACTOR: f64 = 2.0;
 /// ...and this much longer than expected: short jobs' estimates are rough,
 /// and a backup costs a staging.
 const STRAGGLER_MIN_OVER: Duration = Duration::from_secs(30);
+/// A second run starts only if it would finish within this share of the
+/// time the first has run. "A job that ran t needs about t more" is a weak
+/// guess for a job just past its estimate: with a margin of 1, the bench's
+/// ordinary misestimates (up to 1.8x) started 19 second runs in one set,
+/// and every first run finished first, typically seconds later.
+const BACKUP_MARGIN: f64 = 0.5;
 
 /// How often the driver looks again with no job ending: a watched machine's
 /// room (its sampler's period) and stragglers change with time alone.
@@ -546,7 +552,7 @@ impl Driver<'_> {
                 // machine can be slower than its probe says: its disk shared
                 // with someone's compiles, its owner back, its cpu throttled.
                 // A job that ran t is expected to need about t more, so a
-                // second run that would finish sooner than that, somewhere
+                // second run that would finish well within that, somewhere
                 // with room now, goes ahead; whichever run ends first wins.
                 // The bench run that called for this had gnused 2073 s on
                 // luna, 67 s of it cpu, while Callisto idled.
@@ -634,7 +640,7 @@ impl Driver<'_> {
                                 && executors[v.id.ix()].platform.can_build(&n.system, &n.features)
                         })
                         .map(|v| (v.id, placer.terms(node, v)))
-                        .filter(|(_, t)| t.fits && t.total() < ran)
+                        .filter(|(_, t)| t.fits && t.total() < ran.mul_f64(BACKUP_MARGIN))
                         .min_by_key(|(_, t)| t.total());
                     if let Some((on, t)) = best {
                         eprintln!(
