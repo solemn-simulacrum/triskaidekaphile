@@ -107,25 +107,31 @@ fn parse_args() -> Result<Args, String> {
     Ok(a)
 }
 
+/// An executor that answered: described, and through a handshake with its
+/// daemon, so a store that cannot be reached is found here and not in the
+/// middle of a run.
 fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Executor, String> {
     let transport = Transport::parse(url)?;
-    let mut cap = match url.strip_prefix("ssh-ng://") {
+    let (machine, iops) = match url.strip_prefix("ssh-ng://") {
         Some(rest) => {
             let host = rest.split(['?', '/']).next().unwrap_or(rest);
-            executor::ssh_capacity(host, net_slots)
-                .ok_or_else(|| format!("cannot ask {host} for its cores and memory over ssh"))?
+            // not asked over ssh yet: a remote disk never binds
+            (executor::describe_ssh(host)?, executor::SSD_IOPS)
         }
-        None => executor::local_capacity(net_slots, &local_store_dir(url)),
+        None => (
+            executor::describe_local()?,
+            executor::disk_iops_under(&local_store_dir(url)),
+        ),
     };
-    if let Some(n) = disk_iops {
-        cap.disk_iops = n;
-    }
-    Ok(Executor::new(url.to_string(), transport, cap))
+    let cap = machine.capacity(net_slots, disk_iops.unwrap_or(iops));
+    let e = Executor::new(url.to_string(), transport, cap, machine.platform);
+    let c = e.checkout().map_err(|err| format!("{url}: {err}"))?;
+    e.give_back(c);
+    Ok(e)
 }
 
-/// `, Nix 2.x, trusted` from one connection, which also proves the store is
-/// reachable before anything is planned. Copying an unsigned path in and
-/// adding a substituter both need `trusted`.
+/// `, Nix 2.x, trusted`. Copying an unsigned path in and adding a
+/// substituter both need `trusted`.
 fn daemon_line(e: &Executor) -> String {
     match e.checkout() {
         Ok(c) => {
@@ -140,6 +146,32 @@ fn daemon_line(e: &Executor) -> String {
         }
         Err(err) => format!(", unreachable: {err}"),
     }
+}
+
+/// Every store at once, since an unreachable host costs its connect timeout.
+/// Home must answer; any other store that does not is left out, so a pool
+/// of machines that come and go is used as it is today.
+fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
+    let opened: Vec<Result<Executor, String>> = std::thread::scope(|s| {
+        let handles: Vec<_> = args
+            .stores
+            .iter()
+            .map(|url| s.spawn(move || open_executor(url, args.net_slots, args.disk_iops)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("opening an executor"))
+            .collect()
+    });
+    let mut executors = Vec::new();
+    for (i, r) in opened.into_iter().enumerate() {
+        match r {
+            Ok(e) => executors.push(e),
+            Err(e) if i == 0 => return Err(format!("home store: {e}")),
+            Err(e) => eprintln!("vanalles: leaving out {}: {e}", args.stores[i]),
+        }
+    }
+    Ok(executors)
 }
 
 /// Where a local store's files are: a chroot store's root, else the store.
@@ -169,6 +201,7 @@ fn describe(e: &Estimate) -> String {
     let src = match e.source {
         Source::Prior => "prior",
         Source::Link => "link",
+        Source::Learned(Tier::Exact) => "learned:exact",
         Source::Learned(Tier::Pname) => "learned:pname",
         Source::Learned(Tier::Shape) => "learned:shape",
     };
@@ -249,21 +282,18 @@ fn main() -> ExitCode {
 }
 
 fn real_main(args: Args) -> Result<ExitCode, String> {
-    let executors = args
-        .stores
-        .iter()
-        .map(|s| open_executor(s, args.net_slots, args.disk_iops))
-        .collect::<Result<Vec<_>, _>>()?;
+    let executors = open_executors(&args)?;
     let local = open_executor("daemon", args.net_slots, args.disk_iops)?;
     for e in &executors {
         let c = e.cap;
         eprintln!(
-            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s{}",
+            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s, {}{}",
             e.name,
             c.cpu_milli / 1000,
             c.mem_mb,
             c.net_slots,
             c.disk_iops,
+            e.platform.systems.iter().cloned().collect::<Vec<_>>().join(" "),
             daemon_line(e)
         );
     }
@@ -350,6 +380,26 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
 
+    // before anything runs, not when the first such job is reached
+    let homeless: Vec<String> = plan
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.class, Class::Fetch { .. } | Class::Build { .. }))
+        .filter(|n| {
+            !executors
+                .iter()
+                .any(|e| e.platform.can_build(&n.system, &n.features))
+        })
+        .map(|n| format!("{} ({})", n.class.name(), n.system))
+        .collect();
+    if !homeless.is_empty() {
+        return Err(format!(
+            "no executor can build {}: {}",
+            if homeless.len() == 1 { "this" } else { "these" },
+            homeless.join(", ")
+        ));
+    }
+
     // temp roots on a connection held for the whole run, so nothing this
     // run produces is collected before its consumer reads it
     let mut roots = executors[0].checkout().map_err(|e| e.to_string())?;
@@ -399,6 +449,18 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         report.failed.len(),
         report.skipped
     );
+    if !report.lost.is_empty() || report.requeued > 0 {
+        eprintln!(
+            "lost {} executor(s){}; {} job(s) placed again",
+            report.lost.len(),
+            if report.lost.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", report.lost.join(", "))
+            },
+            report.requeued
+        );
+    }
     if report.return_home.copied > 0 {
         eprintln!(
             "copied {} paths ({}) home in {:.1}s",

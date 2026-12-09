@@ -6,12 +6,18 @@ Where a job's cost comes from, and what is still a guess.
 
 History is never keyed on the drv path. A drv path changes with every edit
 beneath it, so a history keyed on it is empty exactly when it is wanted.
-iets' executors proposal makes the same argument. There are two keys
+iets' executors proposal makes the same argument. There are three keys
 instead, asked in order:
 
-1. **pname**: `build:x86_64-linux:ripgrep`. The same package at another
-   version, or over other inputs, is assumed to cost what it did last time.
-2. **shape**: `build:x86_64-linux:shape:81a8350dda9cf48f`. The shape is a
+1. **exact**: `build:x86_64-linux:openssl:shape:81a8350dda9cf48f`, the pname
+   and the shape together. This is the same derivation but for its inputs'
+   store paths and its version. When a library low in the graph changes,
+   every derivation above it gets a new drv path and an output no cache
+   has, and each of them is still the build it was. Its cost is assumed
+   unchanged.
+2. **pname**: `build:x86_64-linux:openssl`. The same package built another
+   way: other flags, another nixpkgs' recipe.
+3. **shape**: `build:x86_64-linux:shape:81a8350dda9cf48f`. The shape is a
    hash of the builder, its arguments, the environment and the kinds of
    input. Store paths, the derivation's own name, pname and version, long
    hashes and URL paths are blanked first, and every fixed-output input
@@ -22,11 +28,19 @@ On the precompile bench, all 133 crate unpack builds have one shape, all 23
 uncached crate downloads have another, and every other derivation has a
 shape of its own. A crate never built before therefore starts from the
 cohort's measured costs instead of a 60 s prior. Every job is recorded under
-both keys. `vanalles plan` prints which tier each estimate came from
-(`learned:pname`, `learned:shape`, `link`, `prior`).
+all three keys. `vanalles plan` prints which tier each estimate came from
+(`learned:exact`, `learned:pname`, `learned:shape`, `link`, `prior`).
 
-Both keys are coarse. Two unrelated derivations can share a pname or a shape.
-That is acceptable for a prior, and it must not be trusted as more than one.
+The lower two keys are coarse. Two unrelated derivations can share a pname
+or a shape. That is acceptable for a prior, and it must not be trusted as
+more than one. Only an exact sample is compared with a run to learn how
+fast a host is.
+
+Times are kept in the seconds of a speed-1.0 host: a run's wall and cpu
+time are divided by its host's learned speed before they are recorded, and
+the placer multiplies estimates by the speed of the host it considers.
+Recording raw times would let whichever host ran a job first define its
+cost, and every host's speed would then be measured against that one.
 
 Rates belong to a host, not to a derivation: download bytes per second
 (`local`, `ssh:HOST`), copy bytes per second into a host (`copy:HOST`), and

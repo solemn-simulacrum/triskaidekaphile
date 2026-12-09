@@ -442,7 +442,7 @@ mod tests {
                 3000,
                 1000,
                 Duration::from_secs(100),
-                Source::Learned(Tier::Pname)
+                Source::Learned(Tier::Exact)
             )
         );
     }

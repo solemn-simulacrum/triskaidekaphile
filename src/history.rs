@@ -2,16 +2,20 @@
 //! guesses.
 //!
 //! Never keyed on a drv path: a drv path changes with every edit beneath
-//! it, so its history is empty exactly when it is wanted. Two tiers instead,
-//! asked in order:
+//! it, so its history is empty exactly when it is wanted. Three tiers
+//! instead, asked in order:
 //!
-//! 1. kind, system and pname: the same package at another version or over
-//!    other inputs;
-//! 2. kind, system and shape (`crate::store::shape`): another derivation
-//!    built the same way, such as the unpack build of a crate never seen.
+//! 1. kind, system, pname and shape (`crate::store::shape`): this
+//!    derivation, but for its inputs' store paths and its version. When
+//!    a dependency changes, every derivation above it gets a new drv path
+//!    and an output no cache has, and it is still this build;
+//! 2. kind, system and pname: the same package built another way (other
+//!    flags, another nixpkgs' recipe);
+//! 3. kind, system and shape: another package built the same way, such as
+//!    the unpack build of a crate never seen.
 //!
-//! Both are coarse. Two unrelated derivations can share a pname or a shape.
-//! That is fine for a prior and must not be treated as more.
+//! The lower two are coarse. Two unrelated derivations can share a pname or
+//! a shape. That is fine for a prior and must not be treated as more.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -58,8 +62,18 @@ pub struct Measured {
 /// Which key a sample was found under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
+    Exact,
     Pname,
     Shape,
+}
+
+impl Tier {
+    /// Whether a sample is this very build's, so comparing a run with it
+    /// says how fast the host is. A shape's is a cohort average; a pname's
+    /// alone may be another recipe.
+    pub fn is_own(self) -> bool {
+        self == Tier::Exact
+    }
 }
 
 /// What a job is, as history knows it.
@@ -163,6 +177,16 @@ fn pname_key(s: &Subject) -> String {
     format!("{}:{}:{}", kind_name(s.kind), s.system, s.pname)
 }
 
+fn exact_key(s: &Subject) -> Option<String> {
+    Some(format!(
+        "{}:{}:{}:shape:{}",
+        kind_name(s.kind),
+        s.system,
+        s.pname,
+        s.shape?
+    ))
+}
+
 fn shape_key(s: &Subject) -> Option<String> {
     Some(format!(
         "{}:{}:shape:{}",
@@ -214,15 +238,21 @@ impl History {
 
     /// The best sample for `s`: its pname's, else its shape's.
     pub fn job(&self, s: &Subject) -> Option<(&Sample, Tier)> {
-        if let Some(x) = self.jobs.get(&pname_key(s)) {
-            return Some((x, Tier::Pname));
-        }
-        self.jobs.get(&shape_key(s)?).map(|x| (x, Tier::Shape))
+        [
+            (exact_key(s), Tier::Exact),
+            (Some(pname_key(s)), Tier::Pname),
+            (shape_key(s), Tier::Shape),
+        ]
+        .into_iter()
+        .find_map(|(k, tier)| Some((self.jobs.get(&k?)?, tier)))
     }
 
-    /// Records one job under both its pname and its shape.
+    /// Records one job under every tier's key.
     pub fn record_job(&mut self, s: &Subject, m: &Measured) {
-        for k in [Some(pname_key(s)), shape_key(s)].into_iter().flatten() {
+        for k in [exact_key(s), Some(pname_key(s)), shape_key(s)]
+            .into_iter()
+            .flatten()
+        {
             self.jobs
                 .entry(k)
                 .and_modify(|x| x.update(m))
@@ -300,7 +330,7 @@ mod tests {
         h.save(&path).unwrap();
         let back = History::load(&path);
         let (j, tier) = back.job(&rg).unwrap();
-        assert_eq!((j.runs, j.wall_s, tier), (2, 15.0, Tier::Pname));
+        assert_eq!((j.runs, j.wall_s, tier), (2, 15.0, Tier::Exact));
         assert_eq!(j.parallelism(), Some(50.0 / 15.0));
         assert_eq!(j.peak_mem_mb, Some(512.0));
         let fetch = Subject {
@@ -313,6 +343,32 @@ mod tests {
             50.0 * (1 << 20) as f64
         );
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_same_build_over_new_inputs_is_told_from_another_recipe() {
+        // openssl twice, built two ways: a static build (shape 1) and the
+        // usual one (shape 2). A new usual one, over a changed dependency,
+        // has shape 2 again, and must get the usual one's cost, not the
+        // two averaged under the pname
+        let mut h = History::default();
+        let usual = Subject {
+            kind: JobKind::Build,
+            system: "x86_64-linux",
+            pname: "openssl",
+            shape: Some(Shape(2)),
+        };
+        let wall = |secs| Measured {
+            wall: Duration::from_secs(secs),
+            ..Measured::default()
+        };
+        h.record_job(&Subject { shape: Some(Shape(1)), ..usual }, &wall(300));
+        h.record_job(&usual, &wall(100));
+        let (j, tier) = h.job(&usual).unwrap();
+        assert_eq!((j.wall_s, tier), (100.0, Tier::Exact));
+        // a third recipe never built has only the pname to go on
+        let (_, tier) = h.job(&Subject { shape: Some(Shape(3)), ..usual }).unwrap();
+        assert_eq!(tier, Tier::Pname);
     }
 
     #[test]

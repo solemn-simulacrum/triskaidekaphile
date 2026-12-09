@@ -41,6 +41,19 @@ impl Holdings {
         self.valid[on.ix()].extend(paths);
     }
 
+    /// `on` is lost: nothing it held can be read any more.
+    pub fn forget(&mut self, on: ExecutorId) {
+        self.valid[on.ix()].clear();
+    }
+
+    /// Whether any executor but those in `except` holds `p`.
+    pub fn held_elsewhere(&self, p: &StorePath, except: &[ExecutorId]) -> bool {
+        self.valid
+            .iter()
+            .enumerate()
+            .any(|(i, v)| !except.contains(&ExecutorId::from_ix(i)) && v.contains(p))
+    }
+
     pub fn nar_size(&self, p: &StorePath) -> Option<u64> {
         self.infos.get(p).map(|i| i.nar_size)
     }

@@ -47,7 +47,7 @@ DRV paths
   -> sched::Scheduler           admit ready jobs while every dimension has room
   -> place::Placer              which executor, from wait + ship + run
   -> run::Driver                stage inputs, then one daemon request per job
-  -> history::History           cpu, memory, disk and wall time per pname and per shape
+  -> history::History           cpu, memory, disk and wall time per pname+shape, pname, shape
 ```
 
 ## Modules
@@ -78,13 +78,15 @@ DRV paths
   second), `Lane` (which budget a job is charged to), `Estimate` (charge,
   duration, and where they came from), the priors, and the critical-path
   rank.
-- `history.rs`: the JSON history file. Jobs are keyed on kind, system and
-  pname, and again on shape. Links (download, copy and unpack rates) are
-  keyed on host.
+- `history.rs`: the JSON history file. Jobs are keyed on kind, system,
+  pname and shape, then on pname alone, then on shape alone. Times are in
+  the seconds of a speed-1.0 host. Links (download, copy and unpack rates)
+  and speeds are keyed on host.
 - `sched.rs`: the scheduler core, with no IO and no clock. It holds job
-  states (`Blocked`, `Ready`, `Running`, `Done`), executor usage, admission
-  and failure propagation. A placer function decides where a ready job goes.
-  Tested by simulation.
+  states (`Blocked`, `Ready`, `Running`, `Done`), executor usage and health,
+  admission, failure propagation, and the way back: a job put back after a
+  lost connection, and finished jobs reopened when their outputs were lost.
+  A placer function decides where a ready job goes. Tested by simulation.
 - `place.rs`: the multi-executor cost model, `wait + ship + run`.
 - `stage.rs`: makes a job's `.drv` closure and inputs valid on its executor:
   the executor substitutes what it can, the rest is copied in one stream per

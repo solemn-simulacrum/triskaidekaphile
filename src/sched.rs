@@ -47,6 +47,15 @@ pub enum State {
     Done(Outcome),
 }
 
+/// Whether an executor still takes work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Health {
+    Up,
+    /// Stopped answering during the run. Its stores' contents are out of
+    /// reach, and it gets no more work.
+    Lost,
+}
+
 /// What an executor has and what is in use, as the placer sees it.
 #[derive(Debug, Clone, Copy)]
 pub struct ExecutorView {
@@ -54,6 +63,7 @@ pub struct ExecutorView {
     pub cap: Resources,
     pub used: Resources,
     pub running: u32,
+    pub health: Health,
 }
 
 impl ExecutorView {
@@ -74,6 +84,9 @@ pub enum Placement {
         on: ExecutorId,
         short: Short,
     },
+    /// No executor that is up can build it: wrong system, a missing
+    /// feature, or the ones that could are lost.
+    Nowhere,
 }
 
 /// What a waiting job is short of. Only a cpu job short of cpu holds back
@@ -117,6 +130,8 @@ pub struct Scheduler {
     ready: BTreeSet<(Reverse<Duration>, NodeId)>,
     executors: Vec<ExecutorView>,
     left: usize,
+    /// Failed by `admit` for want of an executor, not yet taken by the driver.
+    nowhere: Vec<NodeId>,
 }
 
 impl Scheduler {
@@ -141,9 +156,11 @@ impl Scheduler {
                     cap,
                     used: Resources::default(),
                     running: 0,
+                    health: Health::Up,
                 })
                 .collect(),
             left: plan.nodes.len(),
+            nowhere: Vec::new(),
         };
         for (i, n) in plan.nodes.iter().enumerate() {
             if n.deps.is_empty() {
@@ -235,9 +252,81 @@ impl Scheduler {
                     short: Short::Other,
                     ..
                 } => {}
+                Placement::Nowhere => {
+                    self.ready.remove(&key);
+                    self.state[node.ix()] = State::Done(Outcome::Failed);
+                    self.left -= 1;
+                    self.skip_dependents(node);
+                    self.nowhere.push(node);
+                }
             }
         }
         admitted
+    }
+
+    /// The jobs `admit` failed because no executor could take them.
+    pub fn take_nowhere(&mut self) -> Vec<NodeId> {
+        std::mem::take(&mut self.nowhere)
+    }
+
+    /// `e` stopped answering. Its running jobs come back through `requeue`
+    /// as they report.
+    pub fn lose(&mut self, e: ExecutorId) {
+        self.executors[e.ix()].health = Health::Lost;
+    }
+
+    /// A running job that did not fail on its own account (its executor, or
+    /// a store it copied from, went away) goes back to be placed again.
+    pub fn requeue(&mut self, node: NodeId) {
+        let State::Running { on, est } = self.state[node.ix()] else {
+            panic!("{node:?} requeued while {:?}", self.state[node.ix()]);
+        };
+        let e = &mut self.executors[on.ix()];
+        e.used = e.used - est.charge;
+        e.running -= 1;
+        self.set_waiting(node);
+    }
+
+    /// Finished jobs whose outputs are gone with a lost executor, and that
+    /// something still needs, are to be run again. Whatever waited for them
+    /// waits again; a job already running keeps running, and fails staging
+    /// if it had not got its inputs yet.
+    pub fn reopen(&mut self, nodes: &BTreeSet<NodeId>) {
+        for &n in nodes {
+            assert_eq!(
+                self.state[n.ix()],
+                State::Done(Outcome::Succeeded),
+                "only a finished job is reopened"
+            );
+            self.left += 1;
+            // anything below `Done` reads as not done to `set_waiting`
+            self.state[n.ix()] = State::Blocked { waiting: 0 };
+        }
+        for &n in nodes {
+            self.set_waiting(n);
+            for i in 0..self.dependents_of[n.ix()].len() {
+                let d = self.dependents_of[n.ix()][i];
+                match self.state[d.ix()] {
+                    State::Ready | State::Blocked { .. } if !nodes.contains(&d) => self.set_waiting(d),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// Ready or blocked, from how many of its dependencies are not done.
+    fn set_waiting(&mut self, n: NodeId) {
+        self.ready.remove(&(Reverse(self.rank[n.ix()]), n));
+        let waiting = self.deps_of[n.ix()]
+            .iter()
+            .filter(|d| self.state[d.ix()] != State::Done(Outcome::Succeeded))
+            .count() as u32;
+        if waiting == 0 {
+            self.state[n.ix()] = State::Ready;
+            self.ready.insert((Reverse(self.rank[n.ix()]), n));
+        } else {
+            self.state[n.ix()] = State::Blocked { waiting };
+        }
     }
 
     /// True when `n` is not a build and is the last input some build waits for.
@@ -292,7 +381,7 @@ pub fn first_fit(
     est: impl Fn(NodeId, ExecutorId) -> Estimate,
 ) -> impl FnMut(NodeId, &[ExecutorView]) -> Placement {
     move |node, execs| {
-        for e in execs {
+        for e in execs.iter().filter(|e| e.health == Health::Up) {
             let est = est(node, e.id);
             if est.charge.fits(e.used, e.cap) {
                 return Placement::Run { on: e.id, est };
@@ -332,6 +421,7 @@ mod tests {
                     pname: name.to_string(),
                     shape: None,
                     system: "x86_64-linux".into(),
+                    features: Default::default(),
                     parallel: false,
                     prefer_local: false,
                     deps: deps.iter().map(|&d| NodeId(d as u32)).collect(),
@@ -637,4 +727,90 @@ mod tests {
         assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()])).len(), 1);
         assert_eq!(s.executors()[0].used.cpu_milli, 5000);
     }
+
+    /// Admits everything that fits on two executors, first fit.
+    fn two(p: &Plan, ests: &[Estimate]) -> Scheduler {
+        let rank = crate::cost::ranks(p, |n| ests[n.ix()].duration);
+        Scheduler::new(p, rank, &[CAP, CAP])
+    }
+
+    #[test]
+    fn a_job_lost_with_its_machine_runs_again_elsewhere() {
+        // a -> b; a runs on executor 1, which is lost before it reports
+        let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[0])]);
+        let ests = [est(Lane::Cpu, 8000, 10), est(Lane::Cpu, 1000, 10)];
+        let mut s = two(&p, &ests);
+        let on_1 = |n: NodeId, v: &[ExecutorView]| -> Placement {
+            match v.iter().rev().find(|e| e.health == Health::Up) {
+                Some(e) => Placement::Run { on: e.id, est: ests[n.ix()] },
+                None => Placement::Nowhere,
+            }
+        };
+        let a = s.admit(on_1);
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].on, ExecutorId(1));
+        s.lose(ExecutorId(1));
+        s.requeue(NodeId(0));
+        assert_eq!(s.state(NodeId(0)), State::Ready);
+        assert_eq!(s.executors()[1].running, 0);
+        let a = s.admit(on_1);
+        assert_eq!(a[0].on, ExecutorId(0), "the lost executor gets nothing");
+        s.complete(NodeId(0), true);
+        assert_eq!(s.state(NodeId(1)), State::Ready);
+    }
+
+    #[test]
+    fn outputs_lost_with_a_machine_are_built_again_before_their_users() {
+        // a -> c <- b, and c -> d. a and b are done, c is waiting on nothing
+        // and ready; then a's outputs go with its executor
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[]),
+            ("c", K::Build, &[0, 1]),
+            ("d", K::Build, &[2]),
+        ]);
+        let ests = [est(Lane::Cpu, 1000, 10); 4];
+        let mut s = two(&p, &ests);
+        s.admit(first_fit(|n, _| ests[n.ix()]));
+        s.complete(NodeId(0), true);
+        s.complete(NodeId(1), true);
+        assert_eq!(s.state(NodeId(2)), State::Ready);
+        assert!(!s.finished());
+        s.reopen(&BTreeSet::from([NodeId(0)]));
+        assert_eq!(s.state(NodeId(0)), State::Ready);
+        assert_eq!(s.state(NodeId(2)), State::Blocked { waiting: 1 });
+        assert_eq!(s.state(NodeId(3)), State::Blocked { waiting: 1 });
+        // and the run still ends, with everything done once each
+        let mut done = 0;
+        while !s.finished() {
+            let admitted = s.admit(first_fit(|n, _| ests[n.ix()]));
+            assert!(!admitted.is_empty(), "stuck");
+            for a in admitted {
+                s.complete(a.node, true);
+                done += 1;
+            }
+        }
+        assert_eq!(done, 3, "a again, then c and d");
+    }
+
+    #[test]
+    fn a_job_no_machine_can_take_fails_with_what_needed_it() {
+        let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[0]), ("c", K::Build, &[])]);
+        let ests = [est(Lane::Cpu, 1000, 10); 3];
+        let mut s = two(&p, &ests);
+        let admitted = s.admit(|n, v| {
+            if n == NodeId(0) {
+                Placement::Nowhere
+            } else {
+                Placement::Run { on: v[0].id, est: ests[n.ix()] }
+            }
+        });
+        assert_eq!(admitted.len(), 1);
+        assert_eq!(s.take_nowhere(), [NodeId(0)]);
+        assert_eq!(s.state(NodeId(0)), State::Done(Outcome::Failed));
+        assert_eq!(s.state(NodeId(1)), State::Done(Outcome::Skipped));
+        s.complete(NodeId(2), true);
+        assert!(s.finished());
+    }
+
 }

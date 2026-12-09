@@ -21,11 +21,36 @@ pub struct Executor {
     pub host: String,
     pub transport: Transport,
     pub cap: Resources,
+    pub platform: Platform,
     idle: Mutex<Vec<Connection>>,
 }
 
+/// What a machine can build: Nix's `system` and `extra-platforms`, and its
+/// `system-features`, as its own nix.conf says.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Platform {
+    pub systems: BTreeSet<String>,
+    pub features: BTreeSet<String>,
+}
+
+impl Platform {
+    pub fn new(systems: &[&str], features: &[&str]) -> Platform {
+        Platform {
+            systems: systems.iter().map(|s| s.to_string()).collect(),
+            features: features.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    /// As Nix decides it for a remote builder: the system matches (or the
+    /// derivation is `builtin`, which every Nix runs itself), and every
+    /// required feature is offered.
+    pub fn can_build(&self, system: &str, features: &BTreeSet<String>) -> bool {
+        (system == "builtin" || self.systems.contains(system)) && features.is_subset(&self.features)
+    }
+}
+
 impl Executor {
-    pub fn new(name: String, transport: Transport, cap: Resources) -> Executor {
+    pub fn new(name: String, transport: Transport, cap: Resources, platform: Platform) -> Executor {
         let host = match name.strip_prefix("ssh-ng://") {
             Some(rest) => format!("ssh:{}", rest.split(['?', '/']).next().unwrap_or(rest)),
             None => "local".to_string(),
@@ -35,6 +60,7 @@ impl Executor {
             host,
             transport,
             cap,
+            platform,
             idle: Mutex::new(Vec::new()),
         }
     }
@@ -66,6 +92,20 @@ impl Executor {
     /// failed mid-reply may be out of step with the daemon.
     pub fn give_back(&self, c: Connection) {
         self.idle.lock().expect("pool").push(c);
+    }
+
+    /// Closes every idle connection. After a connection to this store broke,
+    /// the idle ones may be just as dead (the daemon or the machine went
+    /// away), and handing one out would fail the next job too.
+    pub fn forget_idle(&self) {
+        self.idle.lock().expect("pool").clear();
+    }
+
+    /// Whether a new connection gets through its handshake. A new one, since
+    /// an idle one says nothing about the machine now; over ssh this is
+    /// bounded by `worker::SSH_OPTIONS`' connect timeout.
+    pub fn probe(&self) -> bool {
+        Connection::open(&self.transport).is_ok()
     }
 
     /// Runs `f` over `items` split across up to `width` connections at once.
@@ -171,41 +211,92 @@ fn rotational(path: &Path) -> Option<bool> {
     Some(r.trim() == "1")
 }
 
-/// What this machine has: every core and most of its memory, and the disk
-/// under `store` (the logical store, or a chroot store's directory).
-pub fn local_capacity(net_slots: u32, store: &Path) -> Resources {
-    let cores = thread::available_parallelism().map_or(1, |n| n.get() as u32);
-    let mem_kb = std::fs::read_to_string("/proc/meminfo")
-        .ok()
-        .and_then(|m| parse_mem_total_kb(&m))
-        .unwrap_or(8 << 20);
-    Resources {
-        cpu_milli: cores * 1000,
-        mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
-        net_slots,
-        disk_iops: disk_iops_under(store),
+/// One shell command for everything vanalles asks a machine, so an ssh
+/// executor costs one connection to describe. `nix config show` prints every
+/// setting as `key = value`, which is how Nix's own view of what the machine
+/// builds is read, not guessed.
+const DESCRIBE: &str = "echo \"cores $(nproc)\"; grep MemTotal /proc/meminfo; \
+    echo \"arch $(uname -m)\"; \
+    nix config show 2>/dev/null | grep -E '^(system|extra-platforms|system-features) = '";
+
+/// A machine as vanalles plans for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Machine {
+    pub cores: u32,
+    pub mem_kb: u64,
+    pub platform: Platform,
+}
+
+impl Machine {
+    /// From `DESCRIBE`'s output. A machine whose Nix cannot say its system
+    /// (`nix config show` needs the `nix-command` feature) builds for its
+    /// own architecture, as a Linux machine, which is what Nix would default
+    /// to there.
+    pub fn parse(text: &str) -> Option<Machine> {
+        let mut cores = None;
+        let mut arch = None;
+        let mut platform = Platform::default();
+        for line in text.lines() {
+            if let Some(n) = line.strip_prefix("cores ") {
+                cores = n.trim().parse().ok();
+            } else if let Some(a) = line.strip_prefix("arch ") {
+                arch = Some(a.trim().to_string());
+            } else if let Some((k, v)) = line.split_once(" = ") {
+                let words = v.split_whitespace().map(str::to_string);
+                match k {
+                    "system" | "extra-platforms" => platform.systems.extend(words),
+                    "system-features" => platform.features.extend(words),
+                    _ => {}
+                }
+            }
+        }
+        if platform.systems.is_empty() {
+            platform.systems.insert(format!("{}-linux", arch?));
+        }
+        Some(Machine {
+            cores: cores?,
+            mem_kb: parse_mem_total_kb(text)?,
+            platform,
+        })
+    }
+
+    pub fn capacity(&self, net_slots: u32, disk_iops: u32) -> Resources {
+        Resources {
+            cpu_milli: self.cores * 1000,
+            mem_mb: ((self.mem_kb / 1024) as f64 * MEM_SHARE) as u32,
+            net_slots,
+            disk_iops,
+        }
     }
 }
 
-/// What an ssh host has, asked once over the same ssh the store uses.
-pub fn ssh_capacity(host: &str, net_slots: u32) -> Option<Resources> {
-    let out = Command::new("ssh")
-        .args([host, "-x", "--", "nproc; cat /proc/meminfo"])
+/// This machine.
+pub fn describe_local() -> Result<Machine, String> {
+    let out = Command::new("sh")
+        .args(["-c", DESCRIBE])
         .output()
-        .ok()?;
+        .map_err(|e| format!("describing this machine: {e}"))?;
+    Machine::parse(&String::from_utf8_lossy(&out.stdout))
+        .ok_or_else(|| "cannot read this machine's cores and memory".into())
+}
+
+/// An ssh host, over the same ssh, with the same options, the store uses.
+pub fn describe_ssh(host: &str) -> Result<Machine, String> {
+    let mut argv = worker::ssh_argv(host);
+    argv.push(DESCRIBE.into());
+    let out = Command::new(&argv[0])
+        .args(&argv[1..])
+        .output()
+        .map_err(|e| format!("ssh {host}: {e}"))?;
     if !out.status.success() {
-        return None;
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "ssh {host}: {}",
+            err.lines().last().unwrap_or("failed")
+        ));
     }
-    let text = String::from_utf8_lossy(&out.stdout);
-    let cores: u32 = text.lines().next()?.trim().parse().ok()?;
-    let mem_kb = parse_mem_total_kb(&text)?;
-    Some(Resources {
-        cpu_milli: cores * 1000,
-        mem_mb: ((mem_kb / 1024) as f64 * MEM_SHARE) as u32,
-        net_slots,
-        // not asked over ssh yet: a remote disk never binds
-        disk_iops: SSD_IOPS,
-    })
+    Machine::parse(&String::from_utf8_lossy(&out.stdout))
+        .ok_or_else(|| format!("{host} did not say its cores and memory"))
 }
 
 fn parse_mem_total_kb(meminfo: &str) -> Option<u64> {
@@ -221,6 +312,41 @@ fn parse_mem_total_kb(meminfo: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn describes_a_machine() {
+        let out = "cores 8\nMemTotal:       16253632 kB\narch x86_64\n\
+                   extra-platforms = i686-linux\n\
+                   system = x86_64-linux\n\
+                   system-features = benchmark big-parallel kvm nixos-test\n";
+        let m = Machine::parse(out).unwrap();
+        assert_eq!(m.cores, 8);
+        assert_eq!(m.mem_kb, 16253632);
+        assert_eq!(
+            m.platform,
+            Platform::new(
+                &["i686-linux", "x86_64-linux"],
+                &["benchmark", "big-parallel", "kvm", "nixos-test"]
+            )
+        );
+        // a Nix without `nix config show`: its own architecture, no features
+        let m = Machine::parse("cores 4\nMemTotal: 1024 kB\narch aarch64\n").unwrap();
+        assert_eq!(m.platform, Platform::new(&["aarch64-linux"], &[]));
+        assert_eq!(Machine::parse("MemTotal: 1024 kB\n"), None);
+    }
+
+    #[test]
+    fn what_a_platform_builds() {
+        let p = Platform::new(&["x86_64-linux"], &["kvm"]);
+        let none = BTreeSet::new();
+        let kvm = BTreeSet::from(["kvm".to_string()]);
+        let big = BTreeSet::from(["big-parallel".to_string()]);
+        assert!(p.can_build("x86_64-linux", &none));
+        assert!(p.can_build("x86_64-linux", &kvm));
+        assert!(p.can_build("builtin", &none));
+        assert!(!p.can_build("aarch64-linux", &none));
+        assert!(!p.can_build("x86_64-linux", &big));
+    }
 
     #[test]
     fn reads_mem_total() {

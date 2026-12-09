@@ -149,12 +149,7 @@ impl Transport {
             if program.is_empty() {
                 return Err(format!("'{url}': empty remote-program"));
             }
-            let mut argv = vec![
-                "ssh".to_string(),
-                host.to_string(),
-                "-x".into(),
-                "--".into(),
-            ];
+            let mut argv = ssh_argv(host);
             argv.extend(program);
             argv.extend(store);
             argv.push("--stdio".into());
@@ -172,6 +167,31 @@ impl Transport {
         }
         Err(format!("'{url}' is not a store this client can reach"))
     }
+}
+
+/// Options every ssh connection to an executor gets, so that a machine that
+/// is gone shows up as an error rather than a hang: no prompt can wait for a
+/// password, an unreachable host fails within 10 s, and a host that vanishes
+/// mid-build (asleep, off the network) drops the connection after 30 s
+/// without an answer to ssh's keepalives, even while the build itself says
+/// nothing.
+pub const SSH_OPTIONS: [&str; 8] = [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=3",
+];
+
+/// `ssh [options] HOST -x --`, for a remote command to follow.
+pub fn ssh_argv(host: &str) -> Vec<String> {
+    let mut argv = vec!["ssh".to_string()];
+    argv.extend(SSH_OPTIONS.map(String::from));
+    argv.extend([host.to_string(), "-x".into(), "--".into()]);
+    argv
 }
 
 fn percent_decode(s: &str) -> String {
@@ -916,6 +936,14 @@ mod tests {
             argv,
             [
                 "ssh",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=10",
+                "-o",
+                "ServerAliveInterval=10",
+                "-o",
+                "ServerAliveCountMax=3",
                 "saturn.example",
                 "-x",
                 "--",
@@ -945,6 +973,14 @@ mod tests {
             argv,
             [
                 "ssh",
+                "-o",
+                "BatchMode=yes",
+                "-o",
+                "ConnectTimeout=10",
+                "-o",
+                "ServerAliveInterval=10",
+                "-o",
+                "ServerAliveCountMax=3",
                 "bob@h",
                 "-x",
                 "--",

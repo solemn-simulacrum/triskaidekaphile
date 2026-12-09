@@ -46,6 +46,38 @@ as the hub) is not built: there is no push cache in this setup.
 So no output is copied home eagerly. It moves when a consumer is placed
 somewhere else, and the roots move home at the end.
 
+## Machines that come and go
+
+A pool of everyday machines is never all up. On 2026-12-09, of five, luna
+and Callisto were; saturn, ganymede and mars were asleep or off.
+
+- **At the start**, every store is opened at once, and one that cannot be
+  described or does not finish a handshake is left out with a warning. Only
+  home must answer. ssh gets `BatchMode`, a 10 s connect timeout and
+  keepalives every 10 s (`worker::SSH_OPTIONS`), so a missing machine costs
+  10 s, not a hang, and one that vanishes during a long, silent build drops
+  its connection within 30 s.
+- **During the run**, a job whose connection breaks is not failed. The daemon
+  saying no (a failing build) fails the job; a broken connection, in the
+  build or in staging, puts it back. Every idle connection is closed and
+  every other executor is probed with a new one. One that does not answer
+  is lost: it gets no more work, and what it held is forgotten. Each
+  finished job whose outputs were only there, and that something still
+  needs, runs again; whatever waited on it waits again. A job is put back
+  at most 3 times.
+- **What a machine builds** is read from its own `nix config show`:
+  `system`, `extra-platforms` and `system-features`. A job only goes where
+  its system and `requiredSystemFeatures` are, as Nix decides for a remote
+  builder. A job no machine can take fails before the run starts.
+
+Tested by taking a store offline mid-build: a fan of four 20 s leaves over
+luna's daemon and a second store behind ssh, whose remote command refuses
+to start once a file exists. With one leaf finished there and another
+building, its daemons were killed and the file created. The building leaf
+came back with `failed to fill whole buffer`, the probe failed within
+0.6 s, the finished leaf's output (only on the lost store) was rebuilt at
+home, then the lost leaf, and the root built with all four.
+
 ## The cost model
 
 For a ready job, each executor gets:
@@ -127,5 +159,3 @@ overrides, and the hang is gone.
 - **Remote cpu, memory and disk.** They are only measured for local chroot
   stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
   in a cgroup the same way, with a small helper reporting the numbers.
-- **Liveness.** An executor that stops answering fails its jobs. It is not
-  routed around.

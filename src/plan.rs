@@ -105,6 +105,8 @@ pub struct Node {
     /// derivation to read.
     pub shape: Option<Shape>,
     pub system: String,
+    /// `requiredSystemFeatures`: an executor must have every one.
+    pub features: BTreeSet<String>,
     pub parallel: bool,
     pub prefer_local: bool,
     /// Nodes whose outputs must be valid before this one runs.
@@ -270,6 +272,7 @@ pub fn plan<Q: StoreQuery>(
                     pname: drv.pname.clone(),
                     shape: Some(drv.shape),
                     system: drv.system.clone(),
+                    features: drv.required_features.clone(),
                     parallel: drv.parallel,
                     prefer_local: drv.prefer_local,
                     deps: Vec::new(),
@@ -301,6 +304,7 @@ pub fn plan<Q: StoreQuery>(
             pname: pname_of(path.name()).to_string(),
             shape: None,
             system: String::new(),
+            features: Default::default(),
             parallel: false,
             prefer_local: false,
             deps: Vec::new(),
@@ -468,6 +472,7 @@ pub fn add_prefetches(plan: &mut Plan, file_bytes: &BTreeMap<StorePath, u64>) ->
             pname,
             shape: None,
             system: String::new(),
+            features: Default::default(),
             parallel: false,
             prefer_local: false,
             deps: Vec::new(),

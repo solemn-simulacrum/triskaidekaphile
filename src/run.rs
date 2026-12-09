@@ -15,11 +15,11 @@ use serde::Serialize;
 
 use crate::cost::{Estimate, Lane, Resources, Source};
 use crate::executor::Executor;
-use crate::history::{History, JobKind, Measured, Subject, Tier};
+use crate::history::{History, JobKind, Measured, Subject};
 use crate::place::{NodeInputs, Placer};
 use crate::plan::{Class, NodeId, Plan, Via};
 use crate::prefetch::{NarCache, NarInfo};
-use crate::sched::{Admission, ExecutorId, Outcome, Scheduler, State};
+use crate::sched::{Admission, ExecutorId, Health, Outcome, Scheduler, State};
 use crate::stage::{self, Holdings, Sources, Staged};
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, StorePath};
@@ -55,6 +55,97 @@ pub struct Report {
     pub wall: Duration,
     /// Copying the roots' outputs home from where they were built.
     pub return_home: Staged,
+    /// Executors that stopped answering during the run.
+    pub lost: Vec<String>,
+    /// Jobs placed again after their connection broke.
+    pub requeued: usize,
+}
+
+/// The executors other than home that are up but no longer answer. Every
+/// idle connection goes first: after one broke, the rest of a pool may be
+/// just as dead, and a stale one would fail the retry too.
+fn find_lost(executors: &[Executor], sched: &Scheduler) -> Vec<ExecutorId> {
+    for e in executors {
+        e.forget_idle();
+    }
+    let up: Vec<ExecutorId> = sched
+        .executors()
+        .iter()
+        .skip(1)
+        .filter(|v| v.health == Health::Up)
+        .map(|v| v.id)
+        .collect();
+    thread::scope(|s| {
+        let probes: Vec<_> = up
+            .iter()
+            .map(|&e| (e, s.spawn(move || executors[e.ix()].probe())))
+            .collect();
+        probes
+            .into_iter()
+            .filter_map(|(e, p)| (!p.join().expect("probe")).then_some(e))
+            .collect()
+    })
+}
+
+/// Takes `e` out of the run. What only it held is gone, so every finished
+/// job whose outputs are now nowhere, and that something still needs (an
+/// unfinished job, or the caller as a root), is run again.
+fn lose(
+    e: ExecutorId,
+    sched: &mut Scheduler,
+    executors: &[Executor],
+    holdings: &Mutex<Holdings>,
+    plan: &Plan,
+    drvs: &BTreeMap<DrvPath, Derivation>,
+    t0: Instant,
+) -> usize {
+    sched.lose(e);
+    let mut h = holdings.lock().expect("holdings");
+    h.forget(e);
+    let outputs = |n: NodeId| -> Vec<StorePath> {
+        match &plan.node(n).class {
+            Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => wanted
+                .iter()
+                .filter_map(|o| drvs[drv].outputs.path(o).cloned())
+                .collect(),
+            // run at home, which is never lost
+            Class::Substitute { .. } | Class::Prefetch { .. } => Vec::new(),
+        }
+    };
+    let roots: BTreeSet<&StorePath> = plan.root_outputs.iter().collect();
+    let gone: Vec<NodeId> = (0..plan.nodes.len())
+        .map(|i| NodeId(i as u32))
+        .filter(|&n| sched.state(n) == State::Done(Outcome::Succeeded))
+        .filter(|&n| outputs(n).iter().any(|p| !h.held_elsewhere(p, &[])))
+        .collect();
+    // needed by something unfinished, counting what is reopened itself, so a
+    // chain built on the lost machine comes back whole
+    let mut reopen: BTreeSet<NodeId> = BTreeSet::new();
+    loop {
+        let more: Vec<NodeId> = gone
+            .iter()
+            .copied()
+            .filter(|n| !reopen.contains(n))
+            .filter(|&n| {
+                outputs(n).iter().any(|p| roots.contains(p))
+                    || plan.node(n).dependents.iter().any(|d| {
+                        reopen.contains(d) || sched.state(*d) != State::Done(Outcome::Succeeded)
+                    })
+            })
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        reopen.extend(more);
+    }
+    eprintln!(
+        "[{:7.1}s] lost executor {}; {} finished jobs to run again",
+        t0.elapsed().as_secs_f64(),
+        executors[e.ix()].name,
+        reopen.len()
+    );
+    sched.reopen(&reopen);
+    reopen.len()
 }
 
 struct Done {
@@ -65,8 +156,31 @@ struct Done {
     ended: Duration,
     staged: Staged,
     /// What the job used, `wall` left for the caller.
-    result: Result<Measured, String>,
+    result: Result<Measured, JobError>,
 }
+
+/// Why a job did not finish.
+#[derive(Debug, Clone)]
+enum JobError {
+    /// The daemon ran it and said no: a failing build, a hash mismatch.
+    /// Running it again elsewhere would fail the same way.
+    Failed(String),
+    /// A connection broke under it: its executor, or a store its inputs
+    /// came from, may be gone. The job is not at fault and goes back.
+    Lost(String),
+}
+
+impl JobError {
+    fn message(&self) -> &str {
+        match self {
+            JobError::Failed(m) | JobError::Lost(m) => m,
+        }
+    }
+}
+
+/// Attempts at one job before a broken connection counts as its failure:
+/// enough to ride out one lost machine and a stale connection to another.
+const MAX_ATTEMPTS: u32 = 3;
 
 fn job_kind(class: &Class) -> Option<JobKind> {
     match class {
@@ -89,9 +203,11 @@ fn request(class: &Class) -> Vec<DerivedPath> {
     }
 }
 
-fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measured, String> {
-    let mut c = exec.checkout_with(Some(opts)).map_err(|e| e.to_string())?;
-    let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, String>> {
+fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measured, JobError> {
+    let mut c = exec
+        .checkout_with(Some(opts))
+        .map_err(|e| JobError::Lost(e.to_string()))?;
+    let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, JobError>> {
         let mark = c.usage_mark();
         let before = c.children_cpu();
         let results = c.build_paths(req)?;
@@ -105,7 +221,7 @@ fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measure
         let mut daemon = None;
         for r in &results {
             if !r.status.success() {
-                return Ok(Err(format!("{:?}: {}", r.status, r.msg)));
+                return Ok(Err(JobError::Failed(format!("{:?}: {}", r.status, r.msg))));
             }
             daemon = r.cpu.or(daemon);
         }
@@ -125,9 +241,9 @@ fn build(exec: &Executor, opts: &Options, req: &[DerivedPath]) -> Result<Measure
         // a daemon-side error ends the op cleanly; an IO error may not have
         Err(e @ worker::Error::Daemon(_)) => {
             exec.give_back(c);
-            Err(e.to_string())
+            Err(JobError::Failed(e.to_string()))
         }
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(JobError::Lost(e.to_string())),
     }
 }
 
@@ -263,8 +379,10 @@ impl Driver<'_> {
         let t0 = Instant::now();
         let (tx, rx) = mpsc::channel::<Done>();
         let mut report = Report::default();
-        let total = plan.nodes.len();
+        // grows when a lost executor's finished jobs are run again
+        let mut total = plan.nodes.len();
         let mut finished = 0usize;
+        let mut attempts = vec![0u32; plan.nodes.len()];
         let mut running: Vec<BTreeMap<NodeId, (Duration, Resources)>> =
             vec![BTreeMap::new(); executors.len()];
 
@@ -302,6 +420,23 @@ impl Driver<'_> {
                     log: !quiet,
                 };
                 let admitted = sched.admit(|n, views| placer.place(n, views));
+                for node in sched.take_nowhere() {
+                    let n = plan.node(node);
+                    let why = format!(
+                        "no executor that is up builds {}{}",
+                        n.system,
+                        if n.features.is_empty() {
+                            String::new()
+                        } else {
+                            format!(
+                                " with {}",
+                                n.features.iter().cloned().collect::<Vec<_>>().join(", ")
+                            )
+                        }
+                    );
+                    eprintln!("[{:7.1}s] FAIL  {} {}: {why}", t0.elapsed().as_secs_f64(), n.class.label(), n.class.name());
+                    report.failed.push((n.class.name().to_string(), why));
+                }
                 for Admission { node, on, est } in admitted {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
@@ -336,7 +471,12 @@ impl Driver<'_> {
                             exec.name
                         );
                     }
-                    running[on.ix()].insert(node, (t0.elapsed() + est.duration, est.charge));
+                    // in this host's seconds, as the placer's wait terms are
+                    let speed = history.speed(&exec.host).unwrap_or(1.0);
+                    running[on.ix()].insert(
+                        node,
+                        (t0.elapsed() + est.duration.mul_f64(speed), est.charge),
+                    );
                     let need = need_of(node);
                     let req = request(&n.class);
                     let (tx, holdings, sources, substitutable) =
@@ -352,12 +492,15 @@ impl Driver<'_> {
                                     io_bytes: Some(bytes),
                                     ..Measured::default()
                                 })
-                                .map_err(|e| format!("prefetch: {e}"));
+                                .map_err(|e| JobError::Failed(format!("prefetch: {e}")));
                             (Staged::default(), r)
                         } else {
                             match stage::stage(sources, on, &need, substitutable, holdings) {
                                 Ok(st) => (st, build(exec, &opts, &req)),
-                                Err(e) => (Staged::default(), Err(format!("staging inputs: {e}"))),
+                                Err(e) => (
+                                    Staged::default(),
+                                    Err(JobError::Lost(format!("staging inputs: {e}"))),
+                                ),
                             }
                         };
                         let _ = tx.send(Done {
@@ -378,10 +521,33 @@ impl Driver<'_> {
                     sched.running() > 0,
                     "scheduler admitted nothing and nothing runs"
                 );
-                let d = rx.recv().expect("a running job reports back");
+                let mut d = rx.recv().expect("a running job reports back");
                 running[d.on.ix()].remove(&d.node);
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];
+                if let Err(JobError::Lost(why)) = &d.result {
+                    attempts[d.node.ix()] += 1;
+                    eprintln!(
+                        "[{:7.1}s] LOST  {} {} on {}: {}",
+                        d.ended.as_secs_f64(),
+                        n.class.label(),
+                        n.class.name(),
+                        exec.name,
+                        why.lines().next().unwrap_or("")
+                    );
+                    for e in find_lost(executors, &sched) {
+                        total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                        report.lost.push(executors[e.ix()].name.clone());
+                    }
+                    if attempts[d.node.ix()] < MAX_ATTEMPTS {
+                        sched.requeue(d.node);
+                        report.requeued += 1;
+                        continue;
+                    }
+                    d.result = Err(JobError::Failed(format!(
+                        "{why} (lost {MAX_ATTEMPTS} times)"
+                    )));
+                }
                 let wall = d.ended - d.started;
                 let ok = d.result.is_ok();
                 finished += 1;
@@ -433,9 +599,17 @@ impl Driver<'_> {
                                 Class::Fetch { drv, wanted } | Class::Build { drv, wanted },
                                 Some(kind),
                             ) => {
-                                // only a pname's own history says how fast
-                                // this host is; a shape's is a cohort average
-                                if d.est.source == Source::Learned(Tier::Pname) {
+                                // History is kept in the seconds of a
+                                // speed-1.0 machine, which is what every
+                                // estimate is and what the placer scales by a
+                                // host's speed. Recording raw times would let
+                                // whichever host ran a job first define its
+                                // cost, and every speed is measured against
+                                // that.
+                                let speed = history.speed(&exec.host).unwrap_or(1.0);
+                                if let Source::Learned(tier) = d.est.source
+                                    && tier.is_own()
+                                {
                                     history.record_speed(&exec.host, built, d.est.duration);
                                 }
                                 let subject = Subject {
@@ -447,7 +621,8 @@ impl Driver<'_> {
                                 history.record_job(
                                     &subject,
                                     &Measured {
-                                        wall: built,
+                                        wall: built.div_f64(speed),
+                                        cpu: used.cpu.map(|c| c.div_f64(speed)),
                                         ..*used
                                     },
                                 );
@@ -483,13 +658,14 @@ impl Driver<'_> {
                     }
                     Err(e) => {
                         eprintln!(
-                            "[{:7.1}s] FAIL  {} {} on {}: {e}",
+                            "[{:7.1}s] FAIL  {} {} on {}: {}",
                             d.ended.as_secs_f64(),
                             n.class.label(),
                             n.class.name(),
-                            exec.name
+                            exec.name,
+                            e.message()
                         );
-                        report.failed.push((n.class.name().to_string(), e.clone()));
+                        report.failed.push((n.class.name().to_string(), e.message().to_string()));
                     }
                 }
                 report.trace.push(TraceEntry {

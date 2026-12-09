@@ -24,7 +24,7 @@ use crate::cost::{Estimate, Resources};
 use crate::executor::Executor;
 use crate::history::History;
 use crate::plan::{Class, NodeId, Plan};
-use crate::sched::{ExecutorId, ExecutorView, Placement};
+use crate::sched::{ExecutorId, ExecutorView, Health, Placement};
 use crate::stage::Holdings;
 use crate::store::path::StorePath;
 
@@ -167,13 +167,21 @@ impl Placer<'_> {
                 Placement::wait(&est, home)
             };
         }
-        let all: Vec<(ExecutorId, Terms)> =
-            views.iter().map(|v| (v.id, self.terms(node, v))).collect();
-        let (best, t) = *all
+        let n = self.plan.node(node);
+        let all: Vec<(ExecutorId, Terms)> = views
             .iter()
-            .min_by_key(|(_, t)| t.total())
-            .expect("at least one executor");
-        if self.log && views.len() > 1 && t.fits {
+            .filter(|v| {
+                v.health == Health::Up
+                    && self.executors[v.id.ix()]
+                        .platform
+                        .can_build(&n.system, &n.features)
+            })
+            .map(|v| (v.id, self.terms(node, v)))
+            .collect();
+        let Some(&(best, t)) = all.iter().min_by_key(|(_, t)| t.total()) else {
+            return Placement::Nowhere;
+        };
+        if self.log && all.len() > 1 && t.fits {
             let mut line = format!("place {}:", self.plan.node(node).class.name());
             for (id, t) in &all {
                 line.push_str(&format!(
@@ -230,6 +238,7 @@ mod tests {
                 pname: "app".into(),
                 shape: None,
                 system: "x86_64-linux".into(),
+                features: Default::default(),
                 parallel: false,
                 prefer_local: false,
                 deps: vec![],
@@ -242,7 +251,14 @@ mod tests {
     fn executors() -> Vec<Executor> {
         ["daemon", "ssh-ng://far.example"]
             .iter()
-            .map(|u| Executor::new(u.to_string(), Transport::parse(u).unwrap(), CAP))
+            .map(|u| {
+                Executor::new(
+                    u.to_string(),
+                    Transport::parse(u).unwrap(),
+                    CAP,
+                    crate::executor::Platform::new(&["x86_64-linux"], &[]),
+                )
+            })
             .collect()
     }
 
@@ -256,6 +272,7 @@ mod tests {
                     ..Resources::default()
                 },
                 running: 0,
+                health: crate::sched::Health::Up,
             })
             .collect()
     }
@@ -369,6 +386,34 @@ mod tests {
             p.place(NodeId(0), &views(0)),
             Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
         ));
+    }
+
+    #[test]
+    fn only_a_machine_that_can_build_it_and_is_up_gets_it() {
+        let (mut plan, mut execs, history) = (one_build(), executors(), History::default());
+        execs[0].platform = crate::executor::Platform::new(&["aarch64-linux"], &[]);
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let mut v = views(0);
+        {
+            let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+            // home is idle but builds for another system
+            assert!(matches!(
+                p.place(NodeId(0), &v),
+                Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+            ));
+            v[1].health = Health::Lost;
+            assert_eq!(p.place(NodeId(0), &v), Placement::Nowhere);
+        }
+        // a required feature no machine offers
+        v[1].health = Health::Up;
+        plan.nodes[0].features.insert("kvm".into());
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        assert_eq!(p.place(NodeId(0), &v), Placement::Nowhere);
     }
 
     #[test]
