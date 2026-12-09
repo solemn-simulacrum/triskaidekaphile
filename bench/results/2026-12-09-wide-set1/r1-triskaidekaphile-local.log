@@ -1,0 +1,5 @@
+executor daemon: 8 cores, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+planned 778 derivations against daemon in 1.71s (0.16s reading them, 1.55s asking the store)
+prefetching 0 of 0 substitutes (0 worth it, 0 with a signed narinfo; 25.0 MB/s down, 150.0 MB/s unpack; 0.00s)
+27 jobs in 1751.9s, 0 failed, 0 skipped
+/nix/store/cvy7fcch10wqcz2x5wxlvv66sz78klrm-triskaidekaphile-wide

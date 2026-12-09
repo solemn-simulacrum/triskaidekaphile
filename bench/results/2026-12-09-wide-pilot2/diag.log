@@ -1,0 +1,794 @@
+executor daemon: 8 cores, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 cores, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+planned 790 derivations against daemon in 1.70s (0.16s reading them, 1.54s asking the store)
+prefetching 0 of 0 substitutes (0 worth it, 0 with a signed narinfo; 25.0 MB/s down, 150.0 MB/s unpack; 0.00s)
+place zstd-1.5.7: *local=wait 0.0+ship 0.0+run 984.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 53.7+run 984.3
+place libxml2-2.15.4: *local=wait 0.0+ship 0.0+run 787.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.8+run 787.9
+place gmp-with-cxx-6.3.0: *local=wait 0.0+ship 0.0+run 1212.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1212.2
+place libpng-apng-1.6.59: *local=wait 0.0+ship 0.0+run 1772.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.6+run 1772.9
+place xz-5.8.4: *local=wait 0.0+ship 0.0+run 546.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.9+run 546.5
+place ncurses-6.6: *local=wait 0.0+ship 0.0+run 1202.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 2.1+run 1202.7
+place pcre2-10.49: *local=wait 0.0+ship 0.0+run 643.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.2+run 643.0
+place diffutils-3.12: *local=wait 0.0+ship 0.0+run 1203.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 1203.2
+place libffi-3.8.0: *local=wait 0.0+ship 0.0+run 557.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 557.0
+place nettle-3.10.2: local=wait 557.0+ship 0.0+run 539.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.6+run 539.2
+place lz4-1.10.0: local=wait 557.0+ship 0.0+run 210.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 44.7+run 210.5
+place findutils-4.11.0: local=wait 557.0+ship 0.0+run 148.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 148.1
+place patch-2.8.1: local=wait 557.0+ship 0.0+run 81.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 81.5
+place gnused-4.10: local=wait 557.0+ship 0.0+run 76.4 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 76.4
+place expat-2.10.0: local=wait 557.0+ship 0.0+run 57.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 57.5
+place jq-1.8.2: local=wait 557.0+ship 0.0+run 54.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 54.6
+[    0.0s] start build      zstd-1.5.7 (0.8 cores) on daemon
+[    0.0s] start build      libxml2-2.15.4 (0.7 cores) on daemon
+[    0.0s] start build      gmp-with-cxx-6.3.0 (1.3 cores) on daemon
+[    0.0s] start build      libpng-apng-1.6.59 (0.4 cores) on daemon
+[    0.0s] start build      xz-5.8.4 (0.8 cores) on daemon
+[    0.0s] start build      ncurses-6.6 (0.9 cores) on daemon
+[    0.0s] start build      pcre2-10.49 (1.2 cores) on daemon
+[    0.0s] start build      diffutils-3.12 (0.7 cores) on daemon
+[    0.0s] start build      libffi-3.8.0 (1.0 cores) on daemon
+[    0.0s] start build      nettle-3.10.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      lz4-1.10.0 (1.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      findutils-4.11.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      patch-2.8.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      gnused-4.10 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      expat-2.10.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      jq-1.8.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+copy /nix/store/2ws8s10d4334csd9yb780m16ldgsac7q-patch-2.8.1.drv: 2192 bytes, source answered in 420.54µs, streamed in 3.24µs
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'http://127.0.0.1:37515'
+copy of 1 paths: destination finished 47.98ms after the last byte
+daemon: downloading 'http://127.0.0.1:37515/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+copy /nix/store/ianr5fl878zm9v1ankbv8wi61913l9fq-gnused-4.10.drv: 2392 bytes, source answered in 1.10ms, streamed in 17.21µs
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+copy of 1 paths: destination finished 32.92ms after the last byte
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+copy /nix/store/qwyqq7vfrd7ak18j74grz73yfwa4jpg8-expat-2.10.0.drv: 2520 bytes, source answered in 644.24µs, streamed in 3.52µs
+copy /nix/store/0ab3zldbg0r3hw4kx849i3ypglqjzbl1-CVE-2026-55199.patch.drv: 3696 bytes, source answered in 438.29µs, streamed in 28.30µs
+copy /nix/store/0ywypnhhnlr3pmchp50pqvqq6qi7wf78-CVE-2025-62813.patch: 2160 bytes, source answered in 321.82µs, streamed in 2.55µs
+copy /nix/store/iwy004sg8dvs33q0bnxpyklqmm3kkq1h-krb5-1.22.3.tar.gz.drv: 3616 bytes, source answered in 407.98µs, streamed in 3.12µs
+copy /nix/store/4mcnvdp5yilhgqp68xk87hbn8cq09005-byacc-20260126.tgz.drv: 3696 bytes, source answered in 230.96µs, streamed in 16.02µs
+copy /nix/store/jhiy5kkmmgii0sfi4f84wrk71zkylyzb-byacc-20260126.drv: 1808 bytes, source answered in 271.11µs, streamed in 2.03µs
+copy /nix/store/9fp5ny74546g7i0mm2bfmbh82k1vsvxq-keyutils-1.6.3.tar.gz.drv: 3672 bytes, source answered in 186.16µs, streamed in 16.10µs
+copy /nix/store/lbk19qv9xms5hi0mwkw0071aw1x3arm8-raw.drv: 3632 bytes, source answered in 181.06µs, streamed in 14.32µs
+copy /nix/store/lmmz1v9svnbrm5jfkqs1mm5xr3cr8hcj-keyutils-1.6.3.drv: 3576 bytes, source answered in 151.12µs, streamed in 13.30µs
+copy /nix/store/ajl04d6il8yjw67kh549zfjd5z3rygxk-libedit-20260508-3.1.tar.gz.drv: 3648 bytes, source answered in 160.22µs, streamed in 1.67µs
+copy /nix/store/n27hnc284gpaci1jq7mg83jnxh6crhl1-ncurses-6.6.tar.gz.drv: 3696 bytes, source answered in 216.06µs, streamed in 1.96µs
+copy /nix/store/wbry9kplw5ng6lsjsga0bkdggggc7bpq-pkg-config-0.29.2.tar.gz.drv: 3688 bytes, source answered in 156.90µs, streamed in 12.74µs
+copy /nix/store/kbjy9f8wlys11vn8ldanv2k3rl3k63hs-pkg-config-0.29.2.drv: 2968 bytes, source answered in 209.46µs, streamed in 2.30µs
+copy /nix/store/zs9mwhlr8qvny2snhlif90lhnhkgp5n0-pkg-config-wrapper-0.29.2.drv: 4528 bytes, source answered in 170.20µs, streamed in 17.58µs
+copy /nix/store/cqzghsmdvw24iwdjklcm4a91m91n4iqy-ncurses-6.6.drv: 6024 bytes, source answered in 284.86µs, streamed in 27.96µs
+copy /nix/store/d89cp7008x3hr6wjvil8szhz3nlsxrda-01-cygwin.patch: 816 bytes, source answered in 215.37µs, streamed in 955.00ns
+copy /nix/store/wnd4xi49nk9771aylmp8as981630ziyp-libedit-20260508-3.1.drv: 2792 bytes, source answered in 263.48µs, streamed in 21.61µs
+copy /nix/store/q8cqpygrxfsqhynjmwb0v0gfidafz1c9-openssl-3.5.9.tar.gz.drv: 3656 bytes, source answered in 348.96µs, streamed in 19.69µs
+copy /nix/store/xckw3c40s43anfyhfwrwag1mmsylcn34-openssl-3.5.9.drv: 5568 bytes, source answered in 314.90µs, streamed in 21.39µs
+copy /nix/store/dyrvkbi7m8548bxlnlq14ip16yw6kpdn-krb5-1.22.3.drv: 4304 bytes, source answered in 312.76µs, streamed in 17.70µs
+copy /nix/store/hrn9szpn36n2qd9rk5dzaqfysnzniydd-curl-8.23.0.tar.xz.drv: 3696 bytes, source answered in 251.28µs, streamed in 20.06µs
+copy /nix/store/jkscxhnvkg9qpzj49ncv8s76z4c5g50q-c-ares-1.34.9.tar.gz.drv: 3648 bytes, source answered in 240.60µs, streamed in 20.48µs
+copy /nix/store/f9yac9hrk5yfrk3h90r1mihzdh3s9fq1-c-ares-1.34.9.drv: 2352 bytes, source answered in 286.76µs, streamed in 22.54µs
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://yazi.cachix.org'
+copy /nix/store/bda55cwkyq5nd6743iz31bzglprfnfns-patch-ev.c.drv: 5312 bytes, source answered in 349.24µs, streamed in 21.07µs
+daemon: downloading 'https://yazi.cachix.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+copy /nix/store/dxf8rcsq8sb470bhafwb12ciyvfq94xm-libev-4.33.tar.gz.drv: 3656 bytes, source answered in 295.83µs, streamed in 21.06µs
+copy /nix/store/jfxif29diaxls3gvvm89hczaig92d9nw-libev-4.33.drv: 2032 bytes, source answered in 260.92µs, streamed in 21.32µs
+copy /nix/store/fqw5c3qmc10jx186h20d2vdhw3krs1ri-setup-hook.sh: 12520 bytes, source answered in 405.23µs, streamed in 42.40µs
+copy /nix/store/jklsd2pjw876cifnkp00zhs4vvy3vfln-install-shell-files.drv: 1968 bytes, source answered in 358.40µs, streamed in 21.76µs
+copy /nix/store/k51x0xcjcc1q5pahdc5x902j1pdhlgqd-nghttp2-1.70.0.tar.bz2.drv: 3664 bytes, source answered in 465.02µs, streamed in 18.94µs
+copy /nix/store/cfa5kpjn66skymqj0mw7q00za05m4mh9-CUnit-2.1-3.tar.bz2.drv: 3664 bytes, source answered in 258.82µs, streamed in 16.71µs
+copy /nix/store/zqpdjxf87cg1vyaja65jdxd8971r1k9r-CUnit-2.1-3.drv: 2248 bytes, source answered in 210.83µs, streamed in 2.50µs
+copy /nix/store/w1myr5hfwshy2dzdgi651k8k4sq5rpzd-nghttp2-1.70.0.drv: 3984 bytes, source answered in 220.92µs, streamed in 14.86µs
+copy /nix/store/22zhd3jkgn926r6b20mvhk4hriyaxbf1-libssh2-1.11.1.tar.gz.drv: 3632 bytes, source answered in 379.98µs, streamed in 19.42µs
+copy /nix/store/31s8xwfd48ibmxlfyybqgrr3rchy0mjb-CVE-2026-58051.patch.drv: 3728 bytes, source answered in 302.52µs, streamed in 20.20µs
+copy /nix/store/4ymak6703z5an9aknz4cj7avf6x28apf-CVE-2025-15661.patch.drv: 3696 bytes, source answered in 283.60µs, streamed in 22.46µs
+copy /nix/store/9dhpva0ip46vd6iyr5gzhvqkxyawpchx-CVE-2026-66032.patch.drv: 3696 bytes, source answered in 325.27µs, streamed in 21.10µs
+copy /nix/store/cmmlis9b2h35kl90l96v3rx74nd1qwkn-libssh-unconst-backport.patch.drv: 3728 bytes, source answered in 303.94µs, streamed in 20.64µs
+copy /nix/store/d20mgkgkfir9szq54x3lap5jj8nfz44q-CVE-2026-66033.patch.drv: 3696 bytes, source answered in 259.13µs, streamed in 20.50µs
+copy /nix/store/gdwq55r1aw97zya5ksmybn8ki6sw7ll9-CVE-2026-55200.patch.drv: 3696 bytes, source answered in 317.13µs, streamed in 24.38µs
+copy /nix/store/mcvimwlzn0g8j59p6hymvjgibkfnkfcg-CVE-2026-66035.patch.drv: 3696 bytes, source answered in 259.84µs, streamed in 22.23µs
+copy /nix/store/y4l4cl223w4xfqc4rqkwk8n0rf50bx3v-CVE-2026-58050.patch.drv: 3744 bytes, source answered in 274.78µs, streamed in 3.02µs
+copy /nix/store/z8jp0yg0gr50s5nj1vyixyk1m6rjxn9s-CVE-2026-66034.patch.drv: 3696 bytes, source answered in 229.80µs, streamed in 2.04µs
+copy /nix/store/zif8g70abhmz88bq6fk981kkrj5sryin-libssh2-1.11.1.drv: 4088 bytes, source answered in 309.88µs, streamed in 44.28µs
+copy /nix/store/1awvsbd4iwrkml0vn16c71pb5b7hycga-curl-8.23.0.drv: 5368 bytes, source answered in 324.02µs, streamed in 20.99µs
+copy /nix/store/1k1wn8807yizgz3ghnbd4k6zsc0dzfkr-CVE-2014-9913.patch: 1408 bytes, source answered in 252.33µs, streamed in 1.26µs
+copy /nix/store/21293crxv2llv9iaf8syzmb2ivabmf3m-nuke-refs.drv: 2792 bytes, source answered in 318.38µs, streamed in 17.16µs
+copy /nix/store/2cq4hsc1v8ylccspw8351r72s56w1fia-CVE-2015-7697.diff: 1432 bytes, source answered in 331.93µs, streamed in 2.18µs
+copy /nix/store/f57g5vl5mlhv7afrnjvdclvi7gk05jmp-linux-7.3.tar.xz.drv: 3608 bytes, source answered in 220.62µs, streamed in 17.00µs
+copy /nix/store/8hgaps959gmw21n14ccfqcz9ga3z6rlr-linux-headers-7.3.drv: 2864 bytes, source answered in 185.37µs, streamed in 14.11µs
+copy /nix/store/d9gqdcn5qfrry6a8shrxmrm68iqafg1l-locales-setup-hook.sh.drv: 2080 bytes, source answered in 176.19µs, streamed in 12.70µs
+copy /nix/store/ds0292mnyjwnk0k76hsh9nx3zz6w69lg-glibc-2.44.tar.xz.drv: 3600 bytes, source answered in 200.11µs, streamed in 13.56µs
+copy /nix/store/pypdlxq4p1wam80qp71w8g4pbfqfk7x8-setup-hook.sh.drv: 2456 bytes, source answered in 149.36µs, streamed in 12.88µs
+copy /nix/store/sh43gkwx3vzamahsf14ys0nhcsrvqbqg-python-setup-hook.sh.drv: 1840 bytes, source answered in 154.96µs, streamed in 1.25µs
+copy /nix/store/yw8xna1jrj00mgah06vhig9pqxy48132-Python-3.14.10.tar.xz.drv: 3640 bytes, source answered in 233.54µs, streamed in 16.12µs
+copy /nix/store/nw4xkfr942zixr75i0g02grpdgjh60n5-python3-minimal-3.14.10.drv: 9560 bytes, source answered in 168.95µs, streamed in 20.19µs
+copy /nix/store/2yalphgqsc5d9w0529xlb93vv7kvjx98-glibc-locales-2.44-57.drv: 9104 bytes, source answered in 264.13µs, streamed in 61.37µs
+copy /nix/store/4cx0yy82nc68zj7pp0a5z99z1f9vj87n-CVE-2019-13232-2.patch.drv: 3704 bytes, source answered in 286.15µs, streamed in 20.42µs
+copy /nix/store/6ng27834g0gyaabqchf4192kwlkjmqf5-setup-hook.sh: 6520 bytes, source answered in 290.08µs, streamed in 19.32µs
+copy /nix/store/ar1p4gcvlqf8dwbkfrcb01srbywinaj5-check-pc-files-hook.sh: 888 bytes, source answered in 321.38µs, streamed in 18.23µs
+copy /nix/store/cgbrfkmrhjf7dibbqzzc08hk2iphj4rz-cmake-4.5.0.tar.gz.drv: 3616 bytes, source answered in 594.58µs, streamed in 20.82µs
+copy /nix/store/f4hq8jia4x85jw5n5m29qmka4zbf728g-nixpkgs-cmake-prefix-path.patch: 1344 bytes, source answered in 259.62µs, streamed in 1.84µs
+copy /nix/store/cjqy79rck501i27i8nj23ja5wbpdmivd-findutils-4.11.0.drv: 3408 bytes, source answered in 405.14µs, streamed in 3.85µs
+copy /nix/store/ln8pjw3zf0hrjn31s4xdbbgabqhrhllr-remove-impure-search-paths.patch: 67552 bytes, source answered in 3.79ms, streamed in 604.54µs
+copy /nix/store/n3i19fsrr5w8n87q9wfvnj21lq6qfdpx-add-nixpkgs-libc-paths.patch: 2136 bytes, source answered in 735.40µs, streamed in 2.34µs
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://cramt.cachix.org'
+copy /nix/store/4w94yyrq7wmkz6bq7spnhfvxlc4mdglc-cmake-minimal-4.5.0.drv: 4824 bytes, source answered in 704.97µs, streamed in 20.10µs
+daemon: downloading 'https://cramt.cachix.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+copy /nix/store/523yafizsf8lqys764vm26v14ms011c9-man-fix.patch: 53608 bytes, source answered in 369.70µs, streamed in 262.99µs
+copy /nix/store/5yhwqhpl6qdfxnkbzi4kp3bdbw716v9k-CVE-2019-13232-3.patch.drv: 3704 bytes, source answered in 634.02µs, streamed in 24.58µs
+copy /nix/store/frvrbss5ijw0hd0x04p042fq5yzd7h2n-source.drv: 4432 bytes, source answered in 613.14µs, streamed in 22.35µs
+copy /nix/store/ad1snx7bpsmxv5180wnxipjp1fxmc9l2-libuv-1.53.0.drv: 3480 bytes, source answered in 559.42µs, streamed in 3.25µs
+copy /nix/store/dyd5l213afaga4mszf5qif3qfva6piv6-expat-2.10.0.drv: 2472 bytes, source answered in 298.27µs, streamed in 2.33µs
+copy /nix/store/91wasjxdjx628x6g29b0iaxhk98jmjyj-032c0ddead2f7acb5be56a0577159e03b3d4dc69.patch.drv: 5336 bytes, source answered in 288.49µs, streamed in 21.36µs
+copy /nix/store/bcafa4mkabqkh0canib5i9gjfxiyar4a-archive-read-fix-large-child-environment-test.patch.drv: 5352 bytes, source answered in 280.80µs, streamed in 20.88µs
+copy /nix/store/6np2acjv1nxcg0xzsv9a76wyrpxznkna-CVE-2014-8141.diff: 5312 bytes, source answered in 340.55µs, streamed in 31.03µs
+copy /nix/store/6zqn6w9rwkgfa6z1hpagnh5xhz2dag6m-CVE-2015-7696.diff: 2048 bytes, source answered in 384.39µs, streamed in 1.68µs
+copy /nix/store/705g035ind4dzrnxwjaw5gp6wy32bkar-implicit-declarations-fix.patch: 568 bytes, source answered in 344.16µs, streamed in 1.98µs
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://yazi.cachix.org'
+copy /nix/store/97d26l91h0db8h0qkmhxwi5d8shrilv6-CVE-2016-9844.patch: 1200 bytes, source answered in 328.08µs, streamed in 21.12µs
+daemon: downloading 'https://yazi.cachix.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+copy /nix/store/amci2iinssy84n0wp2m583jdbcwwpzbm-28-cve-2022-0529-and-cve-2022-0530.patch: 6040 bytes, source answered in 313.77µs, streamed in 21.00µs
+copy /nix/store/cciw7lgkldvx25d77cxpjhh1iw4xghd9-setup-hook.sh: 576 bytes, source answered in 348.35µs, streamed in 1.90µs
+copy /nix/store/d9b2qrrq32jzdsdx4y33inzrra5n5z5n-CVE-2014-8140.diff: 1400 bytes, source answered in 250.24µs, streamed in 21.24µs
+copy /nix/store/dpcq3r4b5q7b0cz47vylh1sdpa7allvr-unzip60.tar.gz.drv: 3600 bytes, source answered in 312.48µs, streamed in 21.63µs
+copy /nix/store/fn46fg3gc5vnv3rl558jk1jwh9gajgy0-CVE-2019-13232-1.patch.drv: 3704 bytes, source answered in 229.97µs, streamed in 16.70µs
+copy /nix/store/fszrkxdsgplm2bgldyf2d3j8fs5dmq67-06-initialize-the-symlink-flag.patch: 632 bytes, source answered in 328.72µs, streamed in 1.60µs
+copy /nix/store/p46prhgmv7ibjh9igfkbc6zfxbbi6sk5-dont-hardcode-cc.patch: 504 bytes, source answered in 229.18µs, streamed in 1.44µs
+copy of 1 paths: destination finished 64.66ms after the last byte
+copy /nix/store/p55a764pi2f4kkx3adb43bxb2dnb4z6r-CVE-2018-18384.patch: 1736 bytes, source answered in 348.94µs, streamed in 21.79µs
+copy /nix/store/p6c6wln0ahlc05fgrwyvfdaws433yg9w-CVE-2018-1000035-unzip-buffer-overflow.patch.drv: 3752 bytes, source answered in 338.72µs, streamed in 18.78µs
+copy /nix/store/pdcj2chp5c2gvm2jc3shbajfc62kbx1i-CVE-2014-9636.diff: 1616 bytes, source answered in 195.98µs, streamed in 1.30µs
+copy /nix/store/rdkdki1f24q8mqgnbsyk7gmh28c027ks-CVE-2014-8139.diff: 1984 bytes, source answered in 224.33µs, streamed in 15.91µs
+copy /nix/store/w3pm1ypv02i8skmnv1h1iagpqf3r75ll-CVE-2021-4217.patch: 1920 bytes, source answered in 177.84µs, streamed in 1.12µs
+copy /nix/store/lyg2k3mam15b034iirp3sg06i3zfqqac-unzip-6.0.drv: 5544 bytes, source answered in 231.91µs, streamed in 38.32µs
+copy /nix/store/lbcgmd30cq24z7paq037w8d9q45ji1di-source.drv: 4632 bytes, source answered in 245.62µs, streamed in 17.42µs
+copy /nix/store/81gwh57vnrm6qpw3gxmdmrjsp26dxi7p-find-xml-catalogs.sh: 816 bytes, source answered in 243.44µs, streamed in 1.66µs
+copy /nix/store/smw8q4jy6x9awdff4sy4nycxw0mijprz-find-xml-catalogs-hook.drv: 1992 bytes, source answered in 246.84µs, streamed in 20.62µs
+copy /nix/store/fiw6p5gbl0qw2bjqv9l18gqfkkgij7an-libxml2-2.15.4.drv: 3136 bytes, source answered in 269.86µs, streamed in 20.12µs
+copy /nix/store/ak1qjqpvinhsckmfbami5chhd7m1rgv8-lzo-2.10.tar.gz.drv: 3624 bytes, source answered in 357.09µs, streamed in 21.52µs
+copy /nix/store/i3wndi09qn1gr7jhv5vxigfrjs8qxw10-lzo-2.10.drv: 2304 bytes, source answered in 253.32µs, streamed in 1.49µs
+copy /nix/store/6k4n3g5jahyxqn6m7bdviydxibzp7xx1-playtests-darwin.patch: 1080 bytes, source answered in 282.44µs, streamed in 21.69µs
+copy /nix/store/c0advrybw96y2r6nd7j8zz4m4jsq7qh5-source.drv: 4424 bytes, source answered in 348.08µs, streamed in 21.46µs
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+copy /nix/store/mzsclr9la951ij0q1m8cayzqjdlp1rln-zstd-1.5.7.drv: 4192 bytes, source answered in 410.34µs, streamed in 20.14µs
+copy /nix/store/p6a3irm6k7y89n4sykj3ksp73hbi26r2-source.drv: 4432 bytes, source answered in 289.60µs, streamed in 18.88µs
+copy /nix/store/xrq5hccnn48ssgrr0pj6l678222a6hp2-libarchive-3.8.10.drv: 6200 bytes, source answered in 246.06µs, streamed in 17.70µs
+copy /nix/store/9lrdd8hk8anzvyry7ahaknxb7kk0q1jw-source.drv: 4424 bytes, source answered in 193.62µs, streamed in 13.08µs
+copy /nix/store/9ybsj54k15zgm5d9kkhxql7czd7j2dbs-which-2.25.tar.gz.drv: 3600 bytes, source answered in 353.25µs, streamed in 24.90µs
+copy /nix/store/nmb31g0frg6cmbzpbm49wnmndxcq59a7-which-2.25.drv: 2304 bytes, source answered in 262.14µs, streamed in 2.68µs
+copy /nix/store/zqaggqnlwwv0va79am7d8zyjgw6rl610-rhash-1.4.6.drv: 2096 bytes, source answered in 218.92µs, streamed in 1.58µs
+copy /nix/store/6bhgxzs5k7l6acihcz198nhr44vhn9j9-cmake-4.5.0.drv: 6040 bytes, source answered in 186.15µs, streamed in 13.52µs
+copy /nix/store/6a99z1lwg8k08cx8yc1shnq30gq2591q-gmp-6.3.0.tar.bz2.drv: 3656 bytes, source answered in 461.71µs, streamed in 4.59µs
+copy of 1 paths: destination finished 45.97ms after the last byte
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+copy /nix/store/d4klld03g41sz9jz6qk18hxlkcxf1cp2-nettle-3.10.2.tar.gz: 2644760 bytes, source answered in 333.08µs, streamed in 56.20ms
+copy /nix/store/haw1m5w02mq8kfk0x0fxwl9jmr511ws0-gmp-with-cxx-6.3.0-dev: 216392 bytes, source answered in 585.73µs, streamed in 5.07ms
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://yazi.cachix.org'
+copy /nix/store/v8cwdzxsxb927jikck3d34gpj28fglib-nettle-3.10.2.tar.gz.drv: 3608 bytes, source answered in 366.20µs, streamed in 2.46µs
+daemon: downloading 'https://yazi.cachix.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+copy /nix/store/wpvl460n74pcxxd632adcp57k8z8nnlm-gmp-with-cxx-6.3.0.drv: 2600 bytes, source answered in 204.54µs, streamed in 1.44µs
+copy /nix/store/xqp4qmncsh9baz5bizv4vyqmc6j3f782-nettle-3.10.2.drv: 2488 bytes, source answered in 310.04µs, streamed in 2.70µs
+copy /nix/store/jlns28gxfl7a7zs4pkp3r9yybw587bz3-jq-1.8.2.drv: 4000 bytes, source answered in 492.92µs, streamed in 10.32µs
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+copy of 1 paths: destination finished 85.85ms after the last byte
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://nvf.cachix.org'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: downloading 'https://nvf.cachix.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+copy of 103 paths: destination finished 283.19ms after the last byte
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+copy /nix/store/dp63jgz2b1x4g67dcrwyqc3g4czsvm75-rhash-1.4.6: 407088 bytes, source answered in 4.42ms, streamed in 3.59ms
+copy /nix/store/i7f97n9kd85v7y8qz0zf3595y4y7vg7y-curl-8.23.0: 1181712 bytes, source answered in 931.28µs, streamed in 14.00ms
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+copy of 2 paths: destination finished 247.90ms after the last byte
+copy of 6 paths: destination finished 483.38ms after the last byte
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: querying info about '/nix/store/x85dj56baqw5cif36kmmggyz8jm85lrj-zstd-1.5.7-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/x85dj56baqw5cif36kmmggyz8jm85lrj.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb-libxml2-2.15.4-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/0i2y86hszj6iq2k9qr8bwyqn5amwkfbb.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/wiab6np2ri0573cny11z7yqmdyskfq8b-ncurses-6.6-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/wiab6np2ri0573cny11z7yqmdyskfq8b.narinfo'
+daemon: querying info about '/nix/store/lyhc8aklg7p45x00pfns79rf203sav04-gmp-with-cxx-6.3.0-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/lyhc8aklg7p45x00pfns79rf203sav04.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv-libpng-apng-1.6.59' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/0b8p8cxc2x7jfl1y9vb2sibwsbg75bmv.narinfo'
+daemon: querying info about '/nix/store/89djgnsszj621g8bqagnyblyj360b2j5-xz-5.8.4-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/89djgnsszj621g8bqagnyblyj360b2j5.narinfo'
+daemon: querying info about '/nix/store/98cv98znyrmdq1dh42dqkmszwh5zzvi3-pcre2-10.49-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/98cv98znyrmdq1dh42dqkmszwh5zzvi3.narinfo'
+daemon: querying info about '/nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/sjryfk22zzpp0ha2ql9d89d97i914pz3.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f-libffi-3.8.0' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/6h85rmyqi5d8zwgcv7h52xz2xg4ryd9f.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/38d8lg52lpwfnz2l26c4a15r2scxnwi0-diffutils-3.12' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/38d8lg52lpwfnz2l26c4a15r2scxnwi0.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: building '/nix/store/gkpy2f6cqnxi79kxx1z83dzhymmhnarx-zstd-1.5.7.drv'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: building '/nix/store/2ws8s10d4334csd9yb780m16ldgsac7q-patch-2.8.1.drv'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: querying info about '/nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: building '/nix/store/sgiad9bhdajkqfh2vl38jwykaklsr2x1-libxml2-2.15.4.drv'
+daemon: building '/nix/store/mzfywnq1i532w08dnrzygpjprxsl8bkc-ncurses-6.6.drv'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: building '/nix/store/p42zp026fj9b8iwqg7yfp0jrgnfwdndy-gmp-with-cxx-6.3.0.drv'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: building '/nix/store/y5ff3d7516rvq2y75yyvjzdaxszglrwn-libpng-apng-1.6.59.drv'
+daemon: building '/nix/store/ianr5fl878zm9v1ankbv8wi61913l9fq-gnused-4.10.drv'
+daemon: building '/nix/store/y9c1a0nh3p8103mw2i6lbhf14psdgdrg-xz-5.8.4.drv'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: building '/nix/store/g7khhpsfn508n1261zhh9n0dbzk0fcnc-pcre2-10.49.drv'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: building '/nix/store/wcs188zxalj78fh1g0i7xrbnc98nbkm7-libffi-3.8.0.drv'
+daemon: querying info about '/nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/4n54kji1zf0hsxqmg825j0l9lnlsrdff.narinfo'
+daemon: building '/nix/store/k771x0qkb3gycldlnycifdmqpzb9vvrn-diffutils-3.12.drv'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: querying info about '/nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/dx7a868cym1wcwg58hlzsms4ni5narzd.narinfo'
+daemon: building '/nix/store/qwyqq7vfrd7ak18j74grz73yfwa4jpg8-expat-2.10.0.drv'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: building '/nix/store/cjqy79rck501i27i8nj23ja5wbpdmivd-findutils-4.11.0.drv'
+daemon: querying info about '/nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/alsyh1i9sngjls15ifg4pkk56kw6x75c.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: querying info about '/nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/kldrfx0ffkwhxiri3ng2fiy7gcy314vg.narinfo'
+daemon: building '/nix/store/jlns28gxfl7a7zs4pkp3r9yybw587bz3-jq-1.8.2.drv'
+daemon: building '/nix/store/xqp4qmncsh9baz5bizv4vyqmc6j3f782-nettle-3.10.2.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+copy /nix/store/alba1v6yhnp6j9r61vi1cvvqd613l5xk-cmake-4.5.0: 77760800 bytes, source answered in 1.27ms, streamed in 11.13s
+copy /nix/store/dsvy875m08hqyzw5ql0nil17y7w0s5am-CVE-2025-62813.patch.drv: 5240 bytes, source answered in 597.80µs, streamed in 6.32µs
+copy /nix/store/v0j65ysa2m2x0a7cigrqc9qjlf37ss2b-source.drv: 4408 bytes, source answered in 3.10ms, streamed in 4.90µs
+copy /nix/store/lwn2n2xcff404rnywvwc657nhl7im1c0-lz4-1.10.0.drv: 2488 bytes, source answered in 9.02ms, streamed in 4.04µs
+copy /nix/store/xng82y87ix0dp9hzv64wjf44nff4ah4i-source: 1723512 bytes, source answered in 6.65ms, streamed in 96.56ms
+copy of 5 paths: destination finished 424.95ms after the last byte
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: querying info about '/nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/mgr8wd868infxvx8mj0sb5bq0xh4ljxd.narinfo'
+daemon: building '/nix/store/lwn2n2xcff404rnywvwc657nhl7im1c0-lz4-1.10.0.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[   50.5s] done  build      lz4-1.10.0 in 50.5s (expected 210.5s, staged in 12.9s: 110 copied in 12.3s, 0 substituted in 0.0s) [1/27]
+place file-5.48: local=wait 506.5+ship 0.0+run 26.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 26.2
+[   50.6s] start build      file-5.48 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+copy /nix/store/shbkm4pcrr4wyfhrh7v3ay4qrr11097m-file-5.48.drv: 2944 bytes, source answered in 466.04µs, streamed in 3.57µs
+copy /nix/store/b2206q59scvvsmqlcxmbkrmys5lqahx2-lz4-1.10.0: 366760 bytes, source answered in 17.71ms, streamed in 86.96ms
+copy of 1 paths: destination finished 55.88ms after the last byte
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+copy /nix/store/gjxx3jxzv7ba86scxfh9bv5lrip9fhq1-lz4-1.10.0-lib: 266248 bytes, source answered in 10.05ms, streamed in 36.91ms
+copy /nix/store/mcf27vahzb57kvviv50kih1gvsnjbk8g-lz4-1.10.0-man: 5208 bytes, source answered in 11.57ms, streamed in 48.08µs
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+copy /nix/store/mgr8wd868infxvx8mj0sb5bq0xh4ljxd-lz4-1.10.0-dev: 118216 bytes, source answered in 17.58ms, streamed in 12.12ms
+copy of 4 paths: destination finished 128.05ms after the last byte
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: querying info about '/nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m.narinfo'
+daemon: building '/nix/store/shbkm4pcrr4wyfhrh7v3ay4qrr11097m-file-5.48.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[   73.9s] done  build      nettle-3.10.2 in 73.9s (expected 539.2s, staged in 1.2s: 6 copied in 0.8s, 0 substituted in 0.0s) [2/27]
+place bzip2-1.0.8: local=wait 483.1+ship 0.0+run 15.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 15.0
+place zlib-1.4: local=wait 483.1+ship 0.0+run 8.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 8.2
+[   74.0s] start build      bzip2-1.0.8 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   74.0s] start build      zlib-1.4 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+copy /nix/store/b75qccnqj46hq0vcc0sd8460i07kk7pn-bzip2-1.0.8.drv: 3264 bytes, source answered in 476.92µs, streamed in 24.06µs
+copy /nix/store/0i6cqhiw3y9pgjq8m4dapizl4xfdc4sh-zlib-1.4.drv: 3432 bytes, source answered in 25.40ms, streamed in 5.01µs
+copy of 1 paths: destination finished 22.87ms after the last byte
+copy of 1 paths: destination finished 34.00ms after the last byte
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+copy /nix/store/kldrfx0ffkwhxiri3ng2fiy7gcy314vg-nettle-3.10.2: 749040 bytes, source answered in 43.33ms, streamed in 336.23ms
+copy /nix/store/nn4962pywgi0y14y3hv0nq7n191qcjsc-nettle-3.10.2-dev: 409112 bytes, source answered in 47.26ms, streamed in 149.57ms
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+copy of 2 paths: destination finished 171.44ms after the last byte
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'http://luna.tailaf2719.ts.net:37516'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37516/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'http://luna.tailaf2719.ts.net:37515'
+daemon: downloading 'http://luna.tailaf2719.ts.net:37515/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/rda41f8b0pw3hfj216ddm2mlzp4665gb.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: building '/nix/store/0i6cqhiw3y9pgjq8m4dapizl4xfdc4sh-zlib-1.4.drv'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: querying info about '/nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c.narinfo'
+daemon: building '/nix/store/b75qccnqj46hq0vcc0sd8460i07kk7pn-bzip2-1.0.8.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[   86.5s] done  build      zlib-1.4 in 12.6s (expected 8.2s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [3/27]
+copy /nix/store/g805xiip7k5bb8vcf21p4nqrzgm93ck3-zlib-1.4-static: 155928 bytes, source answered in 25.89ms, streamed in 39.61ms
+copy /nix/store/rda41f8b0pw3hfj216ddm2mlzp4665gb-zlib-1.4: 140800 bytes, source answered in 13.12ms, streamed in 43.30ms
+copy /nix/store/4hibjc8k091bgvw9jcggiq8r6vghwwpn-zlib-1.4-dev: 124192 bytes, source answered in 16.62ms, streamed in 24.69ms
+copy of 3 paths: destination finished 67.73ms after the last byte
+[   90.9s] done  build      file-5.48 in 40.3s (expected 26.2s, staged in 0.1s: 1 copied in 0.1s, 0 substituted in 0.0s) [4/27]
+copy /nix/store/cbvv5zzi7iyh34mmvm4r64ca4hyykl3m-file-5.48: 11048664 bytes, source answered in 37.53ms, streamed in 2.02s
+copy /nix/store/5d08azssvf15rch0r27nk03jcw4m7azr-file-5.48-dev: 7896 bytes, source answered in 9.61ms, streamed in 6.56µs
+copy /nix/store/qg00aiv74y55q8qk60afgnwc7idg73qd-file-5.48-man: 23360 bytes, source answered in 13.10ms, streamed in 19.44µs
+copy of 3 paths: destination finished 123.69ms after the last byte
+[   97.2s] done  build      jq-1.8.2 in 97.2s (expected 54.6s, staged in 0.8s: 1 copied in 0.1s, 0 substituted in 0.0s) [5/27]
+copy /nix/store/0mncmy2fmdf2bfrp6j3xry7cyb2pv8fm-jq-1.8.2-man: 38448 bytes, source answered in 34.52ms, streamed in 116.22µs
+copy /nix/store/7si1pnclx0dri9vsl7d40ddkgm3ibx7s-jq-1.8.2: 458776 bytes, source answered in 21.24ms, streamed in 129.00ms
+copy /nix/store/alsyh1i9sngjls15ifg4pkk56kw6x75c-jq-1.8.2-bin: 35680 bytes, source answered in 30.86ms, streamed in 17.79ms
+copy /nix/store/4m3ipm1qq17g8jajjkkq1ysgvra76kzj-jq-1.8.2-dev: 15264 bytes, source answered in 19.60ms, streamed in 77.84µs
+copy /nix/store/q476p14hmx1aq1pf9dj0ss9z4l9r91j8-jq-1.8.2-doc: 53680 bytes, source answered in 25.85ms, streamed in 20.68ms
+copy of 5 paths: destination finished 222.65ms after the last byte
+[   99.3s] done  build      bzip2-1.0.8 in 25.3s (expected 15.0s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [6/27]
+copy /nix/store/9r8qkjkgzf07ymnb53p0b23h1virz8l3-bzip2-1.0.8: 88992 bytes, source answered in 103.45ms, streamed in 38.75ms
+copy /nix/store/ksnzv72rpkfsnyp9gp4sadqw8hf0zx5c-bzip2-1.0.8-bin: 69296 bytes, source answered in 40.67ms, streamed in 4.02ms
+copy /nix/store/v0sgs5wy0gppd299l3b00m9jdyqr143d-bzip2-1.0.8-dev: 8168 bytes, source answered in 13.55ms, streamed in 6.78µs
+copy /nix/store/y49bvzzn3d0p0pkq7v0a50cy2cmgqxsh-bzip2-1.0.8-man: 12344 bytes, source answered in 60.70ms, streamed in 27.86µs
+copy of 4 paths: destination finished 114.36ms after the last byte
+[  104.0s] done  build      expat-2.10.0 in 104.0s (expected 57.5s, staged in 0.6s: 1 copied in 0.3s, 0 substituted in 0.0s) [7/27]
+copy /nix/store/4n54kji1zf0hsxqmg825j0l9lnlsrdff-expat-2.10.0: 359760 bytes, source answered in 29.83ms, streamed in 54.84ms
+copy /nix/store/33alh9c5ljhv2x3w11ms6vkmcdxh37xa-expat-2.10.0-dev: 125576 bytes, source answered in 17.32ms, streamed in 14.30ms
+copy of 2 paths: destination finished 109.65ms after the last byte
+[  118.2s] done  build      patch-2.8.1 in 118.2s (expected 81.5s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [8/27]
+copy /nix/store/sjryfk22zzpp0ha2ql9d89d97i914pz3-patch-2.8.1: 212912 bytes, source answered in 16.41ms, streamed in 56.97ms
+copy of 1 paths: destination finished 42.51ms after the last byte
+[  121.2s] done  build      gnused-4.10 in 121.2s (expected 76.4s, staged in 0.4s: 1 copied in 0.0s, 0 substituted in 0.0s) [9/27]
+copy /nix/store/iw82hgkrnw4vkpm6azwhnwcvgs0il2zv-gnused-4.10: 739168 bytes, source answered in 23.81ms, streamed in 200.60ms
+copy /nix/store/w6aix2kjvvxdqs9hql8hhz4bxnsqv89m-gnused-4.10-info: 213856 bytes, source answered in 16.61ms, streamed in 42.95ms
+copy of 2 paths: destination finished 274.15ms after the last byte
+[  194.2s] done  build      findutils-4.11.0 in 194.2s (expected 148.1s, staged in 0.6s: 1 copied in 0.0s, 0 substituted in 0.0s) [10/27]
+copy /nix/store/dx7a868cym1wcwg58hlzsms4ni5narzd-findutils-4.11.0: 1930064 bytes, source answered in 21.98ms, streamed in 392.43ms
+copy /nix/store/6fyi97v1vlikhyrl8sqs46639asi92rw-findutils-4.11.0-locate: 122600 bytes, source answered in 15.69ms, streamed in 19.94ms
+copy /nix/store/yk8d2w4yhpp5mfx4mfddvf50rv0q3mp1-findutils-4.11.0-info: 420480 bytes, source answered in 24.54ms, streamed in 98.66ms
+copy of 3 paths: destination finished 374.66ms after the last byte
+[  517.6s] done  build      xz-5.8.4 in 517.6s (expected 546.5s) [11/27]
+[  579.5s] done  build      pcre2-10.49 in 579.5s (expected 643.0s) [12/27]
+place gnugrep-3.12: *local=wait 0.0+ship 0.0+run 892.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 79.1+run 892.6
+[  579.5s] start build      gnugrep-3.12 (1.1 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: querying info about '/nix/store/z4a6134gq54123vr3l8hmmbjcjr4c9bd-gnugrep-3.12' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/z4a6134gq54123vr3l8hmmbjcjr4c9bd.narinfo'
+daemon: building '/nix/store/c4i08hf5i8lhyi3jgy21jw4wxlngfhpr-gnugrep-3.12.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[  686.4s] done  build      libxml2-2.15.4 in 686.4s (expected 787.9s) [13/27]
+place libxslt-1.1.45: *local=wait 0.0+ship 0.0+run 294.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.0+run 294.1
+[  686.4s] start build      libxslt-1.1.45 (0.5 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: querying info about '/nix/store/1hj077sjla0j85xpfa5p2jdq772p08sn-libxslt-1.1.45-bin' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/1hj077sjla0j85xpfa5p2jdq772p08sn.narinfo'
+daemon: building '/nix/store/6hm8b4v9ny7mw13196mkhs0l93mwfsca-libxslt-1.1.45.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[  843.9s] done  build      zstd-1.5.7 in 843.9s (expected 984.3s) [14/27]
+place libarchive-3.8.10: *local=wait 0.0+ship 0.0+run 1187.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 26.1+run 1187.9
+[  844.0s] start build      libarchive-3.8.10 (1.4 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: querying info about '/nix/store/mflabbznbflnirl4ic5ibz2h6djv6xxv-libarchive-3.8.10' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/mflabbznbflnirl4ic5ibz2h6djv6xxv.narinfo'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: building '/nix/store/jfgvzaq8b6nbg6f4b01210d2kwpr73sw-libarchive-3.8.10.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[  949.6s] done  build      libxslt-1.1.45 in 263.2s (expected 294.1s) [15/27]
+[ 1081.9s] done  build      ncurses-6.6 in 1081.9s (expected 1202.7s) [16/27]
+place readline-8.3p3: *local=wait 0.0+ship 0.0+run 200.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.6+run 200.3
+[ 1081.9s] start build      readline-8.3p3 (0.7 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+daemon: querying info about '/nix/store/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk-readline-8.3p3-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/i3mgnpjdv0g2sxdn7nm4v1ljzw8vrxqk.narinfo'
+[ 1083.4s] done  build      diffutils-3.12 in 1083.4s (expected 1203.2s) [17/27]
+daemon: building '/nix/store/sayapxqsgwwcgr6ac2v5sa6693fr1yi1-readline-8.3p3.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[ 1094.3s] done  build      gmp-with-cxx-6.3.0 in 1094.3s (expected 1212.2s) [18/27]
+place mpfr-4.2.2: *local=wait 0.0+ship 0.0+run 471.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 6.5+run 471.5
+[ 1094.3s] start build      mpfr-4.2.2 (2.9 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w-mpfr-4.2.2-dev' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/m8sa5w6amrbm31cy0dc31gkmwrlqnk4w.narinfo'
+daemon: building '/nix/store/fqc9qw14yrg2cnsp6cvncib5hcl5fssd-mpfr-4.2.2.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[ 1375.9s] done  build      readline-8.3p3 in 294.0s (expected 200.3s) [19/27]
+place lua-5.4.9: *local=wait 0.0+ship 0.0+run 196.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 6.7+run 196.5
+[ 1375.9s] start build      lua-5.4.9 (0.4 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: querying info about '/nix/store/rrwy4987sfw3f1kdxxnrd9yi8jacjq76-lua-5.4.9' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/rrwy4987sfw3f1kdxxnrd9yi8jacjq76.narinfo'
+daemon: building '/nix/store/9fbd4266wv2klgw1gh1anyiimfy4mr7w-lua-5.4.9.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[ 1577.3s] done  build      lua-5.4.9 in 201.4s (expected 196.5s) [20/27]
+[ 1578.0s] done  build      gnugrep-3.12 in 998.5s (expected 892.6s) [21/27]
+[ 1665.7s] done  build      mpfr-4.2.2 in 571.4s (expected 471.5s) [22/27]
+place libmpc-1.4.1: *local=wait 0.0+ship 0.0+run 242.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 13.1+run 242.0
+[ 1665.8s] start build      libmpc-1.4.1 (2.1 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'http://127.0.0.1:37516'
+daemon: downloading 'http://127.0.0.1:37516/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'http://127.0.0.1:37515'
+daemon: downloading 'http://127.0.0.1:37515/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://cache.nixos.org'
+daemon: downloading 'https://cache.nixos.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://cramt.cachix.org'
+daemon: downloading 'https://cramt.cachix.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://yazi.cachix.org'
+daemon: downloading 'https://yazi.cachix.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://nvf.cachix.org'
+daemon: downloading 'https://nvf.cachix.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://nixos-raspberrypi.cachix.org'
+daemon: downloading 'https://nixos-raspberrypi.cachix.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://niri.cachix.org'
+daemon: downloading 'https://niri.cachix.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: querying info about '/nix/store/1x8zx3zclx8ipgfk32j554nyjpmfa6qd-libmpc-1.4.1' on 'https://cache.nixos-cuda.org'
+daemon: downloading 'https://cache.nixos-cuda.org/1x8zx3zclx8ipgfk32j554nyjpmfa6qd.narinfo'
+daemon: building '/nix/store/xlvg7nfs3fdri0cl2a4q4r4r9bh5d6y8-libmpc-1.4.1.drv'
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+[ 1857.0s] done  build      libmpc-1.4.1 in 191.2s (expected 242.0s) [23/27]
+[ 1868.6s] done  build      libpng-apng-1.6.59 in 1868.6s (expected 1772.9s) [24/27]
+[ 2155.1s] done  build      libarchive-3.8.10 in 1311.1s (expected 1187.9s) [25/27]
+[ 3081.8s] done  build      libffi-3.8.0 in 3081.8s (expected 557.0s) [26/27]
+place triskaidekaphile-wide: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 52.0+run 1.0
+[ 3081.8s] start build      triskaidekaphile-wide (0.2 cores) on daemon
+daemon: uploading 'http://127.0.0.1:4318/v1/traces'
+daemon: building '/nix/store/7b45b3i3rzdplsj6iwqqnmydjjgz6bfj-triskaidekaphile-wide.drv'
+[ 3082.4s] done  build      triskaidekaphile-wide in 0.6s (expected 1.0s) [27/27]
+27 jobs in 3082.4s, 0 failed, 0 skipped
+/nix/store/06khkfrbfsw7n9cmi8slj9vz14x50b69-triskaidekaphile-wide
