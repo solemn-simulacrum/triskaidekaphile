@@ -5,7 +5,7 @@
 # compile, where a second machine has nothing to do. This is what a rebuild
 # after a change to a few libraries looks like: chains (gmp → mpfr → libmpc,
 # ncurses → readline → lua, ...) next to independent builds of 10 s to a few
-# minutes, each with its tests, as nixpkgs builds them.
+# minutes.
 #
 # The first version also had openssl → curl → git, sqlite, coreutils, bash,
 # gnumake and gawk: one `nix build` with the build pool took over an hour on
@@ -31,7 +31,17 @@ let
     config = { };
     overlays = [ ];
   };
-  salted = p: p.overrideAttrs { TRISKAIDEKAPHILE_SALT = salt; };
+  # Without their test suites: with them, one `nix build` of this set on
+  # luna alone took 59 minutes, most of it libarchive's, gmp's, mpfr's and
+  # gnugrep's tests (1,000-1,700 cpu-seconds each). The graph and the
+  # compiles are the same.
+  salted =
+    p:
+    p.overrideAttrs {
+      TRISKAIDEKAPHILE_SALT = salt;
+      doCheck = false;
+      doInstallCheck = false;
+    };
 
   gmp = salted pkgs.gmp;
   mpfr = salted (pkgs.mpfr.override { inherit gmp; });
