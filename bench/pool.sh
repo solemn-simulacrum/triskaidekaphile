@@ -50,9 +50,16 @@ reachable() {
     host=${url#*://}
     host=${host#*@}
     if [ -n "$only" ] && ! grep -qw -- "$host" <<<"$only"; then continue; fi
-    if ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$host" true 2>/dev/null; then
-      printf '%s\t%s\n' "$host" "$line"
-    fi
+    # three tries: in peer1 a single failed check after a Nix run left two
+    # triskaidekaphile runs with luna alone, while Callisto was fine
+    local try
+    for try in 1 2 3; do
+      if ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$host" true 2>/dev/null; then
+        printf '%s\t%s\n' "$host" "$line"
+        break
+      fi
+      sleep 5
+    done
   done <"$pool_file"
 }
 

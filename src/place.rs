@@ -71,6 +71,18 @@ pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
     est
 }
 
+/// How much slower each build on `e` runs with `used_cpu_milli` charged
+/// there: 1 up to the machine's size, then in proportion, since cpu is
+/// shared by time. Admission overcommits cpu (`load::CPU_OVERCOMMIT`), which
+/// keeps cores busy through builds' serial phases, but a build placed into
+/// that overcommit does not get its charge. Without this the placer took a
+/// machine that looked fast to be as fast with 11 builds as with 1: a
+/// Callisto (8 threads) that history rated well got every big build at
+/// once, each took twice its estimate, and luna idled (bench set `peer1`).
+pub fn crowding(e: &Executor, used_cpu_milli: u32) -> f64 {
+    (f64::from(used_cpu_milli) / f64::from(e.cap.cpu_milli.max(1))).max(1.0)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Terms {
     pub wait: Duration,
@@ -148,10 +160,12 @@ impl Placer<'_> {
                 + Duration::from_secs_f64(copy_bytes as f64 / copy_bps + sub_bytes as f64 / sub_bps)
         };
         let speed = e.speed;
+        // once it can start: with what runs there then, or now
+        let crowd = crowding(e, view.used.cpu_milli.min(view.cap.cpu_milli) + est.charge.cpu_milli);
         Terms {
             wait,
             ship,
-            run: est.duration.mul_f64(speed),
+            run: est.duration.mul_f64(speed * crowd),
             fits,
             est,
         }
@@ -390,6 +404,36 @@ mod tests {
         assert!(matches!(
             p.place(NodeId(0), &views(0)),
             Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+    }
+
+    #[test]
+    fn a_faster_machine_already_full_loses_to_an_idle_slower_one() {
+        // home probes faster (0.7) and has room in its overcommit (12 of
+        // 8 cores' worth), but 8 cores are already charged there: a 4-core
+        // build would run at 1.5x, 63 s against the idle machine's 60
+        let (plan, mut execs, history) = (one_build(), executors(), History::default());
+        execs[0].speed = 0.7;
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let mut v = views(8000);
+        v[0].cap.cpu_milli = 12_000;
+        v[1].cap.cpu_milli = 12_000;
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+        // with only 2 cores charged it has its 4 to itself, and is faster
+        let mut v = views(2000);
+        v[0].cap.cpu_milli = 12_000;
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
         ));
     }
 

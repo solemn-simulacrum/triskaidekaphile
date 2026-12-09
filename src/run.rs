@@ -173,6 +173,8 @@ struct Done {
     node: NodeId,
     on: ExecutorId,
     ticket: u64,
+    /// `place::crowding` on its machine when it started.
+    crowd: f64,
     raced: bool,
     est: Estimate,
     started: Duration,
@@ -287,6 +289,8 @@ struct Live {
     ticket: u64,
     on: ExecutorId,
     started: Duration,
+    /// `place::crowding` on its machine when it started.
+    crowd: f64,
     cancel: Cancel,
 }
 
@@ -628,7 +632,7 @@ impl Driver<'_> {
                             .iter()
                             .filter_map(|l| {
                                 let r = sched.runs(node).iter().find(|r| r.on == l.on)?;
-                                let expected = r.est.duration.mul_f64(executors[l.on.ix()].speed);
+                                let expected = r.est.duration.mul_f64(executors[l.on.ix()].speed * l.crowd);
                                 Some(remaining(now.saturating_sub(l.started), expected))
                             })
                             .min();
@@ -793,11 +797,13 @@ impl Driver<'_> {
                     );
                     let ticket = next_ticket;
                     next_ticket += 1;
+                    let crowd = crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
                     let cancel = Cancel::new();
                     live.entry(node).or_default().push(Live {
                         ticket,
                         on,
                         started: t0.elapsed(),
+                        crowd,
                         cancel: cancel.clone(),
                     });
                     let need = need_of(node);
@@ -830,6 +836,7 @@ impl Driver<'_> {
                             node,
                             on,
                             ticket,
+                            crowd,
                             raced,
                             est,
                             started,
@@ -940,7 +947,12 @@ impl Driver<'_> {
                 }
                 match &d.result {
                     Ok(used) => {
-                        let built = wall.saturating_sub(d.staged.took);
+                        // as if it had had its charge: the machine's crowding
+                        // over its life, taken as the mean of start and end
+                        let crowd = (d.crowd
+                            + crate::place::crowding(exec, sched.executors()[d.on.ix()].used.cpu_milli))
+                            / 2.0;
+                        let built = wall.saturating_sub(d.staged.took).div_f64(crowd);
                         match (&n.class, job_kind(&n.class)) {
                             (Class::Prefetch { .. }, _) => {
                                 if let Some(bytes) = used.io_bytes {
