@@ -45,6 +45,17 @@ impl Resources {
             && used.disk_iops + self.disk_iops <= cap.disk_iops
     }
 
+    /// What is left of `self` after `o`, none where `o` is more: a spare
+    /// machine's room can drop below what already runs there.
+    pub fn saturating_sub(self, o: Resources) -> Resources {
+        Resources {
+            cpu_milli: self.cpu_milli.saturating_sub(o.cpu_milli),
+            mem_mb: self.mem_mb.saturating_sub(o.mem_mb),
+            net_slots: self.net_slots.saturating_sub(o.net_slots),
+            disk_iops: self.disk_iops.saturating_sub(o.disk_iops),
+        }
+    }
+
     /// No request may exceed the machine, or it would never be admitted.
     pub fn clamp_to(self, cap: Resources) -> Resources {
         Resources {

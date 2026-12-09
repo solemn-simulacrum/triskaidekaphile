@@ -178,6 +178,9 @@ impl JobError {
     }
 }
 
+/// How often a spare machine's room is read again: its sampler's period.
+const SPARE_TICK: Duration = Duration::from_secs(5);
+
 /// Attempts at one job before a broken connection counts as its failure:
 /// enough to ride out one lost machine and a stale connection to another.
 const MAX_ATTEMPTS: u32 = 3;
@@ -388,6 +391,11 @@ impl Driver<'_> {
 
         thread::scope(|s| {
             while !sched.finished() {
+                for (i, e) in executors.iter().enumerate() {
+                    if e.is_spare() {
+                        sched.set_capacity(ExecutorId::from_ix(i), e.room());
+                    }
+                }
                 let ends: Vec<Vec<(Duration, Resources)>> = running
                     .iter()
                     .map(|m| m.values().copied().collect())
@@ -440,9 +448,15 @@ impl Driver<'_> {
                 for Admission { node, on, est } in admitted {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
-                    let mut opts = Options {
+                    let cores = if exec.is_spare() {
+                        // the owner's cores are not the build's to take
+                        est.charge.cpu_milli.div_ceil(1000).max(1)
+                    } else {
                         // the limit is the machine, the charge is the request
-                        cores: u64::from(exec.cap.cpu_milli / 1000),
+                        exec.cap.cpu_milli / 1000
+                    };
+                    let mut opts = Options {
+                        cores: u64::from(cores),
                         ..Options::default()
                     };
                     if let (
@@ -517,11 +531,21 @@ impl Driver<'_> {
                 if sched.finished() {
                     break;
                 }
-                assert!(
-                    sched.running() > 0,
-                    "scheduler admitted nothing and nothing runs"
-                );
-                let mut d = rx.recv().expect("a running job reports back");
+                // a spare machine's room changes with no job ending, so
+                // with one in the pool the loop also wakes on its readings
+                let mut d = if executors.iter().any(Executor::is_spare) {
+                    match rx.recv_timeout(SPARE_TICK) {
+                        Ok(d) => d,
+                        Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                        Err(e) => panic!("job threads gone: {e}"),
+                    }
+                } else {
+                    assert!(
+                        sched.running() > 0,
+                        "scheduler admitted nothing and nothing runs"
+                    );
+                    rx.recv().expect("a running job reports back")
+                };
                 running[d.on.ix()].remove(&d.node);
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];

@@ -55,6 +55,22 @@ fn size_hint(p: &StorePath) -> u64 {
     }
 }
 
+/// A build that asks for more cores than a spare machine has free gets the
+/// free whole cores instead, and its expected time stretched to match: a
+/// parallel build's request is every core of the machine it was estimated
+/// for, which a spare machine, with one core always left to its owner,
+/// never has. The build is then told to use only those cores
+/// (`crate::run`), so it does not spill onto the owner's.
+pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
+    let cores = free.cpu_milli / 1000 * 1000;
+    if est.charge.cpu_milli > cores && cores > 0 {
+        let k = f64::from(est.charge.cpu_milli) / f64::from(cores);
+        est.charge.cpu_milli = cores;
+        est.duration = est.duration.mul_f64(k);
+    }
+    est
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Terms {
     pub wait: Duration,
@@ -97,7 +113,10 @@ pub struct Placer<'a> {
 impl Placer<'_> {
     pub fn terms(&self, node: NodeId, view: &ExecutorView) -> Terms {
         let e = &self.executors[view.id.ix()];
-        let est = (self.estimate)(node, view.id);
+        let mut est = (self.estimate)(node, view.id);
+        if e.is_spare() {
+            est = shrink_to_room(est, view.free());
+        }
         let fits = est.charge.fits(view.used, view.cap);
         let wait = if fits {
             Duration::ZERO
@@ -138,13 +157,33 @@ impl Placer<'_> {
         }
     }
 
+    /// The cheapest dedicated executor, unless it cannot start the job now
+    /// and a spare one can, sooner. A job never waits for a spare machine
+    /// (its room is its owner's to take back) unless only spare machines
+    /// can build it.
+    fn choose(&self, all: &[(ExecutorId, Terms)]) -> Option<(ExecutorId, Terms)> {
+        let cheapest = |spare: bool, fits_only: bool| {
+            all.iter()
+                .filter(|(id, t)| self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only))
+                .min_by_key(|(_, t)| t.total())
+                .copied()
+        };
+        match (cheapest(false, false), cheapest(true, true)) {
+            (Some(d), _) if d.1.fits => Some(d),
+            (Some(d), Some(s)) if s.1.total() < d.1.total() => Some(s),
+            (Some(d), _) => Some(d),
+            (None, Some(s)) => Some(s),
+            (None, None) => cheapest(true, false),
+        }
+    }
+
     /// When enough running jobs on `view` will have ended for `charge` to fit.
     fn time_until_room(&self, view: &ExecutorView, charge: Resources) -> Duration {
         let mut ends = self.running.borrow()[view.id.ix()].clone();
         ends.sort_by_key(|(end, _)| *end);
         let mut used = view.used;
         for (end, c) in ends {
-            used = used - c;
+            used = used.saturating_sub(c);
             if charge.fits(used, view.cap) {
                 return end.saturating_sub(self.now);
             }
@@ -178,17 +217,23 @@ impl Placer<'_> {
             })
             .map(|v| (v.id, self.terms(node, v)))
             .collect();
-        let Some(&(best, t)) = all.iter().min_by_key(|(_, t)| t.total()) else {
+        let Some((best, t)) = self.choose(&all) else {
             return Placement::Nowhere;
         };
         if self.log && all.len() > 1 && t.fits {
             let mut line = format!("place {}:", self.plan.node(node).class.name());
             for (id, t) in &all {
+                // no running job's end makes room: a spare machine whose
+                // owner has it
+                let wait = if t.wait >= Duration::MAX / 8 {
+                    "never".to_string()
+                } else {
+                    format!("{:.1}", t.wait.as_secs_f64())
+                };
                 line.push_str(&format!(
-                    " {}{}=wait {:.1}+ship {:.1}+run {:.1}",
+                    " {}{}=wait {wait}+ship {:.1}+run {:.1}",
                     if *id == best { "*" } else { "" },
                     self.executors[id.ix()].host,
-                    t.wait.as_secs_f64(),
                     t.ship.as_secs_f64(),
                     t.run.as_secs_f64()
                 ));
@@ -414,6 +459,105 @@ mod tests {
         plan.nodes[0].features.insert("kvm".into());
         let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
         assert_eq!(p.place(NodeId(0), &v), Placement::Nowhere);
+    }
+
+    /// Home, a dedicated machine and a desktop lending its spare room.
+    fn with_spare() -> Vec<Executor> {
+        let mut e = executors();
+        let mut desk = Executor::new(
+            "ssh-ng://desk.example".into(),
+            Transport::parse("ssh-ng://desk.example").unwrap(),
+            CAP,
+            crate::executor::Platform::new(&["x86_64-linux"], &[]),
+        );
+        // `true` exits at once: no readings, and the room is the view's
+        desk.role = crate::executor::Role::Spare(
+            crate::spare::Watch::start(&["true".into()], CAP).unwrap(),
+        );
+        e.push(desk);
+        e
+    }
+
+    fn view(i: usize, used_cpu: u32) -> ExecutorView {
+        ExecutorView {
+            id: ExecutorId::from_ix(i),
+            cap: CAP,
+            used: Resources {
+                cpu_milli: used_cpu,
+                ..Resources::default()
+            },
+            running: 0,
+            health: crate::sched::Health::Up,
+        }
+    }
+
+    #[test]
+    fn a_spare_machine_only_gets_what_the_build_machines_cannot_start() {
+        let (plan, execs, history) = (one_build(), with_spare(), History::default());
+        let holdings = Mutex::new(Holdings::new(3));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let busy = Resources {
+            cpu_milli: 8000,
+            ..Resources::default()
+        };
+        let ends = |a: u64, b: u64| {
+            vec![
+                vec![(Duration::from_secs(a), busy)],
+                vec![(Duration::from_secs(b), busy)],
+                vec![],
+            ]
+        };
+        // home is full, the dedicated machine is free: it goes there, though
+        // the desktop is free too
+        let mut free_1 = ends(100, 0);
+        free_1[1].clear();
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, free_1);
+        let v = [view(0, 8000), view(1, 0), view(2, 0)];
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+        // both build machines are full for a while: the desktop takes it
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, ends(100, 100));
+        let v = [view(0, 8000), view(1, 8000), view(2, 0)];
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(2)
+        ));
+        // the desktop's owner is busy (no room): wait for a build machine,
+        // never for the desktop
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, ends(100, 100));
+        let mut v = v;
+        v[2].cap.cpu_milli = 1000;
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Wait { on, .. } if on != ExecutorId::from_ix(2)
+        ));
+    }
+
+    #[test]
+    fn a_parallel_build_takes_the_cores_a_desktop_has_free() {
+        let est = Estimate {
+            charge: Resources {
+                cpu_milli: 8000,
+                ..est(NodeId(0), ExecutorId::from_ix(0)).charge
+            },
+            ..est(NodeId(0), ExecutorId::from_ix(0))
+        };
+        let free = Resources {
+            cpu_milli: 6500,
+            ..CAP
+        };
+        let s = shrink_to_room(est, free);
+        assert_eq!(s.charge.cpu_milli, 6000);
+        assert_eq!(s.duration, Duration::from_secs(80));
+        // nothing free: unchanged, and it does not fit
+        let none = shrink_to_room(est, Resources::default());
+        assert_eq!(none, est);
     }
 
     #[test]

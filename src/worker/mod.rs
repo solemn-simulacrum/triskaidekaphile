@@ -194,6 +194,30 @@ pub fn ssh_argv(host: &str) -> Vec<String> {
     argv
 }
 
+impl Transport {
+    /// The same store, with `cores` on the daemon's command line. A user's
+    /// `nix-daemon --stdio` over ssh is a client of the host's daemon and
+    /// keeps `SetOptions` to itself (the `builders` override above is
+    /// there for the same reason), so a build there sees the host's own
+    /// `cores` unless the proxy is started with it: measured, a build sent
+    /// `cores = 6` over the protocol on an 8-core host ran with
+    /// `NIX_BUILD_CORES=8`.
+    pub fn with_cores(&self, cores: u64) -> Transport {
+        match self {
+            Transport::Stdio { argv } if argv.last().is_some_and(|a| a == "--stdio") => {
+                let mut argv = argv.clone();
+                let at = argv.len() - 1;
+                argv.splice(
+                    at..at,
+                    ["--option".to_string(), "cores".into(), cores.to_string()],
+                );
+                Transport::Stdio { argv }
+            }
+            other => other.clone(),
+        }
+    }
+}
+
 fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -993,6 +1017,18 @@ mod tests {
                 "--stdio"
             ]
         );
+    }
+
+    #[test]
+    fn cores_go_on_the_remote_command_line() {
+        let t = Transport::parse("ssh-ng://h").unwrap().with_cores(6);
+        let Transport::Stdio { argv } = t else { panic!() };
+        assert_eq!(
+            argv[argv.len() - 4..],
+            ["--option", "cores", "6", "--stdio"]
+        );
+        let unix = Transport::Unix("/s".into());
+        assert_eq!(unix.with_cores(6), unix);
     }
 
     #[test]

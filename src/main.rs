@@ -23,6 +23,10 @@ options:
                     up there. (default: daemon)
                     daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
                     | /chroot/dir
+  --spare URL       a machine that lends only what its owner is not using
+                    (a desktop): it gets a job when no --store executor can
+                    start it now, within the cpu and memory free there,
+                    measured every 5 s; repeatable
   --net-slots N     concurrent network jobs (default 24)
   --disk-iops N     disk operations per second each executor sustains
                     (default: 250 for a spinning disk under a local store,
@@ -37,6 +41,7 @@ options:
 struct Args {
     cmd: Cmd,
     stores: Vec<String>,
+    spares: Vec<String>,
     net_slots: u32,
     disk_iops: Option<u32>,
     nar_cache: Option<PathBuf>,
@@ -63,6 +68,7 @@ fn parse_args() -> Result<Args, String> {
     let mut a = Args {
         cmd,
         stores: Vec::new(),
+        spares: Vec::new(),
         net_slots: 24,
         disk_iops: None,
         nar_cache: None,
@@ -76,6 +82,7 @@ fn parse_args() -> Result<Args, String> {
         let mut val = |name: &str| it.next().ok_or_else(|| format!("{name} needs a value"));
         match arg.as_str() {
             "--store" => a.stores.push(val("--store")?),
+            "--spare" => a.spares.push(val("--spare")?),
             "--net-slots" => {
                 a.net_slots = val("--net-slots")?
                     .parse()
@@ -152,11 +159,32 @@ fn daemon_line(e: &Executor) -> String {
 /// Home must answer; any other store that does not is left out, so a pool
 /// of machines that come and go is used as it is today.
 fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
+    let urls: Vec<(&String, bool)> = args
+        .stores
+        .iter()
+        .map(|u| (u, false))
+        .chain(args.spares.iter().map(|u| (u, true)))
+        .collect();
     let opened: Vec<Result<Executor, String>> = std::thread::scope(|s| {
-        let handles: Vec<_> = args
-            .stores
+        let handles: Vec<_> = urls
             .iter()
-            .map(|url| s.spawn(move || open_executor(url, args.net_slots, args.disk_iops)))
+            .map(|&(url, spare)| {
+                s.spawn(move || {
+                    let mut e = open_executor(url, args.net_slots, args.disk_iops)?;
+                    if spare {
+                        let argv = match url.strip_prefix("ssh-ng://") {
+                            Some(rest) => vanalles::worker::ssh_argv(
+                                rest.split(['?', '/']).next().unwrap_or(rest),
+                            ),
+                            None => vec!["sh".into(), "-c".into()],
+                        };
+                        let watch = vanalles::spare::Watch::start(&argv, e.cap)
+                            .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
+                        e.role = executor::Role::Spare(watch);
+                    }
+                    Ok(e)
+                })
+            })
             .collect();
         handles
             .into_iter()
@@ -168,7 +196,7 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
         match r {
             Ok(e) => executors.push(e),
             Err(e) if i == 0 => return Err(format!("home store: {e}")),
-            Err(e) => eprintln!("vanalles: leaving out {}: {e}", args.stores[i]),
+            Err(e) => eprintln!("vanalles: leaving out {}: {e}", urls[i].0),
         }
     }
     Ok(executors)
@@ -287,8 +315,9 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     for e in &executors {
         let c = e.cap;
         eprintln!(
-            "executor {}: {} cores, {} MiB, {} net slots, {} disk ops/s, {}{}",
+            "executor {}{}: {} cores, {} MiB, {} net slots, {} disk ops/s, {}{}",
             e.name,
+            if e.is_spare() { " (spare)" } else { "" },
             c.cpu_milli / 1000,
             c.mem_mb,
             c.net_slots,

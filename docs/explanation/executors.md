@@ -78,6 +78,43 @@ came back with `failed to fill whole buffer`, the probe failed within
 0.6 s, the finished leaf's output (only on the lost store) was rebuilt at
 home, then the lost leaf, and the root built with all four.
 
+## Build machines and spare machines
+
+Not every machine in a pool is there to build. A build machine (`--store`)
+gives builds everything it has. A desktop (`--spare`) can contribute, but
+only what its owner is not using, and should stop being given work the
+moment they start something.
+
+- **Its room is measured, not assumed.** A sampler runs on the machine over
+  the same ssh (`src/spare.rs`). Every 5 s it reports the cpu in use outside
+  `nix-daemon.service`'s cgroup, which is where Nix's builds run, and the
+  memory builds could have. Builds are told apart from the owner, so
+  vanalles' own work does not read as the owner's and shrink the room as it
+  fills. The room is the machine minus the owner's highest use over the
+  last 15 s, minus one core and 2 GiB always left to them.
+- **It is used last.** A job goes to a spare machine only when no build
+  machine can start it now and the spare one would finish it sooner than
+  waiting. A job never waits for a spare machine, unless only spare
+  machines can build it: its room is the owner's to take back.
+- **Its builds keep to their cores.** A parallel build asks for every core
+  of a machine, which a spare one never has free. It gets the free whole
+  cores instead, with its expected time stretched to match, and Nix's
+  `cores` is set to that on the remote daemon's command line. Sent over the
+  protocol, it is not forwarded: a build sent `cores = 6` on Callisto ran
+  with `NIX_BUILD_CORES=8`.
+- **What it already runs, it finishes.** vanalles does not kill a build
+  when the owner comes back. nixconf runs every host's daemon with
+  `nix.daemonCPUSchedPolicy = "idle"` and `daemonIOSchedClass = "idle"`
+  (`modules/base/nixos-default.nix`), so a build there gives way to the
+  owner at once.
+
+Tested with Callisto as the spare machine and luna's daemon busy with one
+of three 8-core leaves: the second went to Callisto as a 6-core build
+(8 cores, 0.1 in use, 1 left to the owner) and reported
+`NIX_BUILD_CORES=6`. With six cores of owner load running there (shell
+loops in a user session), the room was under one core, every placement
+showed Callisto as `wait never`, and all three leaves ran on luna.
+
 ## The cost model
 
 For a ready job, each executor gets:

@@ -11,6 +11,7 @@ vanalles plan  /nix/store/…-foo.drv                    # what would run, how b
 vanalles build /nix/store/…-foo.drv                    # run it against the local daemon
 vanalles build --store /tmp/chroot /nix/store/…-foo.drv  # or a chroot store
 vanalles build --store daemon --store ssh-ng://host /nix/store/…-foo.drv  # or several
+vanalles build --store daemon --spare ssh-ng://desktop /nix/store/…-foo.drv  # plus what a desktop has idle
 ```
 
 ## Why

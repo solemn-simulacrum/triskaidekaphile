@@ -87,7 +87,10 @@ DRV paths
   admission, failure propagation, and the way back: a job put back after a
   lost connection, and finished jobs reopened when their outputs were lost.
   A placer function decides where a ready job goes. Tested by simulation.
-- `place.rs`: the multi-executor cost model, `wait + ship + run`.
+- `place.rs`: the multi-executor cost model, `wait + ship + run`, and the
+  rule that a spare machine only gets what the build machines cannot start.
+- `spare.rs`: a spare machine's room: a sampler on the machine reports the
+  cpu its owner uses and the memory builds could have, every 5 s.
 - `stage.rs`: makes a job's `.drv` closure and inputs valid on its executor:
   the executor substitutes what it can, the rest is copied in one stream per
   holder.

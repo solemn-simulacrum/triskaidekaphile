@@ -68,7 +68,7 @@ pub struct ExecutorView {
 
 impl ExecutorView {
     pub fn free(&self) -> Resources {
-        self.cap - self.used
+        self.cap.saturating_sub(self.used)
     }
 }
 
@@ -267,6 +267,13 @@ impl Scheduler {
     /// The jobs `admit` failed because no executor could take them.
     pub fn take_nowhere(&mut self) -> Vec<NodeId> {
         std::mem::take(&mut self.nowhere)
+    }
+
+    /// What `e` may fill from now on. On a spare machine this follows its
+    /// owner's use, and may drop below what is running there: nothing more
+    /// starts until it is back above.
+    pub fn set_capacity(&mut self, e: ExecutorId, cap: Resources) {
+        self.executors[e.ix()].cap = cap;
     }
 
     /// `e` stopped answering. Its running jobs come back through `requeue`

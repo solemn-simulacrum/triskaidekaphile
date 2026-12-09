@@ -22,7 +22,18 @@ pub struct Executor {
     pub transport: Transport,
     pub cap: Resources,
     pub platform: Platform,
+    pub role: Role,
     idle: Mutex<Vec<Connection>>,
+}
+
+/// What a machine is in the pool.
+pub enum Role {
+    /// A build machine: all of `cap` is for builds.
+    Dedicated,
+    /// Someone's machine that lends what they are not using. It gets a job
+    /// only when no dedicated executor can start it now, and only within
+    /// the room the watch reads.
+    Spare(crate::spare::Watch),
 }
 
 /// What a machine can build: Nix's `system` and `extra-platforms`, and its
@@ -61,7 +72,21 @@ impl Executor {
             transport,
             cap,
             platform,
+            role: Role::Dedicated,
             idle: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub fn is_spare(&self) -> bool {
+        matches!(self.role, Role::Spare(_))
+    }
+
+    /// What builds may fill now: all of it on a dedicated machine, what the
+    /// owner leaves on a spare one.
+    pub fn room(&self) -> Resources {
+        match &self.role {
+            Role::Dedicated => self.cap,
+            Role::Spare(w) => w.room(),
         }
     }
 
@@ -81,7 +106,10 @@ impl Executor {
                 return Ok(idle.swap_remove(i));
             }
         }
-        let mut c = Connection::open(&self.transport)?;
+        let mut c = match opts {
+            Some(o) if self.host != "local" => Connection::open(&self.transport.with_cores(o.cores))?,
+            _ => Connection::open(&self.transport)?,
+        };
         if let Some(o) = opts {
             c.set_options(o)?;
         }
