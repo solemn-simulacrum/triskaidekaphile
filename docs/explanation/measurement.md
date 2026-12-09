@@ -136,3 +136,15 @@ Each prior is chosen on the slow, large side. A cold run then oversizes jobs
 Once a pname or a shape has samples, the measured numbers replace these:
 duration, the CPU request (average cores), memory (the peak plus a quarter)
 and disk (average operations per second).
+
+A build no key knows, once history has measured three or more builds of
+10 s or longer, is charged the median of those instead of the last two rows:
+their median parallelism (at least one core) and median wall time
+(`History::typical_build`, shown as `typical`). "Every core for 60 s" made a
+cold run build one parallel job at a time per machine, where Nix runs eight,
+each on every core.
+
+Estimates are not fixed for the run. After every build or fetch, what is
+still to run is costed again, and the critical-path ranks with it, so a
+cold run learns from its own first builds: the typical build, a host's
+speed, and the cost of a shape it has just met.
