@@ -1,0 +1,3686 @@
+{
+  "version": 1,
+  "jobs": {
+    "build:x86_64-linux:bzip2": {
+      "runs": 5,
+      "wall_s": 66.525853336875,
+      "cpu_s": 37.9069237145,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:69681ff04ca436b2": {
+      "runs": 1,
+      "wall_s": 51.334279249,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:69681ff04ca436b2@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 45.79017709,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:7bc4df766bcb9c2b": {
+      "runs": 1,
+      "wall_s": 82.955199646,
+      "cpu_s": 37.611111111,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:7bc4df766bcb9c2b@local": {
+      "runs": 1,
+      "wall_s": 44.795807809,
+      "cpu_s": 20.31,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:a355ed2f5e08e44b": {
+      "runs": 1,
+      "wall_s": 72.058819771,
+      "cpu_s": 38.48880597,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:a355ed2f5e08e44b@local": {
+      "runs": 1,
+      "wall_s": 38.623527397,
+      "cpu_s": 20.63,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:b5464640a04c0cd9": {
+      "runs": 1,
+      "wall_s": 71.365921765,
+      "cpu_s": 36.740740741,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:b5464640a04c0cd9@local": {
+      "runs": 1,
+      "wall_s": 38.537597753,
+      "cpu_s": 19.84,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:bff20fd38b563b64": {
+      "runs": 1,
+      "wall_s": 60.94597175,
+      "cpu_s": 37.981481481,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2:shape:bff20fd38b563b64@local": {
+      "runs": 1,
+      "wall_s": 32.910824745,
+      "cpu_s": 20.51,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2@local": {
+      "runs": 4,
+      "wall_s": 36.527969917,
+      "cpu_s": 20.43125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:bzip2@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 45.79017709,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils": {
+      "runs": 5,
+      "wall_s": 146.5296995188125,
+      "cpu_s": 158.185185185,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:067a66a56e270357": {
+      "runs": 1,
+      "wall_s": 108.105712979,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:067a66a56e270357@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 96.430295977,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:1dc11ec61680e094": {
+      "runs": 1,
+      "wall_s": 111.053279372,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:1dc11ec61680e094@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 99.0595252,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:64729ce7729dc5e8": {
+      "runs": 1,
+      "wall_s": 112.769499446,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:64729ce7729dc5e8@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 100.590393506,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:a02fb9a25f49ad9f": {
+      "runs": 1,
+      "wall_s": 349.46228277,
+      "cpu_s": 158.185185185,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:a02fb9a25f49ad9f@local": {
+      "runs": 1,
+      "wall_s": 188.709632696,
+      "cpu_s": 85.42,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:a3c22528742b54cc": {
+      "runs": 1,
+      "wall_s": 122.557787106,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils:shape:a3c22528742b54cc@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 111.282470692,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils@local": {
+      "runs": 1,
+      "wall_s": 188.709632696,
+      "cpu_s": 85.42,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:diffutils@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 105.033702831375,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat": {
+      "runs": 5,
+      "wall_s": 65.7998176761875,
+      "cpu_s": 71.641791045,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:31dfaaa6b14ce77b": {
+      "runs": 1,
+      "wall_s": 56.347193746,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:31dfaaa6b14ce77b@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 51.163251921,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:71ba75a061099a22": {
+      "runs": 1,
+      "wall_s": 48.170448114,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:71ba75a061099a22@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 42.968039718,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:78d57646ba2f9d43": {
+      "runs": 1,
+      "wall_s": 57.599090413,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:78d57646ba2f9d43@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 51.378388648,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:9982bc6572fbb675": {
+      "runs": 1,
+      "wall_s": 49.068823434,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:9982bc6572fbb675@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 43.769390503,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:9f1759b627ff20d4": {
+      "runs": 1,
+      "wall_s": 99.528086864,
+      "cpu_s": 71.641791045,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat:shape:9f1759b627ff20d4@local": {
+      "runs": 1,
+      "wall_s": 53.347054559,
+      "cpu_s": 38.4,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat@local": {
+      "runs": 1,
+      "wall_s": 53.347054559,
+      "cpu_s": 38.4,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:expat@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 48.317277132,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file": {
+      "runs": 5,
+      "wall_s": 72.78795738556249,
+      "cpu_s": 61.791044776,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:37064db08194e917": {
+      "runs": 1,
+      "wall_s": 60.177408667,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:37064db08194e917@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 53.678248531,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:4c7e4536e1d4b871": {
+      "runs": 1,
+      "wall_s": 118.069302563,
+      "cpu_s": 61.791044776,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:4c7e4536e1d4b871@local": {
+      "runs": 1,
+      "wall_s": 63.285146174,
+      "cpu_s": 33.12,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:4e81b826fe87693c": {
+      "runs": 1,
+      "wall_s": 59.680045891,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:4e81b826fe87693c@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 54.189481669,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:9f23849b15337739": {
+      "runs": 1,
+      "wall_s": 50.629170462,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:9f23849b15337739@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 45.161220052,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:fcd3c689f2b4170a": {
+      "runs": 1,
+      "wall_s": 52.04158083,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file:shape:fcd3c689f2b4170a@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 46.4210901,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file@local": {
+      "runs": 1,
+      "wall_s": 63.285146174,
+      "cpu_s": 33.12,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:file@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 51.054946932375,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils": {
+      "runs": 5,
+      "wall_s": 151.4652845069375,
+      "cpu_s": 219.458955224,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:0da0dce1f22f2407": {
+      "runs": 1,
+      "wall_s": 128.627788058,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:0da0dce1f22f2407@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 114.735986948,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:84aa11afbe166bc6": {
+      "runs": 1,
+      "wall_s": 142.636106805,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:84aa11afbe166bc6@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 129.513584979,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:b8380a958372373a": {
+      "runs": 1,
+      "wall_s": 370.513302871,
+      "cpu_s": 219.458955224,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:b8380a958372373a@local": {
+      "runs": 1,
+      "wall_s": 198.595130339,
+      "cpu_s": 117.63,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:bfd7688aa7295dc6": {
+      "runs": 1,
+      "wall_s": 132.25254624,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:bfd7688aa7295dc6@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 117.969271246,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:c782bd74e240dc42": {
+      "runs": 1,
+      "wall_s": 127.102210891,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils:shape:c782bd74e240dc42@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 113.375172115,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils@local": {
+      "runs": 1,
+      "wall_s": 198.595130339,
+      "cpu_s": 117.63,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:findutils@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 122.76300518387501,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx": {
+      "runs": 5,
+      "wall_s": 278.53109622575005,
+      "cpu_s": 346.0317164181875,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:1829f26d811e3ef6": {
+      "runs": 1,
+      "wall_s": 291.77676214,
+      "cpu_s": 348.395522388,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:1829f26d811e3ef6@local": {
+      "runs": 1,
+      "wall_s": 156.392344507,
+      "cpu_s": 186.74,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:872140efa9b50285": {
+      "runs": 1,
+      "wall_s": 275.513600852,
+      "cpu_s": 333.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:872140efa9b50285@local": {
+      "runs": 1,
+      "wall_s": 148.77734446,
+      "cpu_s": 180.07,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:939977efc9db1cfa": {
+      "runs": 1,
+      "wall_s": 263.268236052,
+      "cpu_s": 345.518518519,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:939977efc9db1cfa@local": {
+      "runs": 1,
+      "wall_s": 142.164847468,
+      "cpu_s": 186.58,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:a9b5a1efac3d8b98": {
+      "runs": 1,
+      "wall_s": 282.451811274,
+      "cpu_s": 348.152985075,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:a9b5a1efac3d8b98@local": {
+      "runs": 1,
+      "wall_s": 151.394170843,
+      "cpu_s": 186.61,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:d8ce84ecee197adf": {
+      "runs": 1,
+      "wall_s": 326.627021554,
+      "cpu_s": 348.944444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx:shape:d8ce84ecee197adf@local": {
+      "runs": 1,
+      "wall_s": 176.378591639,
+      "cpu_s": 188.43,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gmp-with-cxx@local": {
+      "runs": 5,
+      "wall_s": 150.0513959600625,
+      "cpu_s": 186.421875,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep": {
+      "runs": 5,
+      "wall_s": 183.248407558,
+      "cpu_s": 141.654557075625,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:4ffcff59b3cf0a9e": {
+      "runs": 1,
+      "wall_s": 178.022405243,
+      "cpu_s": 141.444444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:4ffcff59b3cf0a9e@local": {
+      "runs": 1,
+      "wall_s": 96.132098831,
+      "cpu_s": 76.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:58b5b48253c820a0": {
+      "runs": 1,
+      "wall_s": 180.866984433,
+      "cpu_s": 137.481343284,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:58b5b48253c820a0@local": {
+      "runs": 1,
+      "wall_s": 96.944703656,
+      "cpu_s": 73.69,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:85ec2278ce7fe801": {
+      "runs": 1,
+      "wall_s": 211.14339511,
+      "cpu_s": 151.417910448,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:85ec2278ce7fe801@local": {
+      "runs": 1,
+      "wall_s": 113.172859779,
+      "cpu_s": 81.16,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:aa571c29e5ddc2d0": {
+      "runs": 1,
+      "wall_s": 176.032300804,
+      "cpu_s": 141.277777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:aa571c29e5ddc2d0@local": {
+      "runs": 1,
+      "wall_s": 95.057442434,
+      "cpu_s": 76.29,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:b6e4395944d32db9": {
+      "runs": 1,
+      "wall_s": 198.575822669,
+      "cpu_s": 146.148148148,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep:shape:b6e4395944d32db9@local": {
+      "runs": 1,
+      "wall_s": 107.230944241,
+      "cpu_s": 78.92,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnugrep@local": {
+      "runs": 5,
+      "wall_s": 98.7204872479375,
+      "cpu_s": 76.318125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused": {
+      "runs": 5,
+      "wall_s": 138.8684010600625,
+      "cpu_s": 133.880597015,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:17ef87f6ee724e60": {
+      "runs": 1,
+      "wall_s": 122.378970744,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:17ef87f6ee724e60@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 109.162041904,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:3ecfa2fa0a99b5ac": {
+      "runs": 1,
+      "wall_s": 132.012215812,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:3ecfa2fa0a99b5ac@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 119.867091957,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:7c5b0d0bcb6358c1": {
+      "runs": 1,
+      "wall_s": 330.773732595,
+      "cpu_s": 133.880597015,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:7c5b0d0bcb6358c1@local": {
+      "runs": 1,
+      "wall_s": 177.294720671,
+      "cpu_s": 71.76,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:ab21563f629530ea": {
+      "runs": 1,
+      "wall_s": 118.836919078,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:ab21563f629530ea@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 106.002531818,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:c7a7fdb880be3b92": {
+      "runs": 1,
+      "wall_s": 113.335077908,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused:shape:c7a7fdb880be3b92@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 101.094889494,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused@local": {
+      "runs": 1,
+      "wall_s": 177.294720671,
+      "cpu_s": 71.76,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:gnused@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 113.1112341185,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq": {
+      "runs": 5,
+      "wall_s": 89.3183244266875,
+      "cpu_s": 105.62962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:0534a8ef2dd63b91": {
+      "runs": 1,
+      "wall_s": 80.458422089,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:0534a8ef2dd63b91@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 71.768912503,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:1ce5133ee173dc7d": {
+      "runs": 1,
+      "wall_s": 195.889494328,
+      "cpu_s": 105.62962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:1ce5133ee173dc7d@local": {
+      "runs": 1,
+      "wall_s": 105.780326937,
+      "cpu_s": 57.04,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:3f2779f3e30f3e6d": {
+      "runs": 1,
+      "wall_s": 75.956226314,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:3f2779f3e30f3e6d@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 67.752953872,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:9e8de72a618f1ab7": {
+      "runs": 1,
+      "wall_s": 73.321220113,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:9e8de72a618f1ab7@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 65.402528341,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:eefcf80ede762ebd": {
+      "runs": 1,
+      "wall_s": 87.784741116,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq:shape:eefcf80ede762ebd@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 79.708544933,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq@local": {
+      "runs": 1,
+      "wall_s": 105.780326937,
+      "cpu_s": 57.04,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:jq@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 73.93894104,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive": {
+      "runs": 5,
+      "wall_s": 184.06261500475,
+      "cpu_s": 253.89243020981252,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:28192c8a6957e148": {
+      "runs": 1,
+      "wall_s": 182.684956324,
+      "cpu_s": 253.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:28192c8a6957e148@local": {
+      "runs": 1,
+      "wall_s": 98.649876415,
+      "cpu_s": 137.05,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:327c9163cdeff019": {
+      "runs": 1,
+      "wall_s": 176.526038244,
+      "cpu_s": 249.518518519,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:327c9163cdeff019@local": {
+      "runs": 1,
+      "wall_s": 95.324060652,
+      "cpu_s": 134.74,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:5673ec54e682b643": {
+      "runs": 1,
+      "wall_s": 190.821519393,
+      "cpu_s": 254.87037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:5673ec54e682b643@local": {
+      "runs": 1,
+      "wall_s": 103.043620472,
+      "cpu_s": 137.63,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:85d75c0396df49f2": {
+      "runs": 1,
+      "wall_s": 211.185200946,
+      "cpu_s": 265.634328358,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:85d75c0396df49f2@local": {
+      "runs": 1,
+      "wall_s": 113.195267707,
+      "cpu_s": 142.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:92635902b7013eb3": {
+      "runs": 1,
+      "wall_s": 178.541977877,
+      "cpu_s": 251.753731343,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive:shape:92635902b7013eb3@local": {
+      "runs": 1,
+      "wall_s": 95.698500142,
+      "cpu_s": 134.94,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libarchive@local": {
+      "runs": 5,
+      "wall_s": 99.1624738244375,
+      "cpu_s": 136.78375,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi": {
+      "runs": 5,
+      "wall_s": 50.8925181929375,
+      "cpu_s": 25.548092869,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:08d475bd23673258": {
+      "runs": 1,
+      "wall_s": 44.274561666,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:08d475bd23673258@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 39.492909006,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:4f0c0f1628c5513e": {
+      "runs": 1,
+      "wall_s": 55.662041293,
+      "cpu_s": 24.777777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:4f0c0f1628c5513e@local": {
+      "runs": 1,
+      "wall_s": 30.057502298,
+      "cpu_s": 13.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:6bd8862e94befca8": {
+      "runs": 1,
+      "wall_s": 59.236384394,
+      "cpu_s": 25.970149254,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:6bd8862e94befca8@local": {
+      "runs": 1,
+      "wall_s": 31.750702035,
+      "cpu_s": 13.92,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:bf5c1e6510c914e4": {
+      "runs": 1,
+      "wall_s": 49.304986137,
+      "cpu_s": 25.722222222,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:bf5c1e6510c914e4@local": {
+      "runs": 1,
+      "wall_s": 26.624692514,
+      "cpu_s": 13.89,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:c14cf6dc83f6178c": {
+      "runs": 1,
+      "wall_s": 41.479130728,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi:shape:c14cf6dc83f6178c@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 36.999384609,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi@local": {
+      "runs": 3,
+      "wall_s": 28.76439734025,
+      "cpu_s": 13.77,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libffi@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 2,
+      "wall_s": 38.2461468075,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc": {
+      "runs": 5,
+      "wall_s": 16.5806754898125,
+      "cpu_s": 43.4839604065,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:22777d0a79abd274": {
+      "runs": 1,
+      "wall_s": 20.462416797,
+      "cpu_s": 45.951492537,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:22777d0a79abd274@local": {
+      "runs": 1,
+      "wall_s": 10.967855403,
+      "cpu_s": 24.63,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:4e190a0218aa43ec": {
+      "runs": 1,
+      "wall_s": 16.237349298,
+      "cpu_s": 43.277777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:4e190a0218aa43ec@local": {
+      "runs": 1,
+      "wall_s": 8.768168621000001,
+      "cpu_s": 23.37,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:759e3500cb59f56d": {
+      "runs": 1,
+      "wall_s": 16.694596364,
+      "cpu_s": 43.600746269,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:759e3500cb59f56d@local": {
+      "runs": 1,
+      "wall_s": 8.948303651,
+      "cpu_s": 23.37,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:9851e769ff92d42d": {
+      "runs": 1,
+      "wall_s": 16.693886678,
+      "cpu_s": 43.388888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:9851e769ff92d42d@local": {
+      "runs": 1,
+      "wall_s": 9.014698806,
+      "cpu_s": 23.43,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:c2bd1e52292b6f4f": {
+      "runs": 1,
+      "wall_s": 15.728662261,
+      "cpu_s": 42.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc:shape:c2bd1e52292b6f4f@local": {
+      "runs": 1,
+      "wall_s": 8.493477621,
+      "cpu_s": 23.16,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libmpc@local": {
+      "runs": 5,
+      "wall_s": 8.931754563937501,
+      "cpu_s": 23.426250000000003,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng": {
+      "runs": 5,
+      "wall_s": 103.855880608,
+      "cpu_s": 81.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:01125e437151f3b0": {
+      "runs": 1,
+      "wall_s": 252.004498148,
+      "cpu_s": 81.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:01125e437151f3b0@local": {
+      "runs": 1,
+      "wall_s": 136.082429,
+      "cpu_s": 44.22,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:1c0c34ee0dfc6d11": {
+      "runs": 1,
+      "wall_s": 76.208778846,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:1c0c34ee0dfc6d11@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 67.978230731,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:568de28ef6f94d04": {
+      "runs": 1,
+      "wall_s": 87.429374602,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:568de28ef6f94d04@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 79.385872139,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:a179b935bae6b8fd": {
+      "runs": 1,
+      "wall_s": 81.489110631,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:a179b935bae6b8fd@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 72.688286683,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:cdd2e77998fe9f44": {
+      "runs": 1,
+      "wall_s": 71.925870601,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng:shape:cdd2e77998fe9f44@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 64.157876576,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng@local": {
+      "runs": 1,
+      "wall_s": 136.082429,
+      "cpu_s": 44.22,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libpng-apng@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 73.79326415962501,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2": {
+      "runs": 5,
+      "wall_s": 160.60608133418748,
+      "cpu_s": 179.09799094812502,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:531bf5439e8bdb11": {
+      "runs": 1,
+      "wall_s": 150.578394567,
+      "cpu_s": 179.203703704,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:531bf5439e8bdb11@local": {
+      "runs": 1,
+      "wall_s": 81.312333066,
+      "cpu_s": 96.77,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:60e8075ba2071958": {
+      "runs": 1,
+      "wall_s": 154.936560563,
+      "cpu_s": 169.851851852,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:60e8075ba2071958@local": {
+      "runs": 1,
+      "wall_s": 83.665742704,
+      "cpu_s": 91.72,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:91e03a1c6791d062": {
+      "runs": 1,
+      "wall_s": 151.32222384,
+      "cpu_s": 174.832089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:91e03a1c6791d062@local": {
+      "runs": 1,
+      "wall_s": 81.108711978,
+      "cpu_s": 93.71,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:9da8b237251ee91c": {
+      "runs": 1,
+      "wall_s": 198.619217928,
+      "cpu_s": 181.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:9da8b237251ee91c@local": {
+      "runs": 1,
+      "wall_s": 107.254377681,
+      "cpu_s": 97.99,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:adff1162d38e8bf6": {
+      "runs": 1,
+      "wall_s": 165.393231138,
+      "cpu_s": 181.082089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2:shape:adff1162d38e8bf6@local": {
+      "runs": 1,
+      "wall_s": 88.65077189,
+      "cpu_s": 97.06,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxml2@local": {
+      "runs": 5,
+      "wall_s": 86.52406013325,
+      "cpu_s": 96.488125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt": {
+      "runs": 5,
+      "wall_s": 110.8631829983125,
+      "cpu_s": 74.0683906851875,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:326388dfb2de4771": {
+      "runs": 1,
+      "wall_s": 124.169212235,
+      "cpu_s": 75.186567164,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:326388dfb2de4771@local": {
+      "runs": 1,
+      "wall_s": 66.554697758,
+      "cpu_s": 40.3,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:5942cdf5ad5fd84b": {
+      "runs": 1,
+      "wall_s": 106.92752673,
+      "cpu_s": 73.907407407,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:5942cdf5ad5fd84b@local": {
+      "runs": 1,
+      "wall_s": 57.740864434,
+      "cpu_s": 39.91,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:ba2e84a951b07108": {
+      "runs": 1,
+      "wall_s": 110.611428769,
+      "cpu_s": 74.384328358,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:ba2e84a951b07108@local": {
+      "runs": 1,
+      "wall_s": 59.28772582,
+      "cpu_s": 39.87,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:fb9b8c5866c32779": {
+      "runs": 1,
+      "wall_s": 119.906482011,
+      "cpu_s": 74.611111111,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:fb9b8c5866c32779@local": {
+      "runs": 1,
+      "wall_s": 64.749500286,
+      "cpu_s": 40.29,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:fda362e45d993a2f": {
+      "runs": 1,
+      "wall_s": 111.9628228,
+      "cpu_s": 71.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt:shape:fda362e45d993a2f@local": {
+      "runs": 1,
+      "wall_s": 60.459924312,
+      "cpu_s": 38.82,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:libxslt@local": {
+      "runs": 5,
+      "wall_s": 59.724465087125,
+      "cpu_s": 39.903749999999995,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua": {
+      "runs": 5,
+      "wall_s": 20.837254308937503,
+      "cpu_s": 16.877271627749998,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:123774d586bbf9c4": {
+      "runs": 1,
+      "wall_s": 19.462232272,
+      "cpu_s": 16.958955224,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:123774d586bbf9c4@local": {
+      "runs": 1,
+      "wall_s": 10.431756498,
+      "cpu_s": 9.09,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:16bd470596c16401": {
+      "runs": 1,
+      "wall_s": 22.356989894,
+      "cpu_s": 16.833333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:16bd470596c16401@local": {
+      "runs": 1,
+      "wall_s": 12.072774543,
+      "cpu_s": 9.09,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:4b9f4385fc23cf33": {
+      "runs": 1,
+      "wall_s": 19.143347406,
+      "cpu_s": 16.833333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:4b9f4385fc23cf33@local": {
+      "runs": 1,
+      "wall_s": 10.337407599,
+      "cpu_s": 9.09,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:bd53e700a16d30f0": {
+      "runs": 1,
+      "wall_s": 19.067932533,
+      "cpu_s": 16.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:bd53e700a16d30f0@local": {
+      "runs": 1,
+      "wall_s": 10.296683568,
+      "cpu_s": 9.07,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:da0e6adf27c17aa0": {
+      "runs": 1,
+      "wall_s": 19.336593358,
+      "cpu_s": 17.070895522,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua:shape:da0e6adf27c17aa0@local": {
+      "runs": 1,
+      "wall_s": 10.36441404,
+      "cpu_s": 9.15,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lua@local": {
+      "runs": 5,
+      "wall_s": 11.227820946375001,
+      "cpu_s": 9.092500000000001,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4": {
+      "runs": 5,
+      "wall_s": 46.42140132600001,
+      "cpu_s": 108.777777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:0a3706f518a46d07": {
+      "runs": 1,
+      "wall_s": 83.622728867,
+      "cpu_s": 108.777777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:0a3706f518a46d07@local": {
+      "runs": 1,
+      "wall_s": 45.156273588,
+      "cpu_s": 58.74,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:696afd1eaac7e4f3": {
+      "runs": 1,
+      "wall_s": 43.164193159,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:696afd1eaac7e4f3@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 38.502460298,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:9f257ff08735b683": {
+      "runs": 1,
+      "wall_s": 37.776675289,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:9f257ff08735b683@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 33.696794358,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:c14998435a73cadc": {
+      "runs": 1,
+      "wall_s": 48.094891219,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:c14998435a73cadc@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 42.900642967,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:f6bf02d0355f3c06": {
+      "runs": 1,
+      "wall_s": 46.698714207,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4:shape:f6bf02d0355f3c06@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 42.4024325,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4@local": {
+      "runs": 1,
+      "wall_s": 45.156273588,
+      "cpu_s": 58.74,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:lz4@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 39.800802747625,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr": {
+      "runs": 5,
+      "wall_s": 49.596523092249996,
+      "cpu_s": 181.3283409339375,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:582f27621e5a6909": {
+      "runs": 1,
+      "wall_s": 58.527877981,
+      "cpu_s": 184.37037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:582f27621e5a6909@local": {
+      "runs": 1,
+      "wall_s": 31.60505411,
+      "cpu_s": 99.56,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:6c9b7fd8aeb6157b": {
+      "runs": 1,
+      "wall_s": 62.786590931,
+      "cpu_s": 190.559701493,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:6c9b7fd8aeb6157b@local": {
+      "runs": 1,
+      "wall_s": 33.653612739,
+      "cpu_s": 102.14,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:7ef056ad2cda10e5": {
+      "runs": 1,
+      "wall_s": 47.734165612,
+      "cpu_s": 180.914179104,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:7ef056ad2cda10e5@local": {
+      "runs": 1,
+      "wall_s": 25.585512768,
+      "cpu_s": 96.97,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:c5bf62a81656f56d": {
+      "runs": 1,
+      "wall_s": 47.378484759,
+      "cpu_s": 179.925925926,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:c5bf62a81656f56d@local": {
+      "runs": 1,
+      "wall_s": 25.58438177,
+      "cpu_s": 97.16,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:e50dee9471ea4921": {
+      "runs": 1,
+      "wall_s": 46.923359422,
+      "cpu_s": 179.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr:shape:e50dee9471ea4921@local": {
+      "runs": 1,
+      "wall_s": 25.338614088,
+      "cpu_s": 97.09,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:mpfr@local": {
+      "runs": 5,
+      "wall_s": 26.7186916565625,
+      "cpu_s": 97.68875,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses": {
+      "runs": 5,
+      "wall_s": 334.92899583024996,
+      "cpu_s": 491.48627522081244,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:1df9e7d5f821b998": {
+      "runs": 1,
+      "wall_s": 335.779644541,
+      "cpu_s": 493.638059701,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:1df9e7d5f821b998@local": {
+      "runs": 1,
+      "wall_s": 179.977889474,
+      "cpu_s": 264.59,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:81ab52bc5cf0d911": {
+      "runs": 1,
+      "wall_s": 328.399464022,
+      "cpu_s": 475.481481481,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:81ab52bc5cf0d911@local": {
+      "runs": 1,
+      "wall_s": 177.335710572,
+      "cpu_s": 256.76,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:96130459a3622e81": {
+      "runs": 1,
+      "wall_s": 365.753443362,
+      "cpu_s": 503.302238806,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:96130459a3622e81@local": {
+      "runs": 1,
+      "wall_s": 196.043845642,
+      "cpu_s": 269.77,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:ab676476871ba297": {
+      "runs": 1,
+      "wall_s": 388.484255944,
+      "cpu_s": 497.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:ab676476871ba297@local": {
+      "runs": 1,
+      "wall_s": 209.78149821,
+      "cpu_s": 268.86,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:e0a0fc2de7289f59": {
+      "runs": 1,
+      "wall_s": 318.077991981,
+      "cpu_s": 489.333333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses:shape:e0a0fc2de7289f59@local": {
+      "runs": 1,
+      "wall_s": 171.76211567000001,
+      "cpu_s": 264.24,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:ncurses@local": {
+      "runs": 5,
+      "wall_s": 180.434439743125,
+      "cpu_s": 264.783125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle": {
+      "runs": 5,
+      "wall_s": 73.99462427731251,
+      "cpu_s": 156.259259259,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:022cdbfbd935db14": {
+      "runs": 1,
+      "wall_s": 56.297706219,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:022cdbfbd935db14@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 50.217553947,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:4f0fc8c0d38f22c7": {
+      "runs": 1,
+      "wall_s": 66.311429061,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:4f0fc8c0d38f22c7@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 60.210777587,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:648a09009ae05906": {
+      "runs": 1,
+      "wall_s": 65.2496336,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:648a09009ae05906@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 58.202673171,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:91252f8ccbe53f7c": {
+      "runs": 1,
+      "wall_s": 53.599023249,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:91252f8ccbe53f7c@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 47.810328738,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:b8102aa06b538513": {
+      "runs": 1,
+      "wall_s": 158.739561567,
+      "cpu_s": 156.259259259,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle:shape:b8102aa06b538513@local": {
+      "runs": 1,
+      "wall_s": 85.719363246,
+      "cpu_s": 84.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle@local": {
+      "runs": 1,
+      "wall_s": 85.719363246,
+      "cpu_s": 84.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:nettle@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 55.61049936775,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch": {
+      "runs": 5,
+      "wall_s": 128.73162684343748,
+      "cpu_s": 128.992537313,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:191a4ee0e9d22b08": {
+      "runs": 1,
+      "wall_s": 306.698525313,
+      "cpu_s": 128.992537313,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:191a4ee0e9d22b08@local": {
+      "runs": 1,
+      "wall_s": 164.390409568,
+      "cpu_s": 69.14,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:6aee54acc776d736": {
+      "runs": 1,
+      "wall_s": 108.92346201,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:6aee54acc776d736@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 97.159728113,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:7656d95700ee1e1e": {
+      "runs": 1,
+      "wall_s": 111.526409343,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:7656d95700ee1e1e@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 99.481557134,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:ba4561ee1f2a0be4": {
+      "runs": 1,
+      "wall_s": 123.455092304,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:ba4561ee1f2a0be4@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 112.097223812,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:f3668919a31c6abb": {
+      "runs": 1,
+      "wall_s": 105.168833184,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch:shape:f3668919a31c6abb@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 93.8105992,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch@local": {
+      "runs": 1,
+      "wall_s": 164.390409568,
+      "cpu_s": 69.14,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:patch@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 4,
+      "wall_s": 104.790292103625,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2": {
+      "runs": 5,
+      "wall_s": 199.90767653925002,
+      "cpu_s": 356.0187517275625,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:3a0d180726b92e48": {
+      "runs": 1,
+      "wall_s": 201.285264813,
+      "cpu_s": 341.962962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:3a0d180726b92e48@local": {
+      "runs": 1,
+      "wall_s": 108.694042999,
+      "cpu_s": 184.66,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:449ac3e471716f2c": {
+      "runs": 1,
+      "wall_s": 185.686829039,
+      "cpu_s": 355.203703704,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:449ac3e471716f2c@local": {
+      "runs": 1,
+      "wall_s": 100.270887681,
+      "cpu_s": 191.81,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:7ca7a3cc996f2d46": {
+      "runs": 1,
+      "wall_s": 241.057516537,
+      "cpu_s": 359.851851852,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:7ca7a3cc996f2d46@local": {
+      "runs": 1,
+      "wall_s": 130.17105893,
+      "cpu_s": 194.32,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:7fbc610132ca7b95": {
+      "runs": 1,
+      "wall_s": 208.229184959,
+      "cpu_s": 360.597014925,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:7fbc610132ca7b95@local": {
+      "runs": 1,
+      "wall_s": 111.610843138,
+      "cpu_s": 193.28,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:da341bcea21f224d": {
+      "runs": 1,
+      "wall_s": 196.711154593,
+      "cpu_s": 350.615671642,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2:shape:da341bcea21f224d@local": {
+      "runs": 1,
+      "wall_s": 105.437178862,
+      "cpu_s": 187.93,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:pcre2@local": {
+      "runs": 5,
+      "wall_s": 107.6927383575625,
+      "cpu_s": 191.801875,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline": {
+      "runs": 5,
+      "wall_s": 60.647954324062496,
+      "cpu_s": 45.787494817625,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:4a1284373aefb4d6": {
+      "runs": 1,
+      "wall_s": 59.732694752,
+      "cpu_s": 47.537313433,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:4a1284373aefb4d6@local": {
+      "runs": 1,
+      "wall_s": 32.016724387,
+      "cpu_s": 25.48,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:5e9d889c253db9ff": {
+      "runs": 1,
+      "wall_s": 60.976067644,
+      "cpu_s": 44.425925926,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:5e9d889c253db9ff@local": {
+      "runs": 1,
+      "wall_s": 32.927076528,
+      "cpu_s": 23.99,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:883f2fff0c375f65": {
+      "runs": 1,
+      "wall_s": 60.922569056,
+      "cpu_s": 45.814814815,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:883f2fff0c375f65@local": {
+      "runs": 1,
+      "wall_s": 32.89818729,
+      "cpu_s": 24.74,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:906711eee85f749e": {
+      "runs": 1,
+      "wall_s": 60.125722907,
+      "cpu_s": 48.339552239,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:906711eee85f749e@local": {
+      "runs": 1,
+      "wall_s": 32.227387478,
+      "cpu_s": 25.91,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:cf54c8ea6e9fae28": {
+      "runs": 1,
+      "wall_s": 61.289828531,
+      "cpu_s": 46.444444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline:shape:cf54c8ea6e9fae28@local": {
+      "runs": 1,
+      "wall_s": 33.096507407,
+      "cpu_s": 25.08,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:readline@local": {
+      "runs": 5,
+      "wall_s": 32.675131209625,
+      "cpu_s": 24.665625,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:01125e437151f3b0": {
+      "runs": 1,
+      "wall_s": 252.004498148,
+      "cpu_s": 81.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:022cdbfbd935db14": {
+      "runs": 1,
+      "wall_s": 56.297706219,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:0534a8ef2dd63b91": {
+      "runs": 1,
+      "wall_s": 80.458422089,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:064e5e28796edbde": {
+      "runs": 1,
+      "wall_s": 207.498623162,
+      "cpu_s": 287.014925373,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:067a66a56e270357": {
+      "runs": 1,
+      "wall_s": 108.105712979,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:08d475bd23673258": {
+      "runs": 1,
+      "wall_s": 44.274561666,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:0a3706f518a46d07": {
+      "runs": 1,
+      "wall_s": 83.622728867,
+      "cpu_s": 108.777777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:0da0dce1f22f2407": {
+      "runs": 1,
+      "wall_s": 128.627788058,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:0f5fc3508a29aa67": {
+      "runs": 1,
+      "wall_s": 207.559054985,
+      "cpu_s": 279.253731343,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:123774d586bbf9c4": {
+      "runs": 1,
+      "wall_s": 19.462232272,
+      "cpu_s": 16.958955224,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:16bd470596c16401": {
+      "runs": 1,
+      "wall_s": 22.356989894,
+      "cpu_s": 16.833333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:17ef87f6ee724e60": {
+      "runs": 1,
+      "wall_s": 122.378970744,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:1829f26d811e3ef6": {
+      "runs": 1,
+      "wall_s": 291.77676214,
+      "cpu_s": 348.395522388,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:191a4ee0e9d22b08": {
+      "runs": 1,
+      "wall_s": 306.698525313,
+      "cpu_s": 128.992537313,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:1c0c34ee0dfc6d11": {
+      "runs": 1,
+      "wall_s": 76.208778846,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:1ce5133ee173dc7d": {
+      "runs": 1,
+      "wall_s": 195.889494328,
+      "cpu_s": 105.62962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:1dc11ec61680e094": {
+      "runs": 1,
+      "wall_s": 111.053279372,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:1df9e7d5f821b998": {
+      "runs": 1,
+      "wall_s": 335.779644541,
+      "cpu_s": 493.638059701,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:22777d0a79abd274": {
+      "runs": 1,
+      "wall_s": 20.462416797,
+      "cpu_s": 45.951492537,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:28192c8a6957e148": {
+      "runs": 1,
+      "wall_s": 182.684956324,
+      "cpu_s": 253.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:31dfaaa6b14ce77b": {
+      "runs": 1,
+      "wall_s": 56.347193746,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:326388dfb2de4771": {
+      "runs": 1,
+      "wall_s": 124.169212235,
+      "cpu_s": 75.186567164,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:327c9163cdeff019": {
+      "runs": 1,
+      "wall_s": 176.526038244,
+      "cpu_s": 249.518518519,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:35f4c940ae89d480": {
+      "runs": 5,
+      "wall_s": 0.22180157643749998,
+      "cpu_s": 0.1914040905,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:37064db08194e917": {
+      "runs": 1,
+      "wall_s": 60.177408667,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:3a0d180726b92e48": {
+      "runs": 1,
+      "wall_s": 201.285264813,
+      "cpu_s": 341.962962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:3ecfa2fa0a99b5ac": {
+      "runs": 1,
+      "wall_s": 132.012215812,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:3f2779f3e30f3e6d": {
+      "runs": 1,
+      "wall_s": 75.956226314,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4304fc646b8bdccc": {
+      "runs": 1,
+      "wall_s": 139.779495235,
+      "cpu_s": 121.529850746,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:449ac3e471716f2c": {
+      "runs": 1,
+      "wall_s": 185.686829039,
+      "cpu_s": 355.203703704,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4a1284373aefb4d6": {
+      "runs": 1,
+      "wall_s": 59.732694752,
+      "cpu_s": 47.537313433,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4b9f4385fc23cf33": {
+      "runs": 1,
+      "wall_s": 19.143347406,
+      "cpu_s": 16.833333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4c7e4536e1d4b871": {
+      "runs": 1,
+      "wall_s": 118.069302563,
+      "cpu_s": 61.791044776,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4d8144fafebed1f8": {
+      "runs": 1,
+      "wall_s": 180.148280869,
+      "cpu_s": 125.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4e190a0218aa43ec": {
+      "runs": 1,
+      "wall_s": 16.237349298,
+      "cpu_s": 43.277777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4e81b826fe87693c": {
+      "runs": 1,
+      "wall_s": 59.680045891,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4f0c0f1628c5513e": {
+      "runs": 1,
+      "wall_s": 55.662041293,
+      "cpu_s": 24.777777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4f0fc8c0d38f22c7": {
+      "runs": 1,
+      "wall_s": 66.311429061,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:4ffcff59b3cf0a9e": {
+      "runs": 1,
+      "wall_s": 178.022405243,
+      "cpu_s": 141.444444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:531bf5439e8bdb11": {
+      "runs": 1,
+      "wall_s": 150.578394567,
+      "cpu_s": 179.203703704,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:5673ec54e682b643": {
+      "runs": 1,
+      "wall_s": 190.821519393,
+      "cpu_s": 254.87037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:568de28ef6f94d04": {
+      "runs": 1,
+      "wall_s": 87.429374602,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:582f27621e5a6909": {
+      "runs": 1,
+      "wall_s": 58.527877981,
+      "cpu_s": 184.37037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:58b5b48253c820a0": {
+      "runs": 1,
+      "wall_s": 180.866984433,
+      "cpu_s": 137.481343284,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:5942cdf5ad5fd84b": {
+      "runs": 1,
+      "wall_s": 106.92752673,
+      "cpu_s": 73.907407407,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:5a4012cf38766e88": {
+      "runs": 1,
+      "wall_s": 250.064735202,
+      "cpu_s": 284.648148148,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:5c72f187f4b1dc1c": {
+      "runs": 1,
+      "wall_s": 152.055655541,
+      "cpu_s": 126.324626866,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:5e9d889c253db9ff": {
+      "runs": 1,
+      "wall_s": 60.976067644,
+      "cpu_s": 44.425925926,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:60e8075ba2071958": {
+      "runs": 1,
+      "wall_s": 154.936560563,
+      "cpu_s": 169.851851852,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:64729ce7729dc5e8": {
+      "runs": 1,
+      "wall_s": 112.769499446,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:648a09009ae05906": {
+      "runs": 1,
+      "wall_s": 65.2496336,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:69681ff04ca436b2": {
+      "runs": 1,
+      "wall_s": 51.334279249,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:696afd1eaac7e4f3": {
+      "runs": 1,
+      "wall_s": 43.164193159,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:69bbb8988df45c27": {
+      "runs": 1,
+      "wall_s": 14.250794594,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:6a455d5ea7cba39e": {
+      "runs": 1,
+      "wall_s": 142.34910568,
+      "cpu_s": 117.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:6aee54acc776d736": {
+      "runs": 1,
+      "wall_s": 108.92346201,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:6bd8862e94befca8": {
+      "runs": 1,
+      "wall_s": 59.236384394,
+      "cpu_s": 25.970149254,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:6c9b7fd8aeb6157b": {
+      "runs": 1,
+      "wall_s": 62.786590931,
+      "cpu_s": 190.559701493,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:71ba75a061099a22": {
+      "runs": 1,
+      "wall_s": 48.170448114,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:759e3500cb59f56d": {
+      "runs": 1,
+      "wall_s": 16.694596364,
+      "cpu_s": 43.600746269,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7656d95700ee1e1e": {
+      "runs": 1,
+      "wall_s": 111.526409343,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:782464d030a6ae85": {
+      "runs": 1,
+      "wall_s": 181.544280011,
+      "cpu_s": 281.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7870122171efe972": {
+      "runs": 1,
+      "wall_s": 16.346740218,
+      "cpu_s": 34.832089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:78d57646ba2f9d43": {
+      "runs": 1,
+      "wall_s": 57.599090413,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7bc4df766bcb9c2b": {
+      "runs": 1,
+      "wall_s": 82.955199646,
+      "cpu_s": 37.611111111,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7c5b0d0bcb6358c1": {
+      "runs": 1,
+      "wall_s": 330.773732595,
+      "cpu_s": 133.880597015,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7ca7a3cc996f2d46": {
+      "runs": 1,
+      "wall_s": 241.057516537,
+      "cpu_s": 359.851851852,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7ef056ad2cda10e5": {
+      "runs": 1,
+      "wall_s": 47.734165612,
+      "cpu_s": 180.914179104,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:7fbc610132ca7b95": {
+      "runs": 1,
+      "wall_s": 208.229184959,
+      "cpu_s": 360.597014925,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:81ab52bc5cf0d911": {
+      "runs": 1,
+      "wall_s": 328.399464022,
+      "cpu_s": 475.481481481,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:84aa11afbe166bc6": {
+      "runs": 1,
+      "wall_s": 142.636106805,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:85d75c0396df49f2": {
+      "runs": 1,
+      "wall_s": 211.185200946,
+      "cpu_s": 265.634328358,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:85ec2278ce7fe801": {
+      "runs": 1,
+      "wall_s": 211.14339511,
+      "cpu_s": 151.417910448,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:872140efa9b50285": {
+      "runs": 1,
+      "wall_s": 275.513600852,
+      "cpu_s": 333.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:883f2fff0c375f65": {
+      "runs": 1,
+      "wall_s": 60.922569056,
+      "cpu_s": 45.814814815,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:906711eee85f749e": {
+      "runs": 1,
+      "wall_s": 60.125722907,
+      "cpu_s": 48.339552239,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:91252f8ccbe53f7c": {
+      "runs": 1,
+      "wall_s": 53.599023249,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:91e03a1c6791d062": {
+      "runs": 1,
+      "wall_s": 151.32222384,
+      "cpu_s": 174.832089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:92635902b7013eb3": {
+      "runs": 1,
+      "wall_s": 178.541977877,
+      "cpu_s": 251.753731343,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:939977efc9db1cfa": {
+      "runs": 1,
+      "wall_s": 263.268236052,
+      "cpu_s": 345.518518519,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:940ef2b778da37ba": {
+      "runs": 1,
+      "wall_s": 133.724216669,
+      "cpu_s": 124.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:96130459a3622e81": {
+      "runs": 1,
+      "wall_s": 365.753443362,
+      "cpu_s": 503.302238806,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9851e769ff92d42d": {
+      "runs": 1,
+      "wall_s": 16.693886678,
+      "cpu_s": 43.388888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9982bc6572fbb675": {
+      "runs": 1,
+      "wall_s": 49.068823434,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9da8b237251ee91c": {
+      "runs": 1,
+      "wall_s": 198.619217928,
+      "cpu_s": 181.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9e64981d791cb9e9": {
+      "runs": 1,
+      "wall_s": 11.194283034,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9e8de72a618f1ab7": {
+      "runs": 1,
+      "wall_s": 73.321220113,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9f1759b627ff20d4": {
+      "runs": 1,
+      "wall_s": 99.528086864,
+      "cpu_s": 71.641791045,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9f23849b15337739": {
+      "runs": 1,
+      "wall_s": 50.629170462,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:9f257ff08735b683": {
+      "runs": 1,
+      "wall_s": 37.776675289,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a02fb9a25f49ad9f": {
+      "runs": 1,
+      "wall_s": 349.46228277,
+      "cpu_s": 158.185185185,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a179b935bae6b8fd": {
+      "runs": 1,
+      "wall_s": 81.489110631,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a355ed2f5e08e44b": {
+      "runs": 1,
+      "wall_s": 72.058819771,
+      "cpu_s": 38.48880597,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a3c22528742b54cc": {
+      "runs": 1,
+      "wall_s": 122.557787106,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a4a4aa30849dcce4": {
+      "runs": 1,
+      "wall_s": 20.178740899,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:a9b5a1efac3d8b98": {
+      "runs": 1,
+      "wall_s": 282.451811274,
+      "cpu_s": 348.152985075,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:aa571c29e5ddc2d0": {
+      "runs": 1,
+      "wall_s": 176.032300804,
+      "cpu_s": 141.277777778,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:ab21563f629530ea": {
+      "runs": 1,
+      "wall_s": 118.836919078,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:ab676476871ba297": {
+      "runs": 1,
+      "wall_s": 388.484255944,
+      "cpu_s": 497.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:adff1162d38e8bf6": {
+      "runs": 1,
+      "wall_s": 165.393231138,
+      "cpu_s": 181.082089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:b5464640a04c0cd9": {
+      "runs": 1,
+      "wall_s": 71.365921765,
+      "cpu_s": 36.740740741,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:b6e4395944d32db9": {
+      "runs": 1,
+      "wall_s": 198.575822669,
+      "cpu_s": 146.148148148,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:b8102aa06b538513": {
+      "runs": 1,
+      "wall_s": 158.739561567,
+      "cpu_s": 156.259259259,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:b8380a958372373a": {
+      "runs": 1,
+      "wall_s": 370.513302871,
+      "cpu_s": 219.458955224,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:ba2e84a951b07108": {
+      "runs": 1,
+      "wall_s": 110.611428769,
+      "cpu_s": 74.384328358,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:ba4561ee1f2a0be4": {
+      "runs": 1,
+      "wall_s": 123.455092304,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:bd53e700a16d30f0": {
+      "runs": 1,
+      "wall_s": 19.067932533,
+      "cpu_s": 16.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:bf5c1e6510c914e4": {
+      "runs": 1,
+      "wall_s": 49.304986137,
+      "cpu_s": 25.722222222,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:bfd7688aa7295dc6": {
+      "runs": 1,
+      "wall_s": 132.25254624,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:bff20fd38b563b64": {
+      "runs": 1,
+      "wall_s": 60.94597175,
+      "cpu_s": 37.981481481,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c14998435a73cadc": {
+      "runs": 1,
+      "wall_s": 48.094891219,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c14cf6dc83f6178c": {
+      "runs": 1,
+      "wall_s": 41.479130728,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c2bd1e52292b6f4f": {
+      "runs": 1,
+      "wall_s": 15.728662261,
+      "cpu_s": 42.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c5bf62a81656f56d": {
+      "runs": 1,
+      "wall_s": 47.378484759,
+      "cpu_s": 179.925925926,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c782bd74e240dc42": {
+      "runs": 1,
+      "wall_s": 127.102210891,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:c7a7fdb880be3b92": {
+      "runs": 1,
+      "wall_s": 113.335077908,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:cdd2e77998fe9f44": {
+      "runs": 1,
+      "wall_s": 71.925870601,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:cf54c8ea6e9fae28": {
+      "runs": 1,
+      "wall_s": 61.289828531,
+      "cpu_s": 46.444444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:d8ce84ecee197adf": {
+      "runs": 1,
+      "wall_s": 326.627021554,
+      "cpu_s": 348.944444444,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:da0e6adf27c17aa0": {
+      "runs": 1,
+      "wall_s": 19.336593358,
+      "cpu_s": 17.070895522,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:da341bcea21f224d": {
+      "runs": 1,
+      "wall_s": 196.711154593,
+      "cpu_s": 350.615671642,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:dc7913a86600c759": {
+      "runs": 1,
+      "wall_s": 203.659097541,
+      "cpu_s": 273.074074074,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:e0a0fc2de7289f59": {
+      "runs": 1,
+      "wall_s": 318.077991981,
+      "cpu_s": 489.333333333,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:e50dee9471ea4921": {
+      "runs": 1,
+      "wall_s": 46.923359422,
+      "cpu_s": 179.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:eefcf80ede762ebd": {
+      "runs": 1,
+      "wall_s": 87.784741116,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:f3668919a31c6abb": {
+      "runs": 1,
+      "wall_s": 105.168833184,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:f6bf02d0355f3c06": {
+      "runs": 1,
+      "wall_s": 46.698714207,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:f77e929828ec4d2c": {
+      "runs": 1,
+      "wall_s": 14.417259528,
+      "cpu_s": 34.037037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:fb9b8c5866c32779": {
+      "runs": 1,
+      "wall_s": 119.906482011,
+      "cpu_s": 74.611111111,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:fcd3c689f2b4170a": {
+      "runs": 1,
+      "wall_s": 52.04158083,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:shape:fda362e45d993a2f": {
+      "runs": 1,
+      "wall_s": 111.9628228,
+      "cpu_s": 71.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:triskaidekaphile-wide": {
+      "runs": 5,
+      "wall_s": 0.22180157643749998,
+      "cpu_s": 0.1914040905,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:triskaidekaphile-wide:shape:35f4c940ae89d480": {
+      "runs": 5,
+      "wall_s": 0.22180157643749998,
+      "cpu_s": 0.1914040905,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:triskaidekaphile-wide:shape:35f4c940ae89d480@local": {
+      "runs": 5,
+      "wall_s": 0.1195022828125,
+      "cpu_s": 0.103125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:triskaidekaphile-wide@local": {
+      "runs": 5,
+      "wall_s": 0.1195022828125,
+      "cpu_s": 0.103125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz": {
+      "runs": 5,
+      "wall_s": 145.02759488556248,
+      "cpu_s": 124.66751312868749,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:4304fc646b8bdccc": {
+      "runs": 1,
+      "wall_s": 139.779495235,
+      "cpu_s": 121.529850746,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:4304fc646b8bdccc@local": {
+      "runs": 1,
+      "wall_s": 74.921809446,
+      "cpu_s": 65.14,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:4d8144fafebed1f8": {
+      "runs": 1,
+      "wall_s": 180.148280869,
+      "cpu_s": 125.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:4d8144fafebed1f8@local": {
+      "runs": 1,
+      "wall_s": 97.280071669,
+      "cpu_s": 67.93,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:5c72f187f4b1dc1c": {
+      "runs": 1,
+      "wall_s": 152.055655541,
+      "cpu_s": 126.324626866,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:5c72f187f4b1dc1c@local": {
+      "runs": 1,
+      "wall_s": 81.50183137,
+      "cpu_s": 67.71,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:6a455d5ea7cba39e": {
+      "runs": 1,
+      "wall_s": 142.34910568,
+      "cpu_s": 117.888888889,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:6a455d5ea7cba39e@local": {
+      "runs": 1,
+      "wall_s": 76.868517067,
+      "cpu_s": 63.66,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:940ef2b778da37ba": {
+      "runs": 1,
+      "wall_s": 133.724216669,
+      "cpu_s": 124.796296296,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz:shape:940ef2b778da37ba@local": {
+      "runs": 1,
+      "wall_s": 72.211077001,
+      "cpu_s": 67.39,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:xz@local": {
+      "runs": 5,
+      "wall_s": 78.1279007086875,
+      "cpu_s": 67.16375,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib": {
+      "runs": 5,
+      "wall_s": 15.407974782625,
+      "cpu_s": 34.434563294499995,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:69bbb8988df45c27": {
+      "runs": 1,
+      "wall_s": 14.250794594,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:69bbb8988df45c27@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 12.711708778,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:7870122171efe972": {
+      "runs": 1,
+      "wall_s": 16.346740218,
+      "cpu_s": 34.832089552,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:7870122171efe972@local": {
+      "runs": 1,
+      "wall_s": 8.761852757,
+      "cpu_s": 18.67,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:9e64981d791cb9e9": {
+      "runs": 1,
+      "wall_s": 11.194283034,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:9e64981d791cb9e9@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 9.985300466,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:a4a4aa30849dcce4": {
+      "runs": 1,
+      "wall_s": 20.178740899,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:a4a4aa30849dcce4@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 1,
+      "wall_s": 17.999436882,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:f77e929828ec4d2c": {
+      "runs": 1,
+      "wall_s": 14.417259528,
+      "cpu_s": 34.037037037,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib:shape:f77e929828ec4d2c@local": {
+      "runs": 1,
+      "wall_s": 7.785320145,
+      "cpu_s": 18.38,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib@local": {
+      "runs": 2,
+      "wall_s": 8.273586451,
+      "cpu_s": 18.525,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zlib@ssh:callisto.tailaf2719.ts.net": {
+      "runs": 3,
+      "wall_s": 14.673970752,
+      "cpu_s": null,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd": {
+      "runs": 5,
+      "wall_s": 199.60602222912502,
+      "cpu_s": 282.5867191818125,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:064e5e28796edbde": {
+      "runs": 1,
+      "wall_s": 207.498623162,
+      "cpu_s": 287.014925373,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:064e5e28796edbde@local": {
+      "runs": 1,
+      "wall_s": 111.219262015,
+      "cpu_s": 153.84,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:0f5fc3508a29aa67": {
+      "runs": 1,
+      "wall_s": 207.559054985,
+      "cpu_s": 279.253731343,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:0f5fc3508a29aa67@local": {
+      "runs": 1,
+      "wall_s": 111.251653472,
+      "cpu_s": 149.68,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:5a4012cf38766e88": {
+      "runs": 1,
+      "wall_s": 250.064735202,
+      "cpu_s": 284.648148148,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:5a4012cf38766e88@local": {
+      "runs": 1,
+      "wall_s": 135.034957009,
+      "cpu_s": 153.71,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:782464d030a6ae85": {
+      "runs": 1,
+      "wall_s": 181.544280011,
+      "cpu_s": 281.462962963,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:782464d030a6ae85@local": {
+      "runs": 1,
+      "wall_s": 98.033911206,
+      "cpu_s": 151.99,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:dc7913a86600c759": {
+      "runs": 1,
+      "wall_s": 203.659097541,
+      "cpu_s": 273.074074074,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd:shape:dc7913a86600c759@local": {
+      "runs": 1,
+      "wall_s": 109.975912672,
+      "cpu_s": 147.46,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    },
+    "build:x86_64-linux:zstd@local": {
+      "runs": 5,
+      "wall_s": 107.52786361687501,
+      "cpu_s": 152.24,
+      "peak_mem_mb": null,
+      "io_mb": null,
+      "io_ops": null
+    }
+  },
+  "links": {}
+}
