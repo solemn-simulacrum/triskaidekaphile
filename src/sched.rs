@@ -264,6 +264,18 @@ impl Scheduler {
         admitted
     }
 
+    /// New ranks, after estimates changed mid-run. Only the ready set's
+    /// order depends on them.
+    pub fn set_ranks(&mut self, rank: Vec<Duration>) {
+        assert_eq!(rank.len(), self.rank.len());
+        self.rank = rank;
+        let ready: Vec<NodeId> = self.ready.iter().map(|&(_, n)| n).collect();
+        self.ready = ready
+            .into_iter()
+            .map(|n| (Reverse(self.rank[n.ix()]), n))
+            .collect();
+    }
+
     /// The jobs `admit` failed because no executor could take them.
     pub fn take_nowhere(&mut self) -> Vec<NodeId> {
         std::mem::take(&mut self.nowhere)
@@ -818,6 +830,19 @@ mod tests {
         assert_eq!(s.state(NodeId(1)), State::Done(Outcome::Skipped));
         s.complete(NodeId(2), true);
         assert!(s.finished());
+    }
+
+
+    #[test]
+    fn new_ranks_reorder_what_is_ready() {
+        let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[])]);
+        let ests = [est(Lane::Cpu, 8000, 10), est(Lane::Cpu, 8000, 20)];
+        let mut s = Scheduler::new(&p, vec![Duration::from_secs(10), Duration::from_secs(20)], &[CAP]);
+        // b first by rank; after learning a is the long one, a first
+        s.set_ranks(vec![Duration::from_secs(50), Duration::from_secs(20)]);
+        let a = s.admit(first_fit(|n, _| ests[n.ix()]));
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].node, NodeId(0));
     }
 
 }

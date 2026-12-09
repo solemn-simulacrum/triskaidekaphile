@@ -265,7 +265,9 @@ pub struct Driver<'a> {
     /// The local daemon, where the `.drv` files are. Never given work.
     pub local: &'a Executor,
     pub history: &'a mut History,
-    pub estimates: &'a [Vec<Estimate>],
+    /// Per executor, per node. Worked out again as jobs finish, so a run
+    /// learns from its own first builds.
+    pub estimates: Vec<Vec<Estimate>>,
     pub rank: Vec<Duration>,
     pub quiet: bool,
     pub prefetch: Option<Prefetching<'a>>,
@@ -330,7 +332,8 @@ impl Driver<'_> {
                 })
                 .clone()
         };
-        let est = |n: NodeId, e: ExecutorId| estimates[e.ix()][n.ix()];
+        let mut estimates = estimates;
+        let links: Vec<(&str, Resources)> = executors.iter().map(|e| (e.host.as_str(), e.cap)).collect();
 
         // what each store already holds of every node's inputs, so the
         // first placements cost real shipping and not a guess
@@ -415,6 +418,7 @@ impl Driver<'_> {
                 let inputs = |n: NodeId| NodeInputs {
                     paths: ready_inputs.get(&n).cloned().unwrap_or_default(),
                 };
+                let est = |n: NodeId, e: ExecutorId| estimates[e.ix()][n.ix()];
                 let placer = Placer {
                     plan,
                     executors,
@@ -726,6 +730,12 @@ impl Driver<'_> {
                     ok,
                 });
                 sched.complete(d.node, ok);
+                // what this build measured is in history now: what is still
+                // to run is costed again, and the critical path with it
+                if ok && job_kind(&n.class).is_some() {
+                    estimates = crate::cost::estimate_all(plan, history, &links);
+                    sched.set_ranks(crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration));
+                }
             }
         });
 

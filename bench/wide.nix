@@ -1,11 +1,15 @@
-# The multi-machine bench: about thirty real nixpkgs packages rebuilt from
+# The multi-machine bench: about twenty real nixpkgs packages rebuilt from
 # source, in dependency chains and as independent leaves.
 #
 # Why this one: the other benches are a download chain and one serial
 # compile, where a second machine has nothing to do. This is what a rebuild
-# after a change to a few libraries looks like: chains (openssl → curl → git,
-# gmp → mpfr → libmpc, ...) next to independent builds of 10 s to a few
+# after a change to a few libraries looks like: chains (gmp → mpfr → libmpc,
+# ncurses → readline → lua, ...) next to independent builds of 10 s to a few
 # minutes, each with its tests, as nixpkgs builds them.
+#
+# The first version also had openssl → curl → git, sqlite, coreutils, bash,
+# gnumake and gawk: one `nix build` with the build pool took over an hour on
+# luna and Callisto, too long to repeat.
 #
 # The salt goes into each rebuilt package and nothing else, so no cache has
 # their outputs while every other dependency still comes from the caches. A
@@ -29,10 +33,6 @@ let
   };
   salted = p: p.overrideAttrs { VANALLES_SALT = salt; };
 
-  openssl = salted pkgs.openssl;
-  curl = salted (pkgs.curl.override { inherit openssl; });
-  git = salted (pkgs.git.override { inherit openssl curl; });
-
   gmp = salted pkgs.gmp;
   mpfr = salted (pkgs.mpfr.override { inherit gmp; });
   libmpc = salted (pkgs.libmpc.override { inherit gmp mpfr; });
@@ -49,7 +49,7 @@ let
 
   xz = salted pkgs.xz;
   zstd = salted pkgs.zstd;
-  libarchive = salted (pkgs.libarchive.override { inherit xz zstd libxml2 openssl; });
+  libarchive = salted (pkgs.libarchive.override { inherit xz zstd libxml2; });
 
   leaves = map salted (
     with pkgs;
@@ -58,16 +58,11 @@ let
       bzip2
       lz4
       libpng
-      sqlite
       expat
       jq
       libffi
       gnused
-      gawk
       nettle
-      coreutils
-      bash
-      gnumake
       diffutils
       findutils
       patch
@@ -77,7 +72,6 @@ let
 in
 pkgs.linkFarmFromDrvs "vanalles-wide" (
   [
-    git
     libmpc
     lua
     gnugrep

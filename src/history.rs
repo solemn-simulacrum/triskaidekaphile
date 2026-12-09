@@ -247,6 +247,38 @@ impl History {
         .find_map(|(k, tier)| Some((self.jobs.get(&k?)?, tier)))
     }
 
+    /// What a build of this history is like, for one never seen at all:
+    /// the median parallelism and wall time over every package built
+    /// (each once, by its pname key), counting builds of 10 s or more,
+    /// whose parallelism says something about the build and not its fixed
+    /// costs. `None` below three such builds.
+    pub fn typical_build(&self, system: &str) -> Option<(f64, Duration)> {
+        let prefix = format!("{}:{system}:", kind_name(JobKind::Build));
+        let mut par = Vec::new();
+        let mut wall = Vec::new();
+        for (k, s) in &self.jobs {
+            // a pname key has nothing after the pname; exact and shape keys do
+            let Some(rest) = k.strip_prefix(&prefix) else {
+                continue;
+            };
+            if rest.contains(':') || s.wall_s < 10.0 {
+                continue;
+            }
+            if let Some(p) = s.parallelism() {
+                par.push(p);
+                wall.push(s.wall_s);
+            }
+        }
+        if par.len() < 3 {
+            return None;
+        }
+        let median = |v: &mut Vec<f64>| {
+            v.sort_by(f64::total_cmp);
+            v[v.len() / 2]
+        };
+        Some((median(&mut par), Duration::from_secs_f64(median(&mut wall))))
+    }
+
     /// Records one job under every tier's key.
     pub fn record_job(&mut self, s: &Subject, m: &Measured) {
         for k in [exact_key(s), Some(pname_key(s)), shape_key(s)]
@@ -343,6 +375,39 @@ mod tests {
             50.0 * (1 << 20) as f64
         );
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_typical_build_is_the_median_of_the_real_ones() {
+        let mut h = History::default();
+        let build = |pname: &'static str, wall: u64, cpu: u64, h: &mut History| {
+            h.record_job(
+                &Subject {
+                    kind: JobKind::Build,
+                    system: "x86_64-linux",
+                    pname,
+                    shape: Some(Shape(wall)),
+                },
+                &Measured {
+                    wall: Duration::from_secs(wall),
+                    cpu: Some(Duration::from_secs(cpu)),
+                    ..Measured::default()
+                },
+            );
+        };
+        build("a", 20, 40, &mut h);
+        build("b", 100, 400, &mut h);
+        assert_eq!(h.typical_build("x86_64-linux"), None, "two are not a typical build");
+        // too short to say anything about parallelism
+        build("tiny", 2, 1, &mut h);
+        assert_eq!(h.typical_build("x86_64-linux"), None);
+        build("c", 60, 60, &mut h);
+        // parallelism 2, 4, 1: median 2; walls 20, 100, 60: median 60
+        assert_eq!(
+            h.typical_build("x86_64-linux"),
+            Some((2.0, Duration::from_secs(60)))
+        );
+        assert_eq!(h.typical_build("aarch64-linux"), None);
     }
 
     #[test]

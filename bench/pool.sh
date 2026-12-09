@@ -41,13 +41,16 @@ rm -f "$history"
 } | tee "$out/env.txt"
 
 # Other work on any machine lands in some runs and not others, so each run
-# waits until every machine has been idle for a minute (load under 1.5).
+# waits until the last run's builds are gone from every machine: a one-minute
+# load under 3. Not lower: luna is a home server whose services and other
+# sessions keep 2-3 cores busy (Radarr alone takes one), so under 1.5 never
+# came and every run waited the full 10 minutes.
 quiet_machines() {
   local i busy
   for i in $(seq 1 120); do
-    busy=$(awk '$1 >= 1.5 {print "home"}' /proc/loadavg)
+    busy=$(awk '$1 >= 3 {print "home"}' /proc/loadavg)
     for h in $hosts; do
-      busy+=$(ssh "$h" "awk '\$1 >= 1.5 {print \"$h\"}' /proc/loadavg")
+      busy+=$(ssh "$h" "awk '\$1 >= 3 {print \"$h\"}' /proc/loadavg")
     done
     [ -z "$busy" ] && return
     sleep 5

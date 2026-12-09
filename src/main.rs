@@ -228,6 +228,7 @@ fn describe(e: &Estimate) -> String {
     };
     let src = match e.source {
         Source::Prior => "prior",
+        Source::Typical => "typical",
         Source::Link => "link",
         Source::Learned(Tier::Exact) => "learned:exact",
         Source::Learned(Tier::Pname) => "learned:pname",
@@ -410,15 +411,8 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         }
     }
 
-    let estimates: Vec<Vec<Estimate>> = executors
-        .iter()
-        .map(|e| {
-            plan.nodes
-                .iter()
-                .map(|n| cost::estimate(n, &history, &e.host, e.cap))
-                .collect()
-        })
-        .collect();
+    let links: Vec<(&str, _)> = executors.iter().map(|e| (e.host.as_str(), e.cap)).collect();
+    let estimates: Vec<Vec<Estimate>> = cost::estimate_all(&plan, &history, &links);
     let rank = cost::ranks(&plan, |n| estimates[0][n.ix()].duration);
 
     if args.cmd == Cmd::Plan {
@@ -463,7 +457,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
         executors: &executors,
         local: &local,
         history: &mut history,
-        estimates: &estimates,
+        estimates,
         rank,
         quiet: args.quiet,
         prefetch: nar_cache.as_ref().map(|cache| vanalles::run::Prefetching {

@@ -7,6 +7,7 @@
 //! (`NIX_BUILD_CORES`), because a request learned while capped at N cores
 //! could never grow past N.
 
+use std::collections::BTreeMap;
 use std::ops::{Add, Sub};
 use std::time::Duration;
 
@@ -95,6 +96,9 @@ impl Sub for Resources {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Prior,
+    /// A build never seen, charged as the median build of this history
+    /// (`History::typical_build`).
+    Typical,
     /// A substitute's duration from the host's measured bandwidth.
     Link,
     /// From past jobs, found under this tier of key.
@@ -143,9 +147,40 @@ pub mod prior {
     pub const FETCH_CPU_LANE_CORES: f64 = 0.5;
 }
 
+/// Every node's cost on every executor, each given by its link name and
+/// capacity. The typical build is worked out once per system, not once per
+/// node: it walks the whole history.
+pub fn estimate_all(plan: &Plan, h: &History, executors: &[(&str, Resources)]) -> Vec<Vec<Estimate>> {
+    let mut typical: BTreeMap<&str, Option<(f64, Duration)>> = BTreeMap::new();
+    for n in &plan.nodes {
+        typical
+            .entry(n.system.as_str())
+            .or_insert_with(|| h.typical_build(&n.system));
+    }
+    executors
+        .iter()
+        .map(|&(link, cap)| {
+            plan.nodes
+                .iter()
+                .map(|n| estimate_with(n, h, typical[n.system.as_str()], link, cap))
+                .collect()
+        })
+        .collect()
+}
+
 /// The cost of `node` on a machine with capacity `cap`. `link` names the
 /// executor whose measured bandwidth applies to a substitute.
 pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
+    estimate_with(node, h, h.typical_build(&node.system), link, cap)
+}
+
+fn estimate_with(
+    node: &Node,
+    h: &History,
+    typical: Option<(f64, Duration)>,
+    link: &str,
+    cap: Resources,
+) -> Estimate {
     let all_cores = cap.cpu_milli;
     let est = match &node.class {
         Class::Substitute {
@@ -253,8 +288,19 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
                     )
                 }
                 None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
-                None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
-                None => (1000, prior::BUILD, Source::Prior),
+                // A build never seen costs what builds here typically do.
+                // Without that, a parallel one asks for the whole machine,
+                // and a cold run builds one at a time per machine where Nix
+                // runs eight, each on every core.
+                None => match typical {
+                    Some((cores, wall)) => (
+                        ((cores * 1000.0) as u32).clamp(1000, all_cores),
+                        wall,
+                        Source::Typical,
+                    ),
+                    None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
+                    None => (1000, prior::BUILD, Source::Prior),
+                },
             };
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or_else(|| {
                 (cpu_milli * prior::MEM_MB_PER_CORE / 1000).max(prior::SMALL_MEM_MB)
