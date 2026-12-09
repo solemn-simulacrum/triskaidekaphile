@@ -266,3 +266,20 @@ overrides, and the hang is gone.
 - **Remote cpu, memory and disk.** They are only measured for local chroot
   stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
   in a cgroup the same way, with a small helper reporting the numbers.
+- **Desktops that help, with good UX.** `--spare` already lends only what
+  the owner leaves free. What a desktop still needs before "this machine
+  of mine can help" works without babysitting:
+  - *Staying awake while it holds work.* Desktops suspend: saturn (16
+    cores, its owner's main machine) dropped off the tailnet several times
+    on 2026-12-09, and a build on a suspended machine is a lost one. For
+    the overnight benches, saturn ran `systemd-inhibit --what=sleep:idle`
+    by hand. triskaidekaphile should take an idle inhibitor itself while a job runs
+    there and drop it after, so idle-suspend waits, but closing the lid or
+    pressing the power button does not.
+  - *Waking it.* A sleeping machine could be woken (Wake-on-LAN, or a
+    tailnet peer that does it) when the queue is long enough to be worth it.
+  - *Machines with roles in one place.* A file listing each machine,
+    build machine or desktop, instead of `--store` and `--spare` flags on
+    every run, and the pool's own machines file read as a start.
+  - *The owner sees and stops it.* A notification while builds run there,
+    and one command, or the machine coming back to use, that drains it.
