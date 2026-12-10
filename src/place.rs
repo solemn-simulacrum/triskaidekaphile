@@ -72,15 +72,24 @@ pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
 }
 
 /// How much slower each build on `e` runs with `used_cpu_milli` charged
-/// there: 1 up to the machine's size, then in proportion, since cpu is
-/// shared by time. Admission overcommits cpu (`load::CPU_OVERCOMMIT`), which
-/// keeps cores busy through builds' serial phases, but a build placed into
-/// that overcommit does not get its charge. Without this the placer took a
-/// machine that looked fast to be as fast with 11 builds as with 1: a
-/// Callisto (8 threads) that history rated well got every big build at
-/// once, each took twice its estimate, and luna idled (bench set `peer1`).
+/// there: 1 up to the machine's physical cores, then in proportion, since
+/// cpu is shared by time. Admission overcommits cpu
+/// (`load::CPU_OVERCOMMIT`), which keeps cores busy through builds' serial
+/// phases, but a build placed into that overcommit does not get its
+/// charge. Without this the placer took a machine that looked fast to be as
+/// fast with 11 builds as with 1: a Callisto (8 threads) that history rated
+/// well got every big build at once, each took twice its estimate, and luna
+/// idled (bench set `peer1`).
+///
+/// Physical cores, not threads: a hyperthread adds little to a core that is
+/// already compiling. Predicting one run's build time from another's on the
+/// same machine over 1,461 builds of the bench logs, crowding by threads is
+/// off by 1.46x on average and by cores 1.42x (Callisto 1.29x against
+/// 1.19x). Counting threads also read saturn's times with 19 builds on its
+/// 8 cores as hardly crowded, so they were compared against luna's quiet
+/// ones as if saturn were slow (three2 r2).
 pub fn crowding(e: &Executor, used_cpu_milli: u32) -> f64 {
-    (f64::from(used_cpu_milli) / f64::from(e.cap.cpu_milli.max(1))).max(1.0)
+    (f64::from(used_cpu_milli) / f64::from(e.physical_cores.max(1) * 1000)).max(1.0)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

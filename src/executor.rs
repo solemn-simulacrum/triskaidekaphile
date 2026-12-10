@@ -5,8 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::cost::Resources;
 use crate::plan::StoreQuery;
@@ -21,6 +22,8 @@ pub struct Executor {
     pub host: String,
     pub transport: Transport,
     pub cap: Resources,
+    /// Physical cores (`Machine::physical_cores`), for how crowded it is.
+    pub physical_cores: u32,
     pub platform: Platform,
     /// A build's time here over its time on a speed-1.0 machine, from the
     /// probe (`Machine::speed`).
@@ -31,6 +34,52 @@ pub struct Executor {
     /// owner's: there the charges are all there is.
     pub watch: Option<crate::load::Watch>,
     idle: Mutex<Vec<Connection>>,
+    gate: Gate,
+}
+
+/// How many new ssh connections to one machine may be mid-handshake at
+/// once. sshd's default `MaxStartups 10:30:100` starts dropping
+/// unauthenticated connections past 10, and a run's start opens one per
+/// job: in three1 and three2, about 20 to saturn at t=0, one was reset, the
+/// probe that followed was reset too, and saturn was out of the run with 19
+/// of its builds still going. Six leaves room for other clients, such as
+/// Nix's own build hook.
+const HANDSHAKES: usize = 6;
+
+/// Lets at most `max` callers through at once.
+struct Gate {
+    inside: Mutex<usize>,
+    left: Condvar,
+    max: usize,
+}
+
+impl Gate {
+    fn new(max: usize) -> Gate {
+        Gate {
+            inside: Mutex::new(0),
+            left: Condvar::new(),
+            max,
+        }
+    }
+
+    fn pass<R>(&self, f: impl FnOnce() -> R) -> R {
+        struct Leave<'a>(&'a Gate);
+        impl Drop for Leave<'_> {
+            fn drop(&mut self) {
+                *self.0.inside.lock().expect("gate") -= 1;
+                self.0.left.notify_one();
+            }
+        }
+        {
+            let mut n = self
+                .left
+                .wait_while(self.inside.lock().expect("gate"), |n| *n >= self.max)
+                .expect("gate");
+            *n += 1;
+        }
+        let _leave = Leave(self);
+        f()
+    }
 }
 
 /// What a machine is in the pool.
@@ -74,16 +123,20 @@ impl Executor {
             Some(rest) => format!("ssh:{}", rest.split(['?', '/']).next().unwrap_or(rest)),
             None => "local".to_string(),
         };
+        // the local daemon's socket has no handshake limit
+        let gate = Gate::new(if host == "local" { usize::MAX } else { HANDSHAKES });
         Executor {
             name,
             host,
             transport,
+            physical_cores: cap.cpu_milli / 1000,
             cap,
             platform,
             speed: 1.0,
             role: Role::Dedicated,
             watch: None,
             idle: Mutex::new(Vec::new()),
+            gate,
         }
     }
 
@@ -127,8 +180,8 @@ impl Executor {
             }
         }
         let mut c = match opts {
-            Some(o) if self.host != "local" => Connection::open(&self.transport.with_cores(o.cores))?,
-            _ => Connection::open(&self.transport)?,
+            Some(o) if self.host != "local" => self.open(&self.transport.with_cores(o.cores))?,
+            _ => self.open(&self.transport)?,
         };
         if let Some(o) = opts {
             c.set_options(o)?;
@@ -149,11 +202,31 @@ impl Executor {
         self.idle.lock().expect("pool").clear();
     }
 
+    fn open(&self, t: &Transport) -> worker::Result<Connection> {
+        self.gate.pass(|| Connection::open(t))
+    }
+
     /// Whether a new connection gets through its handshake. A new one, since
     /// an idle one says nothing about the machine now; over ssh this is
     /// bounded by `worker::SSH_OPTIONS`' connect timeout.
+    ///
+    /// A connection reset or refused at once is tried again, twice, after
+    /// 1 s and 2 s: sshd sheds a burst of handshakes that way, and one
+    /// such reset took saturn out of a run. One that took longer is a
+    /// machine that does not answer, and waiting on it again would hold up
+    /// every job whose executor is being checked.
     pub fn probe(&self) -> bool {
-        Connection::open(&self.transport).is_ok()
+        for pause in [0, 1, 2] {
+            thread::sleep(Duration::from_secs(pause));
+            let t = Instant::now();
+            if self.open(&self.transport).is_ok() {
+                return true;
+            }
+            if t.elapsed() > Duration::from_secs(3) {
+                return false;
+            }
+        }
+        false
     }
 
     /// Runs `f` over `items` split across up to `width` connections at once.
@@ -310,6 +383,8 @@ fn rotational(path: &Path) -> Option<bool> {
 /// probe: luna, pinned at 800 MHz by its governor, takes 667 ms where
 /// Callisto takes 225 ms, and its builds were that much slower.
 const DESCRIBE: &str = "echo \"cores $(nproc)\"; grep MemTotal /proc/meminfo; \
+    echo \"physical $( (cat /sys/devices/system/cpu/cpu[0-9]*/topology/core_cpus_list 2>/dev/null \
+      || cat /sys/devices/system/cpu/cpu[0-9]*/topology/thread_siblings_list 2>/dev/null) | sort -u | wc -l)\"; \
     echo \"arch $(uname -m)\"; \
     nix config show 2>/dev/null | grep -E '^(system|extra-platforms|system-features) = '; \
     for i in 1 2 3; do s=$(date +%s%N); awk 'BEGIN { for (i = 0; i < 2000000; i++) x += i * i }'; \
@@ -322,7 +397,11 @@ const PROBE_MS_AT_SPEED_1: f64 = 250.0;
 /// A machine as triskaidekaphile plans for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Machine {
+    /// Threads, as `nproc` counts them.
     pub cores: u32,
+    /// Cores, each thread sibling set counted once; `cores` where sysfs
+    /// does not say.
+    pub physical_cores: u32,
     pub mem_kb: u64,
     pub platform: Platform,
     /// The fastest of the probe's runs, in milliseconds.
@@ -336,12 +415,15 @@ impl Machine {
     /// to there.
     pub fn parse(text: &str) -> Option<Machine> {
         let mut cores = None;
+        let mut physical: Option<u32> = None;
         let mut arch = None;
         let mut probe_ms: Option<u32> = None;
         let mut platform = Platform::default();
         for line in text.lines() {
             if let Some(n) = line.strip_prefix("cores ") {
                 cores = n.trim().parse().ok();
+            } else if let Some(n) = line.strip_prefix("physical ") {
+                physical = n.trim().parse().ok();
             } else if let Some(a) = line.strip_prefix("arch ") {
                 arch = Some(a.trim().to_string());
             } else if let Some(ms) = line.strip_prefix("probe ").and_then(|m| m.trim().parse().ok()) {
@@ -358,8 +440,10 @@ impl Machine {
         if platform.systems.is_empty() {
             platform.systems.insert(format!("{}-linux", arch?));
         }
+        let cores = cores?;
         Some(Machine {
-            cores: cores?,
+            cores,
+            physical_cores: physical.filter(|&p| (1..=cores).contains(&p)).unwrap_or(cores),
             mem_kb: parse_mem_total_kb(text)?,
             platform,
             probe_ms,
@@ -427,14 +511,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn twenty_connections_at_once_go_through_the_gate_six_at_a_time() {
+        let gate = Gate::new(HANDSHAKES);
+        let inside = std::sync::atomic::AtomicUsize::new(0);
+        let most = std::sync::atomic::AtomicUsize::new(0);
+        thread::scope(|s| {
+            for _ in 0..20 {
+                s.spawn(|| {
+                    gate.pass(|| {
+                        use std::sync::atomic::Ordering::SeqCst;
+                        let n = inside.fetch_add(1, SeqCst) + 1;
+                        most.fetch_max(n, SeqCst);
+                        thread::sleep(Duration::from_millis(20));
+                        inside.fetch_sub(1, SeqCst);
+                    })
+                });
+            }
+        });
+        assert_eq!(most.into_inner(), HANDSHAKES);
+    }
+
+    #[test]
     fn describes_a_machine() {
         let out = "cores 8\nMemTotal:       16253632 kB\narch x86_64\n\
                    extra-platforms = i686-linux\n\
                    system = x86_64-linux\n\
                    system-features = benchmark big-parallel kvm nixos-test\n";
         let m = Machine::parse(out).unwrap();
-        assert_eq!(m.cores, 8);
+        assert_eq!((m.cores, m.physical_cores), (8, 8), "no sysfs: as many cores as threads");
         assert_eq!(m.speed(), 1.0);
+        let m = Machine::parse(&format!("{out}physical 4\n")).unwrap();
+        assert_eq!((m.cores, m.physical_cores), (8, 4));
+        let m = Machine::parse(&format!("{out}physical 0\n")).unwrap();
+        assert_eq!(m.physical_cores, 8, "a count that makes no sense is not taken");
         let probed = format!("{out}probe 700\nprobe 667\nprobe 690\n");
         let m = Machine::parse(&probed).unwrap();
         assert_eq!(m.probe_ms, Some(667));
