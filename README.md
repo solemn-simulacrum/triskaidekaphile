@@ -61,32 +61,41 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across two machines, triskaidekaphile is 8% faster than `nix
-build` with the same build pool. On one machine, it is 12% slower.**
+**Short version: across two machines, triskaidekaphile is 6% faster than `nix
+build` with the same build pool, and won all 5 paired rounds. On one
+machine, it is 12% slower.**
 
-**Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `ram3` at
-`27c2415`): 27 salted nixpkgs builds in chains and leaves, into luna's
-daemon, with Callisto (8 threads, SSD) as the second machine for both. Nix
-gets it as a build-pool machine (`--builders`, the pool's own line),
-triskaidekaphile as `--store ssh-ng://`. Seconds of wall time, 3 counted rounds in
+**Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `crowd2` at
+`2282d23`): 27 salted nixpkgs builds in chains and leaves, into luna's
+daemon, with Callisto (4 cores, 8 threads, SSD) as the second machine for
+both. Nix gets it as its build pool lists it (`--builders`, the pool's own
+line, whose max-jobs the pool lowers while Callisto is loaded),
+triskaidekaphile as `--store ssh-ng://`. Seconds of wall time, 5 counted rounds in
 rotating order after one uncounted warm-up:
 
-| | r1 | r2 | r3 | mean |
-|---|---|---|---|---|
-| `nix build`, build pool | 255.6 | 238.2 | 275.0 | 256.3 |
-| same, luna's build dir in RAM | 257.0 | 243.7 | 249.0 | 249.9 |
-| triskaidekaphile | 253.6 | 227.8 | 223.2 | **234.9** |
-| same, luna's build dir in RAM | 241.8 | 225.2 | 225.4 | **230.8** |
+| | r1 | r2 | r3 | r4 | r5 | mean |
+|---|---|---|---|---|---|---|
+| `nix build`, build pool | 230.5 | 234.3 | 252.1 | 246.5 | 228.3 | 238.3 |
+| triskaidekaphile | 228.1 | 232.3 | 215.9 | 220.8 | 223.7 | **224.2** |
 
-What made the difference was history per machine. luna has the faster cpu
-but builds on a spinning disk shared with other work, and Callisto builds on
-an SSD. With history normalized by a cpu probe alone, triskaidekaphile put 13 of 27
-builds on luna and left Callisto idle for 400 s, and lost to Nix (set
-`ram2`). Kept per machine as well, Callisto gets 10-12 builds and both
-stay busy until about 130 s. luna was quiet during this set, so the RAM
-build dir made no difference; under load from other sessions it made
-configure-heavy builds about 2.4x faster, for Nix as well. Every set, and
-what each found, is in `bench/results/2026-12-09-wide-*/NOTES.md`.
+luna has the faster cpu but builds on a spinning disk shared with other
+work, and Callisto builds on an SSD, which is what most of the work went
+into:
+
+- **History per machine** (`ram3`). Normalized by a cpu probe alone, luna's
+  disk-bound times read as "this package is slow" everywhere. triskaidekaphile put
+  13 of 27 builds on luna, left Callisto idle for 400 s, and lost to Nix
+  (`ram2`).
+- **Peers** (`peer1`). A package new to a machine is costed from another
+  machine's record, times how the two compare on packages both built.
+  That moved ncurses, the critical path, to Callisto, but overshot.
+- **Crowding** (`crowd1`, `crowd2`). The overshoot put 11 big builds on
+  Callisto at once. A build placed beyond a machine's cores is now costed
+  at its share of them.
+
+Under load from other sessions on luna, a RAM build dir made
+configure-heavy builds about 2.4x faster, for Nix as well (`ram1`). Every set,
+and what each found, is in `bench/results/2026-12-*-wide-*/NOTES.md`.
 
 **Precompile, one machine.** On the precompile bench, the best configuration is 12% slower than `nix build`:
 154.0 s against 138.0 s. The traces say why: the critical path is

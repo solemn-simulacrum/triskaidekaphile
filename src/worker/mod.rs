@@ -715,12 +715,21 @@ impl Connection {
     }
 
     /// Keeps `paths` from being collected while this connection is open.
+    /// Pipelined, as `query_path_infos`: one op per path, and one round
+    /// trip each made rooting a run's ~2,000 paths on Callisto take 6.9 s
+    /// of every run.
     pub fn add_temp_roots(&mut self, paths: &[StorePath]) -> Result<()> {
-        for p in paths {
-            self.op(Op::AddTempRoot)?;
-            write_bytes(&mut self.to, p.full().as_bytes())?;
-            self.stderr_loop()?;
-            read_u64(&mut self.from)?;
+        // a reply is a few bytes, so a chunk's never fills the pipe
+        const CHUNK: usize = 1024;
+        for chunk in paths.chunks(CHUNK) {
+            for p in chunk {
+                self.op(Op::AddTempRoot)?;
+                write_bytes(&mut self.to, p.full().as_bytes())?;
+            }
+            for _ in chunk {
+                self.stderr_loop()?;
+                read_u64(&mut self.from)?;
+            }
         }
         Ok(())
     }
