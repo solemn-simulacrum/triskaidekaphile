@@ -16,6 +16,7 @@
 #   nix-pool-ram    nix-pool with home's build dir in RAM (TRISKAIDEKAPHILE_BENCH_RAM_DIR)
 #   nix-pool-full   nix-pool with every machine at max-jobs = its threads
 #   triskaidekaphile-local  triskaidekaphile build --store daemon
+#   triskaidekaphile-pool-grpc  the same over grpc://H:50051 (nix-grpc-store)
 #   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
 #                   same machines
 #
@@ -165,14 +166,20 @@ run() {
   builders=$(cut -f2 <<<"$pool" | paste -sd';')
   local drv
   drv=$(nix-instantiate "$drv_nix" --argstr salt "$salt" 2>/dev/null)
-  local stores=(--store daemon)
-  for h in $hosts; do stores+=(--store "ssh-ng://$h"); done
+  local stores=(--store daemon) grpc_stores=(--store daemon)
+  for h in $hosts; do
+    stores+=(--store "ssh-ng://$h")
+    # nix-grpc-store's daemon, plain text on the tailnet (nixconf build-pool,
+    # builder.grpc); describe and the load sampler still go over ssh
+    grpc_stores+=(--store "grpc://$h:50051?insecure=1")
+  done
   local cmd
   case $variant in
     nix-local) cmd=(nix build --no-link "${nix_extra[@]}" --builders '' "$drv^*") ;;
     nix-pool) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$builders" "$drv^*") ;;
     triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
     triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
+    triskaidekaphile-pool-grpc) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${grpc_stores[@]}" "$drv") ;;
     nix-pool-ram) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
     nix-pool-full) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$(full_builders)" "$drv^*") ;;
     triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_HOME_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
