@@ -61,12 +61,11 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across two machines, triskaidekaphile is 6% faster than `nix
-build` with the same build pool, and won all 5 paired rounds. On one
-machine, it is 12% slower.**
+**Short version: across two machines, triskaidekaphile is 11% faster than `nix
+build` with the same build pool. On one machine, it is 12% slower.**
 
-**Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `crowd2` at
-`2282d23`): 27 salted nixpkgs builds in chains and leaves, into luna's
+**Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `roots1` at
+`41eb923`): 27 salted nixpkgs builds in chains and leaves, into luna's
 daemon, with Callisto (4 cores, 8 threads, SSD) as the second machine for
 both. Nix gets it as its build pool lists it (`--builders`, the pool's own
 line, whose max-jobs the pool lowers while Callisto is loaded),
@@ -75,8 +74,12 @@ rotating order after one uncounted warm-up:
 
 | | r1 | r2 | r3 | r4 | r5 | mean |
 |---|---|---|---|---|---|---|
-| `nix build`, build pool | 230.5 | 234.3 | 252.1 | 246.5 | 228.3 | 238.3 |
-| triskaidekaphile | 228.1 | 232.3 | 215.9 | 220.8 | 223.7 | **224.2** |
+| `nix build`, build pool | 227.6 | 227.5 | 235.9 | 264.3 | 235.4 | 238.1 |
+| triskaidekaphile | 224.6 | 238.5 | 205.3 | 196.4 | 196.9 | **212.3** |
+
+triskaidekaphile won 4 of 5 rounds, and gets faster as its history fills in over
+a set. The set before (`crowd2`, before temp roots were pipelined) went
+5 of 5 to triskaidekaphile, 224.2 s against 238.3 s.
 
 luna has the faster cpu but builds on a spinning disk shared with other
 work, and Callisto builds on an SSD, which is what most of the work went
