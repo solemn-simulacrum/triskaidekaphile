@@ -387,7 +387,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let code = match real_main(args) {
+    let lines = (args.cmd == Cmd::Stream).then(|| stream::Lines::read(std::io::stdin()));
+    let code = match real_main(args, lines) {
         Ok(code) => code,
         Err(e) => {
             eprintln!("triskaidekaphile: {e}");
@@ -399,7 +400,7 @@ fn main() -> ExitCode {
     code
 }
 
-fn real_main(args: Args) -> Result<ExitCode, String> {
+fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, String> {
     let executors = open_executors(&args)?;
     let local = open_executor("daemon", args.net_slots, args.disk_iops)?;
     for e in &executors {
@@ -421,8 +422,8 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     let mut history = History::load(&args.history);
 
     let agent = triskaidekaphile::prefetch::agent();
-    if args.cmd == Cmd::Stream {
-        return stream_main(&args, &executors, &local, &mut history, &agent);
+    if let Some(lines) = lines {
+        return stream_main(&args, lines, &executors, &local, &mut history, &agent);
     }
     let t = std::time::Instant::now();
     let mut drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
@@ -598,6 +599,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
 /// fetching early is decided on the whole plan, which is not known yet.
 fn stream_main(
     args: &Args,
+    lines: stream::Lines,
     executors: &[Executor],
     local: &Executor,
     history: &mut History,
@@ -625,11 +627,11 @@ fn stream_main(
     let t0 = std::time::Instant::now();
     let (tx, rx) = std::sync::mpsc::channel();
     if args.dry_run {
-        return Ok(stream_dry(executors, &caches, t0, tx, rx));
+        return Ok(stream_dry(lines, executors, &caches, t0, tx, rx));
     }
     let (report, fed) = std::thread::scope(|s| {
         let (home, cache) = (&executors[0], &caches);
-        let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, cache, t0, tx));
+        let feeder = s.spawn(move || stream::feed(lines, home, cache, t0, tx));
         let report = Driver {
             plan: &mut plan,
             drvs: &mut drvs,
@@ -661,6 +663,7 @@ fn stream_main(
 /// `stream --dry-run`: the feed alone, to see how much of the plan is known
 /// before the evaluation ends and what planning costs, building nothing.
 fn stream_dry(
+    lines: stream::Lines,
     executors: &[Executor],
     caches: &triskaidekaphile::prefetch::Caches<'_>,
     t0: std::time::Instant,
@@ -670,7 +673,7 @@ fn stream_dry(
     let fed = std::thread::scope(|s| {
         let home = &executors[0];
         let caches_for_line = caches;
-        let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, caches, t0, tx));
+        let feeder = s.spawn(move || stream::feed(lines, home, caches, t0, tx));
         let mut plan = Plan::default();
         let mut first_run: Option<f64> = None;
         let mut runs_known = Vec::new();
@@ -705,6 +708,10 @@ fn stream_dry(
         }
         feeder.join().expect("the feed thread")
     });
+    // what the caches said is as good for the next run as after a build
+    if let Err(e) = caches.save() {
+        eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
+    }
     for why in &fed.failures {
         eprintln!("failed: {why}");
     }

@@ -20,7 +20,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Read};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -416,6 +416,7 @@ impl Planner {
                 break;
             }
             let heard = q.remembered(&paths);
+            let warm = heard.len() as f64 >= WARM_SHARE * paths.len() as f64;
             for d in &region {
                 if self.status[d] != Status::Unknown {
                     continue;
@@ -453,13 +454,15 @@ impl Planner {
                 .filter(|i| unknown.contains(i))
                 .collect();
             let top = unknown.iter().filter(|d| !consumed.contains(*d));
-            // with nothing heard before, every derivation over a valid one
-            // is a bottom: capped, so a cold run's rounds stay one wait long
+            // Only with the caches warm: with nothing heard before, the
+            // bottom is the build-time tail of the whole closure, and asking
+            // 64 of it a round made a cold nixos-server plan 17 s of
+            // lookups against 3.9 s from the top alone.
             let bottom = unknown
                 .iter()
                 .filter(|d| {
                     let ins = &self.drvs[**d].input_drvs;
-                    !ins.is_empty() && ins.keys().all(|i| self.status[i] != Status::Unknown)
+                    warm && !ins.is_empty() && ins.keys().all(|i| self.status[i] != Status::Unknown)
                 })
                 .take(BOTTOM_PER_ROUND);
             let ask_drvs: BTreeSet<DrvPath> = top.chain(bottom).map(|d| (*d).clone()).collect();
@@ -718,13 +721,12 @@ const BATCH: usize = 4096;
 /// Reads the evaluator's lines from `input` until `eof`, plans each batch
 /// against `home` and sends what it added to the driver.
 pub fn feed(
-    input: impl Read,
+    lines: Lines,
     home: &Executor,
     caches: &crate::prefetch::Caches<'_>,
     t0: Instant,
     tx: Sender<Growth>,
 ) -> Fed {
-    let mut input = BufReader::new(input);
     let mut q = FastQuery {
         daemon: Query(home),
         caches,
@@ -748,10 +750,7 @@ pub fn feed(
     let mut busy = Duration::ZERO;
     let mut first_drv: Option<Duration> = None;
     loop {
-        let (batch, closed) = match read_batch(&mut input) {
-            Ok(b) => b,
-            Err(e) => (Vec::new(), Some(format!("reading from the evaluator: {e}"))),
-        };
+        let (batch, closed) = next_batch(&lines.0);
         let t = Instant::now();
         let mut ended = false;
         let mut broken = closed;
@@ -806,28 +805,83 @@ pub fn feed(
     }
 }
 
-/// One line, waited for, then whatever lines are already buffered. The
-/// second is `Some` when the input ended without `eof`.
-fn read_batch(input: &mut BufReader<impl Read>) -> std::io::Result<(Vec<Msg>, Option<String>)> {
-    let mut batch = Vec::new();
+/// The evaluator's lines, read on a thread of their own from the moment
+/// the process starts (`Lines::read`).
+pub struct Lines(Receiver<Line>);
+
+impl Lines {
+    /// Starts reading `input` now. The caller does this before anything
+    /// else: describing the executors takes most of a second, and an
+    /// evaluator whose pipe nobody reads stops at 64 KiB.
+    pub fn read(input: impl Read + Send + 'static) -> Lines {
+        let (tx, rx) = channel::<Line>();
+        std::thread::spawn(move || read_lines(input, &tx));
+        Lines(rx)
+    }
+}
+
+/// What the reader passes on: a line understood, or why the input ended
+/// without `eof`.
+enum Line {
+    Msg(Msg),
+    Broken(String),
+}
+
+/// Reads the evaluator's lines as fast as they come and passes them on,
+/// until `eof` or the end. On a thread of its own: when the planner read
+/// the pipe itself, it stopped reading while it asked the caches, the pipe
+/// filled, and the evaluator's feed waited on it (iets' `eof` came at 5.3 s
+/// after an evaluation of 1.2 s).
+fn read_lines(input: impl Read, tx: &Sender<Line>) {
+    let mut input = BufReader::new(input);
     let mut line = String::new();
     loop {
         line.clear();
-        if input.read_line(&mut line)? == 0 {
-            return Ok((batch, Some("the evaluator stopped without {\"eof\": true}".into())));
-        }
-        match Msg::parse(&line) {
-            Ok(Some(Msg::Eof)) => {
+        let broken = match input.read_line(&mut line) {
+            Ok(0) => "the evaluator stopped without {\"eof\": true}".to_string(),
+            Err(e) => format!("reading from the evaluator: {e}"),
+            Ok(_) => match Msg::parse(&line) {
+                Ok(Some(Msg::Eof)) => {
+                    let _ = tx.send(Line::Msg(Msg::Eof));
+                    return;
+                }
+                Ok(Some(m)) => {
+                    if tx.send(Line::Msg(m)).is_err() {
+                        return;
+                    }
+                    continue;
+                }
+                Ok(None) => continue,
+                Err(e) => format!("from the evaluator: {e}"),
+            },
+        };
+        let _ = tx.send(Line::Broken(broken));
+        return;
+    }
+}
+
+/// One line, waited for, then whatever came since, up to `BATCH`. The
+/// second is `Some` when the input ended without `eof`.
+fn next_batch(rx: &Receiver<Line>) -> (Vec<Msg>, Option<String>) {
+    let mut batch = Vec::new();
+    let mut next = rx.recv().map_err(|_| ());
+    loop {
+        match next {
+            Ok(Line::Msg(Msg::Eof)) => {
                 batch.push(Msg::Eof);
-                return Ok((batch, None));
+                return (batch, None);
             }
-            Ok(Some(m)) => batch.push(m),
-            Ok(None) => {}
-            Err(e) => return Ok((batch, Some(format!("from the evaluator: {e}")))),
+            Ok(Line::Msg(m)) => batch.push(m),
+            Ok(Line::Broken(why)) => return (batch, Some(why)),
+            Err(()) => return (batch, Some("the evaluator's reader stopped".into())),
         }
-        if batch.len() >= BATCH || (!batch.is_empty() && input.buffer().is_empty()) {
-            return Ok((batch, None));
+        if batch.len() >= BATCH {
+            return (batch, None);
         }
+        next = match rx.try_recv() {
+            Ok(l) => Ok(l),
+            Err(_) => return (batch, None),
+        };
     }
 }
 
@@ -950,25 +1004,32 @@ mod tests {
 
     #[test]
     fn what_is_built_from_a_new_library_is_new_without_asking() {
-        // lib (salted) under two apps and a system; cc is cached and the
-        // caches were heard about it before
+        // lib (salted) over forty cached dependencies, under two apps and a
+        // system. Handed over before the caches were heard about, so nothing
+        // was decided on arrival; by the time the root is wanted, the
+        // dependencies are remembered.
         let mut g = Graph::default();
-        let cc = g.add("cc", false, &[]);
-        let lib = g.add("lib", false, &[&cc]);
-        let app1 = g.add("app1", false, &[&lib, &cc]);
+        let deps: Vec<DrvPath> = (0..40).map(|i| g.add(&format!("dep{i}"), false, &[])).collect();
+        let lib = g.add("lib", false, &deps.iter().collect::<Vec<_>>());
+        let app1 = g.add("app1", false, &[&lib, &deps[0]]);
         let app2 = g.add("app2", false, &[&lib]);
         let sys = g.add("system", false, &[&app1, &app2]);
         let mut s = FakeStore::default();
-        s.substitutable.insert(g.out(&cc));
-        s.remembered.insert(g.out(&cc));
         let mut p = Planner::default();
-        p.add(in_order(&g, &[&cc, &lib, &app1, &app2, &sys]), &mut s).unwrap();
+        let mut all: Vec<&DrvPath> = deps.iter().collect();
+        all.extend([&lib, &app1, &app2, &sys]);
+        p.add(in_order(&g, &all), &mut s).unwrap();
+        assert!(s.asked_substitutable.is_empty(), "cold: nothing asked on arrival");
+        for d in &deps {
+            s.substitutable.insert(g.out(d));
+            s.remembered.insert(g.out(d));
+        }
         p.want(&sys, &Wanted::All, &mut s).unwrap();
         let asked: BTreeSet<&str> = s.asked_substitutable.iter().map(|p| p.name()).collect();
         // the top and the bottom of the unknown in one round; the apps follow
         assert_eq!(asked, BTreeSet::from(["lib", "system"]));
         assert_eq!(p.counts().run, 4);
-        assert_eq!(label(p.plan(), "cc"), Some("substitute"));
+        assert_eq!(label(p.plan(), "dep0"), Some("substitute"));
     }
 
     #[test]
@@ -1239,22 +1300,27 @@ mod tests {
     }
 
     #[test]
-    fn a_batch_ends_at_eof_or_when_nothing_more_is_buffered() {
+    fn a_batch_ends_at_eof_or_when_nothing_more_has_come() {
         let d = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-hello-2.12.drv";
         let text = format!("{{\"drv\":\"{d}\"}}\n\n{{\"want\":\"{d}\"}}\n{{\"eof\":true}}\n{{\"drv\":\"{d}\"}}\n");
-        let mut r = BufReader::new(text.as_bytes());
-        let (batch, broken) = read_batch(&mut r).unwrap();
-        assert_eq!(batch.len(), 3);
+        let (tx, rx) = channel();
+        read_lines(text.as_bytes(), &tx);
+        let (batch, broken) = next_batch(&rx);
+        assert_eq!(batch.len(), 3, "the line after eof is not read");
         assert_eq!(batch[2], Msg::Eof);
         assert_eq!(broken, None);
 
         let one = format!("{{\"drv\":\"{d}\"}}\n");
-        let mut r = BufReader::new(one.as_bytes());
-        let (batch, broken) = read_batch(&mut r).unwrap();
+        let (tx, rx) = channel();
+        read_lines(one.as_bytes(), &tx);
+        let (batch, broken) = next_batch(&rx);
         assert_eq!(batch.len(), 1);
-        assert_eq!(broken, None);
-        let (batch, broken) = read_batch(&mut r).unwrap();
-        assert!(batch.is_empty());
         assert!(broken.is_some(), "closed without eof");
+
+        let (tx, rx) = channel();
+        read_lines("{\"whatever\":1}\n".as_bytes(), &tx);
+        let (batch, broken) = next_batch(&rx);
+        assert!(batch.is_empty());
+        assert!(broken.unwrap().contains("not a message"));
     }
 }
