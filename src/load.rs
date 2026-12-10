@@ -47,7 +47,18 @@ use crate::cost::Resources;
 /// builds start there, with a button that says no for an hour, if the
 /// machine has `notify-send` and a session bus. It tells them again only
 /// after builds have been gone for a minute, so a run is one notification.
+///
+/// While it runs, the machine is kept from suspending (a block inhibitor on
+/// sleep and idle), so a desktop at its login screen does not take a run's
+/// builds down with it, as saturn's GDM auto-suspend would have on
+/// 2026-12-10. The inhibitor watches the sampler's pid rather than being
+/// killed by it, since a local sampler is SIGKILLed and would leave it
+/// behind. Over ssh, logind lets it block only with a polkit rule (nixconf
+/// 2f9ac8e8 has one for wheel); without one it fails and nothing changes.
 const SAMPLER: &str = r#"
+systemd-inhibit --what=sleep:idle --mode=block --who=triskaidekaphile \
+  --why="Building Nix jobs for ${TK_FROM:-another machine}" \
+  sh -c "while kill -0 $$ 2>/dev/null; do sleep 5; done" </dev/null >/dev/null 2>&1 &
 cg=/sys/fs/cgroup/system.slice/nix-daemon.service
 rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}; nah_file=$rt/triskaidekaphile-nah
 export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$rt/bus}

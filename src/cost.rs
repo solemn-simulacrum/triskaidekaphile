@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::ops::{Add, Sub};
 use std::time::Duration;
 
-use crate::history::{History, JobKind, Sample, Subject, Tier};
+use crate::history::{Comparison, History, JobKind, Sample, Subject, Tier};
 use crate::plan::{Class, Node, NodeId, Plan, Via};
 
 /// Which budget a job is charged to. Network work (substitutes, and fetches
@@ -179,11 +179,11 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[Seat]) -> Vec<Vec<Est
     executors
         .iter()
         .map(|seat| {
-            let peers: Vec<(&str, f64)> = h
+            let peers: Vec<(&str, Comparison)> = h
                 .hosts()
                 .into_iter()
                 .filter(|&a| a != seat.host)
-                .filter_map(|a| Some((a, h.relative(seat.host, a)?)))
+                .filter_map(|a| Some((a, h.compare(seat.host, a)?)))
                 .collect();
             plan.nodes
                 .iter()
@@ -204,13 +204,13 @@ pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimat
 /// them by the host's speed. A host's own record is divided by its speed
 /// here so that scaling gives back exactly what it measured.
 /// `peers` are the other hosts with records, and how long builds take on
-/// this one against each (`History::relative`).
+/// this one against each (`History::compare`).
 fn estimate_with(
     node: &Node,
     h: &History,
     typical: Option<(f64, Duration)>,
     seat: &Seat,
-    peers: &[(&str, f64)],
+    peers: &[(&str, Comparison)],
 ) -> Estimate {
     let (link, cap) = (seat.host, seat.cap);
     let all_cores = cap.cpu_milli;
@@ -306,9 +306,9 @@ fn estimate_with(
             // time there times how the two compare, the quickest such guess
             let via_peer = peers
                 .iter()
-                .filter_map(|&(a, ratio)| {
+                .filter_map(|&(a, compared)| {
                     let (s, tier) = h.job_on(&subject(node, JobKind::Build), a)?;
-                    Some((s, tier, s.wall().mul_f64(ratio)))
+                    Some((s, tier, compared.carry(s.wall())))
                 })
                 .min_by_key(|&(_, _, d)| d);
             let past = on_host.or_else(|| h.job(&subject(node, JobKind::Build)));
@@ -639,8 +639,10 @@ mod tests {
         for name in ["a", "b", "c"] {
             h.record_job_on(&subject(node(name), JobKind::Build), "callisto", &m(90));
         }
-        assert_eq!(h.relative("callisto", "local"), Some(0.5));
-        assert_eq!(h.relative("local", "callisto"), Some(2.0));
+        let to_callisto = h.compare("callisto", "local").unwrap();
+        assert_eq!(to_callisto.carry(Duration::from_secs(180)), Duration::from_secs(90));
+        let to_luna = h.compare("local", "callisto").unwrap();
+        assert_eq!(to_luna.carry(Duration::from_secs(90)), Duration::from_secs(180));
         // Callisto probes slower (speed 1 against luna's 0.5), which alone
         // would put ncurses at 360 s there
         let seats = [

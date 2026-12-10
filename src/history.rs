@@ -285,9 +285,9 @@ impl History {
         self.jobs.keys().filter_map(|k| k.split_once('@').map(|(_, h)| h)).collect()
     }
 
-    /// How long builds take on `b` against `a`: the median, over packages
-    /// both have built (pname keys, 10 s or more on both), of `b`'s time
-    /// over `a`'s. `None` below three such packages.
+    /// How long builds take on `b` against `a`, from the packages both have
+    /// built (pname keys, 10 s or more on both). `None` below three such
+    /// packages.
     ///
     /// A cpu probe ranks machines by cpu alone, and builds are not all cpu.
     /// luna probes 1.6x faster than Callisto, but builds on a spinning disk
@@ -296,9 +296,9 @@ impl History {
     /// long on luna. Scaled by the probe, luna's record predicted 272 s for
     /// ncurses on Callisto, so it always went to luna, on the critical path.
     /// The packages both machines built say how they compare in fact.
-    pub fn relative(&self, b: &str, a: &str) -> Option<f64> {
+    pub fn compare(&self, b: &str, a: &str) -> Option<Comparison> {
         let tail = format!("@{a}");
-        let mut ratios: Vec<f64> = self
+        let pairs: Vec<(f64, f64)> = self
             .jobs
             .iter()
             .filter_map(|(k, on_a)| {
@@ -307,14 +307,10 @@ impl History {
                     return None;
                 }
                 let on_b = self.jobs.get(&format!("{key}@{b}"))?;
-                (on_b.wall_s >= 10.0).then(|| on_b.wall_s / on_a.wall_s)
+                (on_b.wall_s >= 10.0).then_some((on_a.wall_s, on_b.wall_s))
             })
             .collect();
-        if ratios.len() < 3 {
-            return None;
-        }
-        ratios.sort_by(f64::total_cmp);
-        Some(ratios[ratios.len() / 2])
+        Comparison::fit(&pairs)
     }
 
     /// Records one job as it ran on `host`, in that host's seconds.
@@ -364,9 +360,84 @@ impl History {
     }
 }
 
+/// How one machine's build times follow another's: b's time is a's raised
+/// to a power, times a scale, fitted in log space over the packages both
+/// built.
+///
+/// One ratio for every size was wrong where it mattered most. 16-27 s
+/// packages took about as long on luna as on saturn, while the big
+/// configure-heavy ones took twice as long on luna. With mostly small
+/// packages in common, the median ratio said luna was as quick, and in
+/// three1 r2 five of the longest builds started on luna and ran 170-190 s
+/// where saturn took 70-80. Over 256 leave-one-out predictions from seven
+/// bench sets' histories, the fit is off by 1.22x on average against 1.29x
+/// for the median ratio, and by 1.51x against 1.75x at the 90th percentile.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Comparison {
+    ln_scale: f64,
+    power: f64,
+}
+
+/// The power is kept within 1/`POWER_MAX`..`POWER_MAX`, so a build far
+/// bigger than any compared is not carried off by a slope fitted on a few
+/// small ones. 1.5 fit the bench histories as well as 2 did.
+const POWER_MAX: f64 = 1.5;
+
+impl Comparison {
+    /// The fit from `(a's time, b's time)` pairs in seconds; `None` below
+    /// three.
+    fn fit(pairs: &[(f64, f64)]) -> Option<Comparison> {
+        if pairs.len() < 3 {
+            return None;
+        }
+        let n = pairs.len() as f64;
+        let (xs, ys): (Vec<f64>, Vec<f64>) = pairs.iter().map(|&(a, b)| (a.ln(), b.ln())).unzip();
+        let mx = xs.iter().sum::<f64>() / n;
+        let my = ys.iter().sum::<f64>() / n;
+        let sxx: f64 = xs.iter().map(|x| (x - mx).powi(2)).sum();
+        let sxy: f64 = xs.iter().zip(&ys).map(|(x, y)| (x - mx) * (y - my)).sum();
+        // packages all the same size leave no slope to learn: one ratio
+        let power = if sxx < 1e-9 {
+            1.0
+        } else {
+            (sxy / sxx).clamp(1.0 / POWER_MAX, POWER_MAX)
+        };
+        Some(Comparison {
+            ln_scale: my - power * mx,
+            power,
+        })
+    }
+
+    /// How long a build that took `on_a` there takes on b, to the
+    /// millisecond: exp and ln don't give back 90 s exactly.
+    pub fn carry(&self, on_a: Duration) -> Duration {
+        let a = on_a.as_secs_f64().max(1e-3);
+        let ms = ((self.ln_scale + self.power * a.ln()).exp() * 1000.0).round();
+        Duration::from_millis(if ms.is_finite() { ms as u64 } else { u64::MAX })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_machine_slower_only_on_big_builds_is_compared_by_size() {
+        // small packages as quick on b as on a, big ones twice as long: the
+        // shape luna (b) has against saturn (a)
+        let pairs = [(15.0, 15.0), (20.0, 19.0), (25.0, 24.0), (40.0, 75.0), (45.0, 80.0)];
+        let c = Comparison::fit(&pairs).unwrap();
+        let ncurses = c.carry(Duration::from_secs(75)).as_secs_f64();
+        assert!(ncurses > 120.0, "ncurses on b: {ncurses:.0} s");
+        // a median ratio would have said under 1: 15/15, 19/20, 24/25 lead
+        let small = c.carry(Duration::from_secs(15)).as_secs_f64();
+        assert!(small < 20.0, "a small package on b: {small:.0} s");
+    }
+
+    #[test]
+    fn too_few_packages_in_common_say_nothing() {
+        assert_eq!(Comparison::fit(&[(10.0, 20.0), (30.0, 60.0)]), None);
+    }
 
     #[test]
     fn learns_and_survives_a_round_trip() {

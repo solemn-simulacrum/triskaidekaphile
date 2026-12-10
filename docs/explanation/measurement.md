@@ -58,10 +58,11 @@ for a host takes, in order:
 
 1. **Its own record** (`here:exact`, `here:pname`), as measured there.
 2. **A peer's record** (`peer:…`): the package's time on another host,
-   times how the two compare. That is the median, over packages both
-   have built (10 s or more on each, at least three), of this host's
-   time over the other's (`History::relative`). Of several peers, the
-   quickest guess counts.
+   carried over by how the two compare (`History::compare`): a line
+   through the packages both have built (10 s or more on each, at least
+   three), in log time, so that this host's time is a power of the
+   other's, with the power held between 2/3 and 1.5. Of several peers,
+   the quickest guess counts.
 3. **The shared, speed-normalized record**, scaled by the probe. A build
    that ran at under one core on average is taken to have waited on
    something, so a host that never ran it is assumed not to wait: its cpu
@@ -71,6 +72,17 @@ Per-host history alone took the wide bench from losing to Nix to winning
 (`ram3`: 234.9 s against 256.3 s), with Callisto getting 10-12 builds
 instead of 5. Peers came next, for ncurses: Callisto/luna is 0.70 on the
 leaves both built, so ncurses on Callisto is predicted at 126 s, not 272.
+
+That comparison was first a single ratio, the median over the packages in
+common, and it broke when saturn joined (`three1`). Small packages took
+about as long on luna as on saturn, the big configure-heavy ones twice as
+long, and with mostly small ones in common the median came out under 1.
+In r2, five of the longest builds started on luna at 57 s predicted and
+ran 170-190 s, and the run lost to Nix 209 s to 159 s. The line in log
+time lets the ratio grow with the build. Over 256 leave-one-out
+predictions from seven sets' histories, its error is 1.22x on average
+against 1.29x for the median, 1.51x against 1.75x at the 90th percentile,
+and it is no worse in any set.
 
 Rates belong to a host, not to a derivation: download bytes per second
 (`local`, `ssh:HOST`), copy bytes per second into a host (`copy:HOST`), and

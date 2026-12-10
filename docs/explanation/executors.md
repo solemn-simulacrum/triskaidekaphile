@@ -291,11 +291,17 @@ overrides, and the hang is gone.
   of mine can help" works without babysitting:
   - *Staying awake while it holds work.* Desktops suspend: saturn (16
     cores, its owner's main machine) dropped off the tailnet several times
-    on 2026-12-09, and a build on a suspended machine is a lost one. For
-    the overnight benches, saturn ran `systemd-inhibit --what=sleep:idle`
-    by hand. triskaidekaphile should take an idle inhibitor itself while a job runs
+    on 2026-12-09, and a build on a suspended machine is a lost one.
+    triskaidekaphile should take an idle inhibitor itself while a job runs
     there and drop it after, so idle-suspend waits, but closing the lid or
-    pressing the power button does not.
+    pressing the power button does not. Over ssh it can't yet: logind
+    counts an ssh login as neither local nor active, and stock polkit asks
+    such a caller for admin auth before it may block sleep
+    (`allow_any = auth_admin_keep`). On 2026-12-10, saturn sat at its
+    login screen with GDM's auto-suspend due, and only root could hold it
+    up. nixconf 2f9ac8e8 lets wheel take the two block inhibitors without
+    the prompt on every build-pool member; the inhibitor in
+    triskaidekaphile itself is still to do.
   - *Waking it.* A sleeping machine could be woken (Wake-on-LAN, or a
     tailnet peer that does it) when the queue is long enough to be worth it.
   - *Machines with roles in one place.* A file listing each machine,
