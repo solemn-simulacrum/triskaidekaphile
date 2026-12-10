@@ -116,9 +116,16 @@ whole_pool() {
 # other sessions keep it at 3-20, so a load threshold either never came or
 # had to be set so high it said nothing about builds. That other work is
 # part of what the pool is, and both variants run in it.
+#
+# Store maintenance counts as builds: nix-optimise reads 5-16 GB and takes
+# 1-2 min at the same idle priority, and its timer is Persistent, so a
+# machine that slept through 03:45 runs it on waking (saturn, 09:07 on
+# 2026-12-10, in the middle of a set).
 builds_on() {
   local procs='/sys/fs/cgroup/system.slice/nix-daemon.service/cgroup.procs'
-  local cmd="ps -o comm= -p \$(paste -sd, $procs) | grep -vc '^nix-daemon\$' || true"
+  local cmd="n=\$(ps -o comm= -p \$(paste -sd, $procs) | grep -vc '^nix-daemon\$'); \
+    m=\$(systemctl is-active nix-optimise.service nix-gc.service fstrim.service | grep -c '^activ'); \
+    echo \$((n + m))"
   if [ "$1" = home ]; then sh -c "$cmd"; else ssh -n "$1" "$cmd"; fi
 }
 
