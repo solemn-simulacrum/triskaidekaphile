@@ -308,6 +308,18 @@ const STRAGGLER_MIN_OVER: Duration = Duration::from_secs(30);
 /// first, typically seconds later.
 const RACE_MARGIN: f64 = 0.5;
 
+/// The job at the head of the critical path, ranked within this share of
+/// the top, is hedged: a second run starts at once on the next-best machine
+/// that has room, if that machine is expected to take at most
+/// `HEDGE_MARGIN` times what the first still needs. The whole run waits on
+/// this job, and its estimate on a machine that never built it can be far
+/// off: ncurses went to luna at 57 s, 63 s and 56 s predicted and took 182,
+/// 128 and 91 s (`three1` r2, `three2` r2, `three4` r2) while saturn, which
+/// took 70-80 s, had room. luna's builds overran their estimates by 3.1x
+/// at the 90th percentile, saturn's by 2.2x.
+const HEDGE_SHARE: f64 = 0.97;
+const HEDGE_MARGIN: f64 = 1.5;
+
 /// How much longer a run is expected to take: what its estimate has left,
 /// or, once it is a straggler, as long as it has run. A run past its
 /// estimate but not yet a straggler is about to finish.
@@ -718,11 +730,15 @@ impl Driver<'_> {
                 // history. Otherwise a race must be a clear win.
                 let mut races = Vec::new();
                 let nothing_ready = sched.ready_count() == 0;
+                let top = sched.top_rank();
                 for (node, mut best) in raceable {
                     let n = plan.node(node);
+                    let head = !top.is_zero() && sched.rank(node) >= top.mul_f64(HEDGE_SHARE);
                     loop {
                         let views = sched.executors().to_vec();
                         let here: Vec<ExecutorId> = sched.runs(node).iter().map(|r| r.on).collect();
+                        // one hedge, not one per machine
+                        let hedge = head && here.len() == 1;
                         let pick = views
                             .iter()
                             .filter(|v| {
@@ -732,15 +748,22 @@ impl Driver<'_> {
                             })
                             .map(|v| (v, placer.terms(node, v)))
                             .filter(|(v, t)| {
-                                let margin = if nothing_ready && v.running == 0 { 1.0 } else { RACE_MARGIN };
+                                let margin = if hedge {
+                                    HEDGE_MARGIN
+                                } else if nothing_ready && v.running == 0 {
+                                    1.0
+                                } else {
+                                    RACE_MARGIN
+                                };
                                 t.fits && t.total() < best.mul_f64(margin)
                             })
                             .min_by_key(|(_, t)| t.total())
                             .map(|(v, t)| (v.id, t));
                         let Some((on, t)) = pick else { break };
                         eprintln!(
-                            "[{:7.1}s] race  {} on {}: its best run needs ~{:.0}s more, here ~{:.0}s",
+                            "[{:7.1}s] {} {} on {}: its best run needs ~{:.0}s more, here ~{:.0}s",
                             now.as_secs_f64(),
+                            if hedge { "hedge" } else { "race " },
                             n.class.name(),
                             executors[on.ix()].name,
                             best.as_secs_f64(),
