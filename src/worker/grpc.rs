@@ -75,13 +75,17 @@ impl Endpoint {
         let (authority, query) = rest.split_once('?').unwrap_or((rest, ""));
         let authority = authority.trim_end_matches('/');
         let (host, port) = match authority.strip_prefix('[') {
-            Some(v6) => {
-                let (host, port) = v6.split_once("]:").ok_or("an IPv6 host needs a port")?;
+            Some(v6) => v6.split_once("]:").ok_or("an IPv6 host needs a port")?,
+            None => {
+                let (host, port) = authority
+                    .rsplit_once(':')
+                    .ok_or("a grpc store needs a port")?;
+                // `fd00::1:50051` could be either; brackets say which
+                if host.contains(':') {
+                    return Err(format!("an IPv6 host goes in brackets: '[{host}]:{port}'"));
+                }
                 (host, port)
             }
-            None => authority
-                .rsplit_once(':')
-                .ok_or("a grpc store needs a port")?,
         };
         if host.is_empty() || host.contains(['@', '/', ' ']) {
             return Err(format!("bad host '{host}'"));
@@ -601,6 +605,7 @@ mod tests {
             ":50051",
             "u@luna:1",
             "[::1]",
+            "fd00::1:50051",
             "luna:1?insecure=1&ca-cert=/c",
             "luna:1?client-cert=/c",
             "luna:1?remote-store=/x",

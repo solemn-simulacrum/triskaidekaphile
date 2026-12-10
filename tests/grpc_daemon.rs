@@ -248,14 +248,10 @@ fn a_cancelled_call_ends_its_build() {
     eprintln!("the builder was gone {:.2?} after the cut", cut.elapsed());
 }
 
-/// A grpc executor beside the ssh one on the same machine shares its
-/// history key, and needs no handshake gate.
-#[test]
-fn an_executor_over_grpc() {
-    let t = grpc_or_skip!();
-    let e = Executor::new(
-        std::env::var("TRISKAIDEKAPHILE_TEST_GRPC").unwrap(),
-        t,
+fn executor(url: &str) -> Executor {
+    Executor::new(
+        url.to_string(),
+        Transport::parse(url).unwrap(),
         triskaidekaphile::cost::Resources {
             cpu_milli: 8000,
             mem_mb: 8000,
@@ -263,13 +259,60 @@ fn an_executor_over_grpc() {
             disk_iops: 100_000,
         },
         Platform::default(),
-    );
-    assert!(e.host.starts_with("ssh:"));
+    )
+}
+
+/// 20 checkouts at once through an executor, as a run's start makes them:
+/// how long until all are open, and how many were.
+fn burst(e: &Executor) -> (Duration, usize) {
+    let start = Instant::now();
     let conns: Vec<_> = std::thread::scope(|s| {
         let hs: Vec<_> = (0..20).map(|_| s.spawn(|| e.checkout())).collect();
-        hs.into_iter().map(|h| h.join().unwrap().unwrap()).collect()
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
     });
-    for c in conns {
-        e.give_back(c);
+    let took = start.elapsed();
+    let ok = conns.iter().filter(|c| c.is_ok()).count();
+    (took, ok)
+}
+
+/// A grpc executor beside the ssh one on the same machine shares its
+/// history key, and needs no handshake gate.
+#[test]
+fn an_executor_over_grpc() {
+    let _ = grpc_or_skip!();
+    let e = executor(&std::env::var("TRISKAIDEKAPHILE_TEST_GRPC").unwrap());
+    assert!(e.host.starts_with("ssh:"));
+    assert_eq!(burst(&e).1, 20);
+}
+
+/// Connection open time, grpc against ssh-ng to the same machine
+/// (`TRISKAIDEKAPHILE_TEST_SSH`, e.g. `ssh-ng://luna`): each open is a
+/// handshake through to the daemon, one at a time, and then 20 at once
+/// through an executor, as a run's start opens them (ssh's through the
+/// handshake gate).
+#[test]
+fn open_time_against_ssh() {
+    let _ = grpc_or_skip!();
+    let Ok(ssh) = std::env::var("TRISKAIDEKAPHILE_TEST_SSH") else {
+        eprintln!("no TRISKAIDEKAPHILE_TEST_SSH; skipping");
+        return;
+    };
+    let grpc = std::env::var("TRISKAIDEKAPHILE_TEST_GRPC").unwrap();
+    for url in [grpc, ssh] {
+        let t = Transport::parse(&url).unwrap();
+        let mut times: Vec<Duration> = (0..20)
+            .map(|_| {
+                let start = Instant::now();
+                drop(Connection::open(&t).unwrap());
+                start.elapsed()
+            })
+            .collect();
+        times.sort();
+        let (took, ok) = burst(&executor(&url));
+        eprintln!(
+            "{url}: one at a time min {:.1?} median {:.1?} max {:.1?}; \
+             20 at once {took:.1?}, {ok} opened",
+            times[0], times[10], times[19],
+        );
     }
 }
