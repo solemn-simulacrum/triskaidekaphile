@@ -270,6 +270,15 @@ in, are fork/exec-bound, and that is where the kernel entry cost shows.
 **Impact.** A guess: 3-10% on Callisto's configure-heavy builds, less on
 long compiles. It needs a reboot, so it can only be measured across boots.
 
+**Measured 2026-12-10, 21%.** The owner chose `retbleed=off` with
+`spectre_v2=retpoline` (nixconf 96385112). A salted gnused built on
+Callisto itself (`--builders ''`, max-jobs 1, Callisto otherwise idle), 4
+times each side of the reboot: with IBRS 67.7, 72.0, 67.5, 67.5 s (median
+67.6); after, 61.5, 53.1, 53.4, 53.4 s (median 53.4; the first is the
+page cache cold after boot). Far more than the guess: configure scripts
+are nearly all fork/exec and small syscalls. A host setting, not a
+scheduler gain, so it stays out of the README's comparisons.
+
 **Risk.** `retbleed=stuff` is still a mitigation, the one upstream offers
 for this case. `mitigations=off` is not recommended for luna: it is a
 home server with exposed services and it runs builds' arbitrary code.
