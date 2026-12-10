@@ -1,0 +1,2 @@
+A (build-dir=/pool/nix-build): median 50.9 s, mean 61.9, min 49.4, max 91.5, n 4
+B (build-dir=/run/tk-nix-build): median 48.2 s, mean 49.5, min 48.1, max 51.5, n 4

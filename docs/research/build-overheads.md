@@ -166,6 +166,21 @@ bench/build-ab.sh -n 5 -t builddir 'build-dir=/pool/nix-build' 'build-dir=/run/t
 Run it twice: once with luna as loaded as it usually is, once as quiet as
 it gets. `ram1` and `ram3` say the answer depends on exactly that.
 
+**Measured 2026-12-10, afternoon** (`bench/results/2026-12-10-ab-gnused-builddir-*`,
+4 builds per arm, interleaved, load 2-8): disk median 50.9 s (49.4-91.5),
+RAM median 48.2 s (48.1-51.5). In the middle, 5%. At the edge, the whole
+difference: the one disk build that started at load 7.8 took 91.5 s, and
+RAM stayed within 48-52 s even under higher IO pressure (some avg10 8-10).
+That tail is luna's 3x overrun at the 90th percentile in the bench traces,
+the thing behind the day's bad placements.
+
+Not built yet. The placer already prices luna's tail (`History::overrun`,
+`Source::doubt`), and doing it properly needs answers to: a RAM dir the
+machine offers (a dedicated tmpfs, not `/run`, which a big build could
+fill under systemd), which builds fit (nothing measures a build dir's
+size, so it would be "RAM first, on ENOSPC again on disk, not counted as
+a failure"), and the tmpfs being shared by every build running there.
+
 ---
 
 ## 2. The substituter check before every triskaidekaphile build

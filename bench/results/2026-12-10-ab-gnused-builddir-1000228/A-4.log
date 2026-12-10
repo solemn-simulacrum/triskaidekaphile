@@ -1,0 +1,884 @@
+this derivation will be built:
+  /nix/store/sx6b1afaicdq01l8r4q7rfjsn04b8x60-gnused-4.10.drv
+building '/nix/store/sx6b1afaicdq01l8r4q7rfjsn04b8x60-gnused-4.10.drv'...
+Running phase: unpackPhase
+unpacking source archive /nix/store/a5hkzs9jfiznvba626wxjyh0yak141gk-sed-4.10.tar.xz
+source root is sed-4.10
+setting SOURCE_DATE_EPOCH to timestamp 1776822167 of file "sed-4.10/ChangeLog"
+Running phase: patchPhase
+Running phase: updateAutotoolsGnuConfigScriptsPhase
+Updating Autotools / GNU config script to a newer upstream version: ./build-aux/config.sub
+Updating Autotools / GNU config script to a newer upstream version: ./build-aux/config.guess
+Running phase: updateAutotoolsGnuConfigScriptsPhase
+Updating Autotools / GNU config script to a newer upstream version: ./build-aux/config.sub
+Updating Autotools / GNU config script to a newer upstream version: ./build-aux/config.guess
+Running phase: configurePhase
+patching script interpreter paths in ./build-aux/help2man
+./build-aux/help2man: interpreter directive changed from "#!/usr/bin/perl -w" to "/nix/store/rhazyv15xz4hg7wxmzjhhqa3rp4fadbg-perl-5.42.3/bin/perl -w"
+patching script interpreter paths in ./configure
+./configure: interpreter directive changed from "#! /bin/sh" to "/nix/store/yn40n1h7nry843rmhiz1rzxxbgais07x-bash-static-5.3/bin/sh"
+configure flags: --disable-dependency-tracking --prefix=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10 --bindir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/bin --sbindir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/sbin --includedir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/include --mandir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/man --infodir=/nix/store/jdmnqhhfzw345df4rrc6xhw9s94zldca-gnused-4.10-info/share/info --docdir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/doc/sed --libdir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/lib --libexecdir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/libexec --localedir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale
+checking for a BSD-compatible install... /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/install -c
+checking whether sleep supports fractional seconds... yes
+checking filesystem timestamp resolution... 0.01
+checking whether build environment is sane... yes
+checking for a race-free mkdir -p... /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/mkdir -p
+checking for gawk... gawk
+checking whether make sets $(MAKE)... yes
+checking whether make supports nested variables... yes
+checking xargs -n works... yes
+checking whether UID '1000' is supported by ustar format... yes
+checking whether GID '100' is supported by ustar format... yes
+checking how to create a ustar tar archive... gnutar
+checking for gcc... gcc
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables... 
+checking whether we are cross compiling... no
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether gcc accepts -g... yes
+checking for gcc option to enable C23 features... none needed
+checking whether gcc understands -c and -o together... yes
+checking whether the compiler is clang... no
+checking for compiler option needed when checking for declarations... none
+checking whether make supports the include directive... yes (GNU style)
+checking dependency style of gcc... none
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking for wchar.h... yes
+checking for minix/config.h... no
+checking for stdbool.h... yes
+checking for uchar.h... yes
+checking for sys/param.h... yes
+checking for sys/socket.h... yes
+checking for dirent.h... yes
+checking for error.h... yes
+checking for linux/xattr.h... yes
+checking for selinux/selinux.h... no
+checking for stdio_ext.h... yes
+checking for getopt.h... yes
+checking for sys/process.h... no
+checking for threads.h... yes
+checking for limits.h... yes
+checking for crtdefs.h... no
+checking for wctype.h... yes
+checking for langinfo.h... yes
+checking for xlocale.h... no
+checking for sys/mman.h... yes
+checking for obstack.h... yes
+checking for pthread.h... yes
+checking for malloc.h... yes
+checking for sys/time.h... yes
+checking for stdckdint.h... yes
+checking for stdcountof.h... yes
+checking for sys/random.h... yes
+checking for features.h... yes
+checking for arpa/inet.h... yes
+checking for netdb.h... yes
+checking for netinet/in.h... yes
+checking for math.h... yes
+checking for sys/select.h... yes
+checking for sys/wait.h... yes
+checking for semaphore.h... yes
+checking for sys/ioctl.h... yes
+checking for sys/un.h... yes
+checking for sys/uio.h... yes
+checking for locale.h... yes
+checking for errno.h... yes
+checking for mcheck.h... yes
+checking whether it is safe to define __EXTENSIONS__... yes
+checking whether _XOPEN_SOURCE should be defined... no
+checking build system type... x86_64-pc-linux-gnu
+checking host system type... x86_64-pc-linux-gnu
+checking how to run the C preprocessor... gcc -E
+checking for egrep -e... /nix/store/kd1iznl5x018m7kcyjn57jizcy997g7i-gnugrep-static-3.12/bin/grep -E
+checking for Minix Amsterdam compiler... no
+checking for ar... ar
+checking for gcc option to support large files... none needed
+checking for fchmod... yes
+checking for btowc... yes
+checking for mbrtowc... yes
+checking for mbsinit... yes
+checking for canonicalize_file_name... yes
+checking for realpath... yes
+checking for lstat... yes
+checking for _set_invalid_parameter_handler... no
+checking for fcntl... yes
+checking for symlink... yes
+checking for listxattr... yes
+checking for getdtablesize... yes
+checking for getexecname... no
+checking for iswcntrl... yes
+checking for mprotect... yes
+checking for readlink... yes
+checking for isblank... yes
+checking for iswctype... yes
+checking for link... yes
+checking for vasprintf... yes
+checking for __xpg_strerror_r... yes
+checking for strtoimax... yes
+checking for wcrtomb... yes
+checking for wctob... yes
+checking for fpurge... no
+checking for getlocalename_l... no
+checking for gettimeofday... yes
+checking for memset_s... no
+checking for pipe... yes
+checking for pselect... yes
+checking for pthread_sigmask... yes
+checking for sigprocmask... yes
+checking for setenv... yes
+checking for sleep... yes
+checking for snprintf... yes
+checking for shutdown... yes
+checking for mquery... no
+checking for pstat_getprocvm... no
+checking for isatty... yes
+checking for isascii... yes
+checking for memcpy... yes
+checking for strchr... yes
+checking for strtoul... yes
+checking for popen... yes
+checking for pathconf... yes
+checking for fchown... yes
+checking for setlocale... yes
+checking for sys/acl.h... no
+configure: WARNING: libacl development library was not found or not usable.
+configure: WARNING: GNU sed will be built without ACL support.
+checking for size_t... yes
+checking for working alloca.h... yes
+checking for alloca... yes
+checking whether the preprocessor supports include_next... yes
+checking whether source code line length is unlimited... yes
+checking for wint_t... yes
+checking whether wint_t is large enough... yes
+checking whether <wchar.h> uses 'inline' correctly... yes
+checking for nl_langinfo and CODESET... yes
+checking for a traditional french locale... none
+checking whether char8_t is correctly defined... yes
+checking whether char16_t is correctly defined... yes
+checking whether char32_t is correctly defined... yes
+checking whether the C++ compiler has <uchar.h>... yes
+checking for bit size of wchar_t... 32
+checking for mbstate_t... yes
+checking for a traditional japanese locale... none
+checking for an english Unicode locale... none
+checking for a transitional chinese locale... none
+checking whether mbrtowc handles incomplete characters... guessing yes
+checking whether mbrtowc works as well as mbtowc... guessing yes
+checking for gcc options to detect undeclared functions... none needed
+checking for gcc options to ignore future-version functions... none needed
+checking whether mbrtoc32 is declared... yes
+checking for mbrtoc32... yes
+checking whether mbrtoc32 works as well as mbrtowc... guessing yes
+checking whether c32rtomb is declared... yes
+checking for c32rtomb... yes
+checking whether c32rtomb works as well as wcrtomb... guessing yes
+checking whether malloc is ptrdiff_t safe... yes
+checking whether malloc, calloc set errno on failure... yes
+checking whether lstat correctly handles trailing slash... yes
+checking whether // is distinct from /... no
+checking whether realpath works... yes
+checking for faccessat... yes
+checking for getcwd... yes
+checking for inline... inline
+checking for complete errno.h... yes
+checking for error... yes
+checking whether error_at_line is declared... yes
+checking for error_at_line... yes
+checking for working error function... yes
+checking whether strerror_r is declared... yes
+checking whether strerror_r returns char *... yes
+checking whether ctype.h defines __header_inline... no
+checking for working fcntl.h... yes
+checking for pid_t... yes
+checking for mode_t... yes
+checking for library containing getfilecon_raw... no
+checking whether stat file-mode macros are broken... no
+checking for C/C++ restrict keyword... __restrict__
+checking for nlink_t... yes
+checking whether getdelim is declared... yes
+checking whether getdtablesize is declared... yes
+checking for getopt.h... (cached) yes
+checking for getopt_long_only... yes
+checking whether getopt is POSIX compatible... yes
+checking for working GNU getopt function... yes
+checking for working GNU getopt_long function... yes
+checking for glibc-compatible sys/cdefs.h... yes
+checking for pthread.h... (cached) yes
+checking for pthread_kill in -lpthread... yes
+checking whether POSIX threads API is available... yes
+checking whether setlocale (LC_ALL, NULL) is thread-safe... yes
+checking whether setlocale (category, NULL) is thread-safe... yes
+checking whether limits.h has WORD_BIT, BOOL_WIDTH etc.... yes
+checking whether limits.h has SSIZE_MAX... yes
+checking whether the compiler produces multi-arch binaries... no
+checking whether stdint.h conforms to C99... yes
+checking whether stdint.h works without ISO C predefines... yes
+checking whether stdint.h has UINTMAX_WIDTH etc.... yes
+checking whether iswcntrl works... yes
+checking for towlower... yes
+checking for wctype_t... yes
+checking for wctrans_t... yes
+checking whether wctype supports the "blank" and "punct" character classes... yes
+checking whether langinfo.h defines CODESET... yes
+checking whether langinfo.h defines ALTMON_1... yes
+checking whether langinfo.h defines ABALTMON_1... no
+checking whether langinfo.h defines ERA... yes
+checking for good max_align_t... yes
+checking whether NULL can be used in arbitrary expressions... yes
+checking for unreachable in C... yes
+checking whether nullptr_t needs <stddef.h>... yes
+checking whether <stddef.h> is idempotent... guessing yes
+checking whether locale.h defines locale_t... yes
+checking whether locale.h defines _locale_t... no
+checking whether locale.h conforms to POSIX:2001... yes
+checking whether struct lconv is properly defined... yes
+checking for multithreading API to use... none
+checking for a sed that does not truncate output... /nix/store/89v3q1v73yn1mixz5j80i1aagpdrdxp0-gnused-static-4.10/bin/sed
+checking for grep that handles long lines and -e... /nix/store/kd1iznl5x018m7kcyjn57jizcy997g7i-gnugrep-static-3.12/bin/grep
+checking whether malloc (0) returns nonnull... yes
+checking for MAP_ANONYMOUS... yes
+checking whether memchr works... yes
+checking whether memeq is declared... no
+checking whether memrchr is declared... yes
+checking whether <limits.h> defines MIN and MAX... no
+checking whether <sys/param.h> defines MIN and MAX... yes
+checking for obstacks that work with any size object... no
+checking for O_CLOEXEC... yes
+checking for promoted mode_t type... mode_t
+checking for pthread_t... yes
+checking for pthread_spinlock_t... yes
+checking for pthread_spin_init... yes
+checking whether realloc should abort upon undefined behaviour... no
+checking whether alarm is declared... yes
+checking for sched.h... yes
+checking for struct sched_param... yes
+checking whether stdckdint.h can be included in C... yes
+checking checking for an ISO C23 compliant stdckdint.h in C... yes
+checking whether stdckdint.h can be included in C++... yes
+checking checking for an ISO C++26 compliant stdckdint.h in C++... no
+checking whether the C++ compiler has <stdcountof.h>... no
+checking whether fcloseall is declared... yes
+checking whether getw is declared... yes
+checking whether putw is declared... yes
+checking which flavor of printf attribute matches inttypes macros... system
+checking whether ecvt is declared... yes
+checking whether fcvt is declared... yes
+checking whether gcvt is declared... yes
+checking whether MB_CUR_MAX is correct... guessing yes
+checking whether streq is declared... no
+checking whether strerror(0) succeeds... yes
+checking for strerror_r... yes
+checking for strerror_r with POSIX signature... no
+checking whether __xpg_strerror_r works... yes
+checking whether strncpy works... yes
+checking whether strtoimax is declared... yes
+checking for off64_t... yes
+checking for blksize_t... yes
+checking for blkcnt_t... yes
+checking for struct timespec in <time.h>... yes
+checking for TIME_UTC in <time.h>... yes
+checking whether execvpe is declared... yes
+checking whether clearerr_unlocked is declared... yes
+checking whether feof_unlocked is declared... yes
+checking whether ferror_unlocked is declared... yes
+checking whether fflush_unlocked is declared... yes
+checking whether fgets_unlocked is declared... yes
+checking whether fileno_unlocked is declared... yes
+checking whether fputc_unlocked is declared... yes
+checking whether fputs_unlocked is declared... yes
+checking whether fread_unlocked is declared... yes
+checking whether fwrite_unlocked is declared... yes
+checking whether getc_unlocked is declared... yes
+checking whether getchar_unlocked is declared... yes
+checking whether putc_unlocked is declared... yes
+checking whether putchar_unlocked is declared... yes
+checking whether wcsdup is declared... yes
+checking for C compiler option to allow warnings... -Wno-error
+checking for C++ compiler option to allow warnings... -Wno-error
+checking whether <sys/socket.h> is self-contained... yes
+checking for shutdown... (cached) yes
+checking whether <sys/socket.h> defines the SHUT_* macros... yes
+checking for struct sockaddr_storage... yes
+checking for sa_family_t... yes
+checking for struct sockaddr_storage.ss_family... yes
+checking for a french Unicode locale... none
+checking for a turkish Unicode locale... none
+checking if environ is properly declared... yes
+checking whether byte ordering is bigendian... no
+checking whether fopen recognizes a trailing slash... yes
+checking whether fflush works on input streams... yes
+checking whether fclose works on input streams... yes
+checking whether frexp() can be used without linking with libm... yes
+checking whether frexp works... yes
+checking whether long double and double are the same... no
+checking whether frexpl is declared... yes
+checking whether frexpl() can be used without linking with libm... yes
+checking whether frexpl works... yes
+checking whether stdin defaults to large file offsets... yes
+checking whether fseeko is declared... yes
+checking for fseeko... yes
+checking whether fflush works on input streams... (cached) yes
+checking whether ungetc works on arbitrary bytes... yes
+checking whether ftello is declared... yes
+checking for ftello... yes
+checking whether ftello works... yes
+checking whether getcwd (NULL, 0) allocates memory for result... yes
+checking for getcwd with POSIX signature... yes
+checking for uselocale... yes
+checking whether uselocale works... yes
+checking for fake locale system (OpenBSD, Android)... no
+checking for Solaris 11.4 locale system... no
+checking for struct timeval... yes
+checking for wide-enough struct timeval.tv_sec member... yes
+checking for IPv4 sockets... yes
+checking for IPv6 sockets... yes
+checking whether INT32_MAX < INTMAX_MAX... yes
+checking whether INT64_MAX == LONG_MAX... yes
+checking whether UINT32_MAX < UINTMAX_MAX... yes
+checking whether UINT64_MAX == ULONG_MAX... yes
+checking where to find the exponent in a 'double'... word 1 bit 20
+checking where to find the exponent in a 'float'... word 0 bit 23
+checking where to find the exponent in a 'long double'... word 2 bit 0
+checking for CFPreferencesCopyAppValue... no
+checking for CFLocaleCopyPreferredLanguages... no
+checking for LC_MESSAGES... yes
+checking whether NAN macro works... yes
+checking whether HUGE_VAL works... yes
+checking whether <sys/select.h> is self-contained... yes
+checking for library needed for semaphore functions... none
+checking whether _putenv is declared... no
+checking for sigset_t... yes
+checking whether initstate is declared... yes
+checking whether setstate is declared... yes
+checking for library containing setsockopt... none needed
+checking whether setenv is declared... yes
+checking for search.h... yes
+checking for tsearch... yes
+checking for uid_t... yes
+checking for gid_t... yes
+checking for volatile sig_atomic_t... yes
+checking for sighandler_t... yes
+checking whether strdup is declared... yes
+checking whether <sys/ioctl.h> declares ioctl... yes
+checking whether unsetenv is declared... yes
+checking for alignas and alignof... yes, keywords
+checking for alloca as a compiler built-in... yes
+checking whether to enable assertions... yes
+checking for static_assert... yes, a keyword
+checking for bool, true, false... yes
+checking whether btowc(0) is correct... yes
+checking whether btowc is consistent with mbrtowc in the C locale... no
+checking for __builtin_expect... yes
+checking whether c32rtomb return value is correct... yes
+checking whether calloc (0, n) and calloc (n, 0) return nonnull... yes
+checking for library containing clock_gettime... none required
+checking for clock_getres... yes
+checking for clock_gettime... yes
+checking for clock_settime... yes
+checking whether // is distinct from /... (cached) no
+checking whether dup2 works... yes
+checking whether fcntl handles F_DUPFD correctly... yes
+checking whether fcntl understands F_DUPFD_CLOEXEC... needs runtime check
+checking for sys/smack.h... no
+checking for flexible array member... yes
+checking whether free is known to preserve errno... yes
+checking for __fseterr... no
+checking for __fwriting... yes
+checking for getdelim... yes
+checking for working getdelim function... yes
+checking whether getdtablesize works... yes
+checking for getprogname... no
+checking whether program_invocation_name is declared... yes
+checking whether program_invocation_name is declared... (cached) yes
+checking whether program_invocation_short_name is declared... yes
+checking whether __argv is declared... no
+checking for getrandom... yes
+checking whether getrandom is compatible with its GNU+BSD signature... yes
+checking for iswblank... yes
+checking whether iswblank is declared... yes
+checking whether iswdigit is ISO C compliant... guessing yes
+checking whether iswpunct is consistent with ispunct... yes
+checking whether iswxdigit is ISO C compliant... guessing yes
+checking whether the compiler supports the __inline keyword... yes
+checking whether localeconv works... yes
+checking whether mbrtoc32 works on empty input... yes
+checking whether the C locale is free of encoding errors... no
+checking whether mbrtoc32 works in an UTF-8 locale... yes
+checking whether mbrtowc handles a NULL pwc argument... guessing yes
+checking whether mbrtowc has a correct return value... guessing yes
+checking whether mbrtowc returns 0 when parsing a NUL character... guessing yes
+checking whether mbrtowc stores incomplete characters... guessing no
+checking whether mbrtowc works on empty input... yes
+checking whether the C locale is free of encoding errors... no
+checking for mbtowc... yes
+checking for mempcpy... yes
+checking for memrchr... yes
+checking whether mkdir handles trailing slash... yes
+checking whether mkdir handles trailing dot... yes
+checking for mkostemp... yes
+checking for nl_langinfo... yes
+checking whether open recognizes a trailing slash... yes
+checking for Perl 5.005 or newer... perl
+checking whether program_invocation_name is declared... (cached) yes
+checking whether program_invocation_short_name is declared... (cached) yes
+checking for PTHREAD_CREATE_DETACHED... yes
+checking for PTHREAD_MUTEX_RECURSIVE... yes
+checking for PTHREAD_MUTEX_ROBUST... yes
+checking for PTHREAD_PROCESS_SHARED... yes
+checking whether pthread_once works... yes
+checking for xattr library with ATTR_ACTION_PERMISSIONS... no
+configure: WARNING: libattr development library was not found or not usable.
+configure: WARNING: GNU sed will be built without xattr support.
+checking for rawmemchr... yes
+checking whether readlink signature is correct... yes
+checking whether readlink handles trailing slash correctly... yes
+checking whether readlink truncates results correctly... yes
+checking whether realloc sets errno on failure... yes
+checking whether realloc (..., 0) returns nonnull... no
+checking for reallocarray... yes
+checking for working re_compile_pattern... yes
+checking whether rename honors trailing slash on destination... yes
+checking whether rename honors trailing slash on source... yes
+checking whether rename manages hard links correctly... yes
+checking whether rename manages existing destinations correctly... yes
+checking whether rmdir works... yes
+checking for ssize_t... yes
+checking whether stat handles trailing slashes on files... yes
+checking for struct stat.st_atim.tv_nsec... yes
+checking whether struct stat.st_atim is of type struct timespec... yes
+checking for struct stat.st_birthtimespec.tv_nsec... no
+checking for struct stat.st_birthtimensec... no
+checking for struct stat.st_birthtim.tv_nsec... no
+checking for va_copy... yes
+checking for working strerror function... yes
+checking whether strtoimax works... yes
+checking for strtoll... yes
+checking whether strtoll works... yes
+checking for strverscmp... yes
+checking whether strverscmp works... yes
+checking for variable-length arrays... yes
+checking whether wcrtomb works in the C locale... yes
+checking whether wcrtomb return value is correct... guessing yes
+checking whether wctob works... guessing yes
+checking for closedir... yes
+checking for dirfd... yes
+checking whether dirfd is declared... yes
+checking whether dirfd is a macro... no
+checking whether fdopen sets errno... yes
+checking whether fflush works on input streams... (cached) yes
+checking whether float.h conforms to ISO C23... yes
+checking whether conversion from 'int' to 'long double' works... yes
+checking whether fopen supports the mode character 'x'... yes
+checking whether fopen supports the mode character 'e'... yes
+checking for __fpurge... yes
+checking whether fpurge is declared... no
+checking for __freading... yes
+checking for fseeko... (cached) yes
+checking whether fflush works on input streams... (cached) yes
+checking for ftello... (cached) yes
+checking whether ftello works... (cached) yes
+checking for ftruncate... yes
+checking for newlocale... yes
+checking for duplocale... yes
+checking for freelocale... yes
+checking for newlocale... (cached) yes
+checking for duplocale... (cached) yes
+checking for freelocale... (cached) yes
+checking for getpagesize... yes
+checking whether getpagesize is declared... yes
+checking for gettimeofday with POSIX signature... yes
+checking for duplocale... (cached) yes
+checking for library containing inet_pton... none required
+checking whether inet_pton is declared... yes
+checking whether byte ordering is bigendian... (cached) no
+checking for ioctl... yes
+checking for ioctl with POSIX signature... no
+checking whether isnan(double) can be used without linking with libm... yes
+checking whether isnan(float) can be used without linking with libm... yes
+checking whether isnan(float) works... yes
+checking whether isnan(long double) can be used without linking with libm... yes
+checking whether isnanl works... yes
+checking whether link obeys POSIX... yes
+checking for newlocale... (cached) yes
+checking for newlocale... (cached) yes
+checking whether lseek detects pipes... yes
+checking whether SEEK_DATA works but is incompatible with GNU... no
+checking for memset_explicit... yes
+checking for mkfifo... yes
+checking whether mkfifo rejects trailing slashes... yes
+checking for library containing nanosleep... none required
+checking for working nanosleep... no (mishandles large arguments)
+checking whether <netinet/in.h> is self-contained... yes
+checking for uselocale... (cached) yes
+checking whether uselocale works... (cached) yes
+checking for opendir... yes
+checking whether perror matches strerror... yes
+checking whether signature of pselect conforms to POSIX... yes
+checking whether pselect detects invalid fds... yes
+checking for pthread_mutexattr_getrobust... yes
+checking for pthread_rwlock_init... yes
+checking whether pthread_rwlock_timedrdlock is declared... yes
+checking for reasonable pthread_rwlock wait queue handling... no
+checking whether pthread_create exists as a global function... yes
+checking whether pthread_mutex_timedlock is declared... yes
+checking for pthread_mutex_timedlock... yes
+checking whether pthread_sigmask is a macro... no
+checking whether pthread_sigmask works without -lpthread... yes
+checking whether pthread_sigmask returns error numbers... yes
+checking for putenv compatible with GNU and SVID... yes
+checking for raise... yes
+checking for random... yes
+checking for initstate... yes
+checking for setstate... yes
+checking for random.h... no
+checking for struct random_data... yes
+checking for random_r... yes
+checking for readdir... yes
+checking whether sched_yield is declared... yes
+checking whether select supports a 0 argument... yes
+checking whether select detects invalid fds... yes
+checking whether setenv validates arguments... yes
+checking for signbit macro... yes
+checking for signbit compiler built-ins... yes
+checking whether sleep is declared... yes
+checking for working sleep... yes
+checking for socklen_t... yes
+checking for stpcpy... yes
+checking for catgets... yes
+checking whether symlink handles trailing slash correctly... yes
+checking for IPv4 sockets... (cached) yes
+checking for IPv6 sockets... (cached) yes
+checking for UNIX domain sockets... yes
+checking for sys/single_threaded.h... yes
+checking whether time() works... guessing no
+checking whether trunc is declared... yes
+checking whether truncl is declared... yes
+checking for unsetenv... yes
+checking for unsetenv() return type... int
+checking whether unsetenv obeys POSIX... yes
+checking whether "rt" can be used with fopen... yes
+checking whether -lcP is needed... no
+checking for an ANSI C-conforming const... yes
+checking for size_t... (cached) yes
+checking whether NLS is requested... yes
+checking for msgfmt... no
+checking for gmsgfmt... :
+checking for xgettext... no
+checking for msgmerge... no
+checking for ld used by gcc... ld
+checking if the linker (ld) is GNU ld... yes
+checking for shared library run path origin... done
+checking for CFPreferencesCopyAppValue... (cached) no
+checking for CFLocaleCopyPreferredLanguages... (cached) no
+checking for GNU gettext in libc... yes
+checking whether to use NLS... yes
+checking where the gettext function comes from... libc
+checking whether UTF-8 case folding tests should pass... no
+checking for perl... /nix/store/rhazyv15xz4hg7wxmzjhhqa3rp4fadbg-perl-5.42.3/bin/perl
+checking that generated files are newer than configure... done
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating po/Makefile.in
+config.status: creating gnulib-tests/Makefile
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing po-directories commands
+config.status: creating po/POTFILES
+config.status: creating po/Makefile
+configurePhase completed in 38 seconds
+Running phase: buildPhase
+build flags: SHELL=/nix/store/yn40n1h7nry843rmhiz1rzxxbgais07x-bash-static-5.3/bin/bash
+  GEN      lib/alloca.h
+  GEN      lib/ctype.h
+  GEN      lib/dirent.h
+  GEN      lib/error.h
+  GEN      lib/fcntl.h
+  GEN      lib/malloc/dynarray.gl.h
+  GEN      lib/malloc/dynarray-skeleton.gl.h
+  GEN      lib/malloc/scratch_buffer.gl.h
+  GEN      lib/inttypes.h
+  GEN      lib/langinfo.h
+  GEN      lib/limits.h
+  GEN      lib/locale.h
+  GEN      lib/obstack.h
+  GEN      lib/pthread.h
+  GEN      lib/sched.h
+  GEN      lib/selinux/selinux.h
+  GEN      lib/selinux/context.h
+  GEN      lib/selinux/label.h
+  GEN      lib/stdckdint.h
+  GEN      lib/stdcountof.h
+  GEN      lib/stddef.h
+  GEN      lib/stdio.h
+  GEN      lib/stdlib.h
+  GEN      lib/string.h
+  GEN      lib/sys/random.h
+  GEN      lib/sys/stat.h
+  GEN      lib/sys/types.h
+  GEN      lib/time.h
+  GEN      lib/uchar.h
+  GEN      lib/unicase.h
+  GEN      lib/unictype.h
+  GEN      lib/uninorm.h
+  GEN      lib/unistd.h
+  GEN      lib/unitypes.h
+  GEN      lib/wchar.h
+  GEN      lib/wctype.h
+  GEN      sed/version.c
+  GEN      sed/version.h
+make  all-recursive
+make[1]: Entering directory '/build/sed-4.10'
+Making all in po
+make[2]: Entering directory '/build/sed-4.10/po'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/build/sed-4.10/po'
+Making all in .
+make[2]: Entering directory '/build/sed-4.10'
+  CC       sed/sed-compile.o
+  CC       sed/sed-debug.o
+  CC       sed/sed-execute.o
+  CC       sed/sed-mbcs.o
+  CC       sed/sed-regexp.o
+  CC       sed/sed-sed.o
+  CC       sed/sed-utils.o
+  CC       lib/libsed_a-copy-acl.o
+  CC       lib/libsed_a-set-acl.o
+  CC       lib/libsed_a-acl-errno-valid.o
+  CC       lib/libsed_a-acl-internal.o
+  CC       lib/libsed_a-get-permissions.o
+  CC       lib/libsed_a-set-permissions.o
+  CC       lib/libsed_a-basename-lgpl.o
+  CC       lib/libsed_a-binary-io.o
+  CC       lib/libsed_a-btowc.o
+  CC       lib/libsed_a-c-ctype.o
+  CC       lib/libsed_a-c-strcasecmp.o
+  CC       lib/libsed_a-c32isprint.o
+  CC       lib/libsed_a-c32isspace.o
+  CC       lib/libsed_a-c32tob.o
+  CC       lib/libsed_a-c32tolower.o
+  CC       lib/libsed_a-c32toupper.o
+  CC       lib/libsed_a-cloexec.o
+  CC       lib/libsed_a-dfa.o
+  CC       lib/libsed_a-localeinfo.o
+  CC       lib/libsed_a-dirname-lgpl.o
+  CC       lib/libsed_a-stripslash.o
+  CC       lib/libsed_a-exitfail.o
+  CC       lib/libsed_a-fcntl.o
+  CC       lib/libsed_a-fd-hook.o
+  CC       lib/libsed_a-file-has-acl.o
+  CC       lib/libsed_a-fseterr.o
+  CC       lib/libsed_a-getprogname.o
+  CC       lib/malloc/libsed_a-dynarray_at_failure.o
+  CC       lib/malloc/libsed_a-dynarray_emplace_enlarge.o
+  CC       lib/malloc/libsed_a-dynarray_finalize.o
+  CC       lib/malloc/libsed_a-dynarray_resize.o
+  CC       lib/malloc/libsed_a-dynarray_resize_clear.o
+  CC       lib/malloc/libsed_a-scratch_buffer_grow.o
+  CC       lib/malloc/libsed_a-scratch_buffer_grow_preserve.o
+  CC       lib/malloc/libsed_a-scratch_buffer_set_array_size.o
+  CC       lib/libsed_a-hard-locale.o
+  CC       lib/libsed_a-ialloc.o
+  CC       lib/libsed_a-issymlink.o
+  CC       lib/libsed_a-localcharset.o
+  CC       lib/glthread/libsed_a-lock.o
+  CC       lib/libsed_a-malloca.o
+  CC       lib/libsed_a-mbrtoc32.o
+  CC       lib/libsed_a-mbrtowc.o
+  CC       lib/libsed_a-mbszero.o
+  CC       lib/libsed_a-memeq.o
+  CC       lib/libsed_a-nl_langinfo.o
+  CC       lib/libsed_a-obstack.o
+  CC       lib/glthread/libsed_a-once.o
+  CC       lib/libsed_a-progname.o
+  CC       lib/libsed_a-qcopy-acl.o
+  CC       lib/libsed_a-qset-acl.o
+  CC       lib/libsed_a-quotearg.o
+  CC       lib/libsed_a-realloc.o
+  CC       lib/libsed_a-reallocarray.o
+  CC       lib/libsed_a-same-inode.o
+  CC       lib/libsed_a-se-context.o
+  CC       lib/libsed_a-se-label.o
+  CC       lib/libsed_a-se-selinux.o
+  CC       lib/libsed_a-setlocale_null.o
+  CC       lib/libsed_a-setlocale_null-unlocked.o
+  CC       lib/libsed_a-stat-time.o
+  CC       lib/libsed_a-stdlib.o
+  CC       lib/libsed_a-streq.o
+  CC       lib/libsed_a-strnul.o
+  CC       lib/libsed_a-tempname.o
+  CC       lib/glthread/libsed_a-threadlib.o
+  CC       lib/unicase/libsed_a-tolower.o
+  CC       lib/unicase/libsed_a-toupper.o
+  CC       lib/unictype/libsed_a-ctype_print.o
+  CC       lib/unictype/libsed_a-ctype_space.o
+  CC       lib/libsed_a-unistd.o
+  CC       lib/libsed_a-version-etc.o
+  CC       lib/libsed_a-version-etc-fsf.o
+  CC       lib/libsed_a-wctype-h.o
+  CC       lib/libsed_a-xmalloc.o
+  CC       lib/libsed_a-xalloc-die.o
+  AR       lib/libsed.a
+  CC       sed/version.o
+  AR       sed/libver.a
+  CCLD     sed/sed
+  GEN      doc/sed.1
+make[2]: Leaving directory '/build/sed-4.10'
+Making all in gnulib-tests
+make[2]: Entering directory '/build/sed-4.10/gnulib-tests'
+  GEN      arpa/inet.h
+  GEN      math.h
+  GEN      signal.h
+  GEN      sys/ioctl.h
+  GEN      sys/select.h
+  GEN      sys/socket.h
+  GEN      sys/time.h
+  GEN      sys/uio.h
+## ---------------------------------------------------- ##
+## ------------------- Gnulib tests ------------------- ##
+## You can ignore compiler warnings in this directory.  ##
+## ---------------------------------------------------- ##
+make  all-recursive
+make[3]: Entering directory '/build/sed-4.10/gnulib-tests'
+Making all in .
+make[4]: Entering directory '/build/sed-4.10/gnulib-tests'
+  CC       locale.o
+  CC       arpa_inet.o
+  CC       btoc32.o
+  CC       c-strcasestr.o
+  CC       c-strncasecmp.o
+  CC       concat-filename.o
+  CC       fpurge.o
+  CC       freading.o
+  CC       localename-table.o
+  CC       getlocalename_l-unsafe.o
+  CC       ioctl.o
+  CC       localename.o
+  CC       localename-environ.o
+  CC       localename-unsafe.o
+  CC       math.o
+  CC       nanosleep.o
+  CC       pthread-rwlock.o
+  CC       pthread_sigmask.o
+  CC       read-file.o
+  CC       sockets.o
+  CC       str_endswith.o
+  CC       str_startswith.o
+  CC       sys_socket.o
+  CC       glthread/thread.o
+  CC       time.o
+  CC       vma-iter.o
+  CC       xconcat-filename.o
+  CC       xgetcwd.o
+  CC       strerror_r.o
+  AR       libtests.a
+  CCLD     current-locale
+  CC       test-localcharset.o
+  CCLD     test-localcharset
+make[4]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[3]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[2]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[1]: Leaving directory '/build/sed-4.10'
+Running phase: installPhase
+install flags: SHELL=/nix/store/yn40n1h7nry843rmhiz1rzxxbgais07x-bash-static-5.3/bin/bash pkgconfigdir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/lib/pkgconfig m4datadir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/aclocal aclocaldir=/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/aclocal install
+make  install-recursive
+make[1]: Entering directory '/build/sed-4.10'
+Making install in po
+make[2]: Entering directory '/build/sed-4.10/po'
+installing af.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/af/LC_MESSAGES/sed.mo
+installing ar.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ar/LC_MESSAGES/sed.mo
+installing ast.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ast/LC_MESSAGES/sed.mo
+installing be.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/be/LC_MESSAGES/sed.mo
+installing bg.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/bg/LC_MESSAGES/sed.mo
+installing ca.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ca/LC_MESSAGES/sed.mo
+installing cs.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/cs/LC_MESSAGES/sed.mo
+installing da.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/da/LC_MESSAGES/sed.mo
+installing de.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/de/LC_MESSAGES/sed.mo
+installing el.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/el/LC_MESSAGES/sed.mo
+installing eo.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/eo/LC_MESSAGES/sed.mo
+installing es.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/es/LC_MESSAGES/sed.mo
+installing et.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/et/LC_MESSAGES/sed.mo
+installing eu.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/eu/LC_MESSAGES/sed.mo
+installing fi.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/fi/LC_MESSAGES/sed.mo
+installing fr.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/fr/LC_MESSAGES/sed.mo
+installing ga.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ga/LC_MESSAGES/sed.mo
+installing gl.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/gl/LC_MESSAGES/sed.mo
+installing he.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/he/LC_MESSAGES/sed.mo
+installing hr.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/hr/LC_MESSAGES/sed.mo
+installing hu.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/hu/LC_MESSAGES/sed.mo
+installing id.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/id/LC_MESSAGES/sed.mo
+installing it.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/it/LC_MESSAGES/sed.mo
+installing ja.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ja/LC_MESSAGES/sed.mo
+installing ka.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ka/LC_MESSAGES/sed.mo
+installing ko.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ko/LC_MESSAGES/sed.mo
+installing nb.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/nb/LC_MESSAGES/sed.mo
+installing nl.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/nl/LC_MESSAGES/sed.mo
+installing pl.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/pl/LC_MESSAGES/sed.mo
+installing pt.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/pt/LC_MESSAGES/sed.mo
+installing pt_BR.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/pt_BR/LC_MESSAGES/sed.mo
+installing ro.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ro/LC_MESSAGES/sed.mo
+installing ru.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/ru/LC_MESSAGES/sed.mo
+installing sk.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/sk/LC_MESSAGES/sed.mo
+installing sl.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/sl/LC_MESSAGES/sed.mo
+installing sr.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/sr/LC_MESSAGES/sed.mo
+installing sv.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/sv/LC_MESSAGES/sed.mo
+installing tr.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/tr/LC_MESSAGES/sed.mo
+installing uk.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/uk/LC_MESSAGES/sed.mo
+installing vi.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/vi/LC_MESSAGES/sed.mo
+installing zh_CN.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/zh_CN/LC_MESSAGES/sed.mo
+installing zh_TW.gmo as /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/locale/zh_TW/LC_MESSAGES/sed.mo
+if test "sed" = "gettext-tools"; then \
+  /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/mkdir -p /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/gettext/po; \
+  for file in Makefile.in.in remove-potcdate.sin quot.sed boldquot.sed en@quot.header en@boldquot.header insert-header.sin Rules-quot   Makevars.template; do \
+    /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/install -c -m 644 ./$file \
+                    /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/gettext/po/$file; \
+  done; \
+  for file in Makevars; do \
+    rm -f /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/gettext/po/$file; \
+  done; \
+else \
+  : ; \
+fi
+make[2]: Leaving directory '/build/sed-4.10/po'
+Making install in .
+make[2]: Entering directory '/build/sed-4.10'
+make[3]: Entering directory '/build/sed-4.10'
+ /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/mkdir -p '/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/bin'
+  /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/install -c sed/sed '/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/bin'
+ /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/mkdir -p '/nix/store/jdmnqhhfzw345df4rrc6xhw9s94zldca-gnused-4.10-info/share/info'
+ /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/install -c -m 644 ./doc/sed.info '/nix/store/jdmnqhhfzw345df4rrc6xhw9s94zldca-gnused-4.10-info/share/info'
+ /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/mkdir -p '/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/man/man1'
+ /nix/store/fng7m1m321zqw7rqg5g0x3zxqmv22wxy-coreutils-static-9.11/bin/install -c -m 644 doc/sed.1 '/nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/man/man1'
+make[3]: Leaving directory '/build/sed-4.10'
+make[2]: Leaving directory '/build/sed-4.10'
+Making install in gnulib-tests
+make[2]: Entering directory '/build/sed-4.10/gnulib-tests'
+make  install-recursive
+make[3]: Entering directory '/build/sed-4.10/gnulib-tests'
+Making install in .
+make[4]: Entering directory '/build/sed-4.10/gnulib-tests'
+make[5]: Entering directory '/build/sed-4.10/gnulib-tests'
+make[5]: Nothing to be done for 'install-exec-am'.
+make[5]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[4]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[3]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[2]: Leaving directory '/build/sed-4.10/gnulib-tests'
+make[1]: Leaving directory '/build/sed-4.10'
+Running phase: fixupPhase
+shrinking RPATHs of ELF executables and libraries in /nix/store/jdmnqhhfzw345df4rrc6xhw9s94zldca-gnused-4.10-info
+checking for references to /build/ in /nix/store/jdmnqhhfzw345df4rrc6xhw9s94zldca-gnused-4.10-info...
+shrinking RPATHs of ELF executables and libraries in /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10
+shrinking /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/bin/sed
+checking for references to /build/ in /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10...
+gzipping man pages under /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/share/man/
+stripping (with command strip and flags -S -p) in /nix/store/3gjwwrlsla5007klad5w13vmxrksd4zv-gnused-4.10/bin
+warning: you did not specify '--add-root'; the result might be removed by the garbage collector
