@@ -109,6 +109,29 @@ pub enum Source {
     Peer(Tier),
 }
 
+impl Source {
+    /// How many times its estimate a job may take, for where the estimate
+    /// came from, when it is weighed against another machine's.
+    ///
+    /// The placer takes the cheapest of several estimates, and the
+    /// cheapest of several guesses is most often the one that guessed low.
+    /// Every bad pick of the day's bench sets was a machine that had never
+    /// built the package beating one that had: ncurses on luna from a
+    /// peer's record at 57, 63 and 56 s, taking 182, 128 and 91 s, and on
+    /// Callisto from the shared record at 60 s, taking 136 s, while
+    /// saturn's own record said 75 s and it took 72-81 s. 2x is about the
+    /// median of those misses. Only the weighing changes: a job with slack
+    /// still goes to an untried machine when even twice its estimate fits
+    /// in the slack, so machines still learn new packages.
+    pub fn doubt(self) -> f64 {
+        match self {
+            Source::OnHost(_) | Source::Link => 1.0,
+            Source::Peer(_) => 1.5,
+            Source::Learned(_) | Source::Typical | Source::Prior => 2.0,
+        }
+    }
+}
+
 /// How much faster than elsewhere a build is assumed to go on a machine
 /// that never ran it, at most. luna's spinning, shared build disk made
 /// configure-heavy builds 3-4x slower than on Callisto's SSD.

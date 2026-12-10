@@ -143,7 +143,19 @@ pub struct History {
     version: u32,
     jobs: BTreeMap<String, Sample>,
     links: BTreeMap<String, Link>,
+    /// Per host, the log of `OVERRUN_QUANTILE` of a build's time over what
+    /// was expected for it there (`History::overrun`).
+    #[serde(default)]
+    overruns: BTreeMap<String, f64>,
 }
+
+/// Which share of a host's builds should finish within `History::overrun`
+/// times their estimate.
+const OVERRUN_QUANTILE: f64 = 0.8;
+/// How far, in log time, one build moves the estimate of that quantile.
+const OVERRUN_STEP: f64 = 0.1;
+/// A host not seen yet: about what the bench's machines measured.
+const OVERRUN_PRIOR: f64 = 1.5;
 
 /// The two kinds of job whose duration is a property of the derivation.
 /// A substitute's duration is a property of the link, and is kept per
@@ -340,6 +352,41 @@ impl History {
         self.links.get(executor)
     }
 
+    /// How many times its estimate a build on `host` may take: four in five
+    /// of its builds finish within it.
+    ///
+    /// Estimates are as good on one machine as another in the middle and
+    /// not at the edge. Over the bench traces of 2026-12-10, builds took
+    /// 1.10-1.16x their estimate at the median on luna, Callisto and
+    /// saturn alike, and at the 90th percentile 3.1x on luna against 2.0x
+    /// and 2.2x: its disk is shared with whatever else runs there. A plan
+    /// that counts on a build finishing within its slack has to count on
+    /// the edge. In `three5` r2, gnused, findutils and gnugrep went to luna
+    /// with slack to spare and took 110-161 s, and the run waited on them.
+    pub fn overrun(&self, host: &str) -> f64 {
+        self.overruns.get(host).map_or(OVERRUN_PRIOR, |l| l.exp())
+    }
+
+    /// One build on `host` took `ratio` times what was expected. The
+    /// quantile is tracked online: a step up when it ran over the current
+    /// value, a smaller step down when not, so that it settles where
+    /// `OVERRUN_QUANTILE` of builds stay under it. Never below 1.
+    pub fn record_overrun(&mut self, host: &str, ratio: f64) {
+        if !(ratio.is_finite() && ratio > 0.0) {
+            return;
+        }
+        let q = self
+            .overruns
+            .entry(host.to_string())
+            .or_insert(OVERRUN_PRIOR.ln());
+        let step = if ratio.ln() > *q {
+            OVERRUN_QUANTILE
+        } else {
+            OVERRUN_QUANTILE - 1.0
+        };
+        *q = (*q + OVERRUN_STEP * step).max(0.0);
+    }
+
     /// One substitute's bytes over its wall time. Small downloads are
     /// latency, not bandwidth, so they are left out.
     pub fn record_substitute(&mut self, executor: &str, bytes: u64, wall: Duration) {
@@ -432,6 +479,20 @@ mod tests {
         // a median ratio would have said under 1: 15/15, 19/20, 24/25 lead
         let small = c.carry(Duration::from_secs(15)).as_secs_f64();
         assert!(small < 20.0, "a small package on b: {small:.0} s");
+    }
+
+    #[test]
+    fn a_host_whose_builds_often_run_long_has_a_longer_overrun() {
+        let mut h = History::default();
+        assert_eq!(h.overrun("new"), OVERRUN_PRIOR);
+        // steady: 7 in 10 builds on time, 3 at 3x
+        for i in 0..300 {
+            h.record_overrun("luna", if i % 10 < 7 { 1.0 } else { 3.0 });
+            h.record_overrun("saturn", 1.1);
+        }
+        let (luna, saturn) = (h.overrun("luna"), h.overrun("saturn"));
+        assert!(luna > 2.0, "luna {luna:.2}");
+        assert!((1.0..1.3).contains(&saturn), "saturn {saturn:.2}");
     }
 
     #[test]

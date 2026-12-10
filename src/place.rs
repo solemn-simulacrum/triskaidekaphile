@@ -103,6 +103,8 @@ pub struct Terms {
     pub slack: Duration,
     /// How much it would hold up the critical jobs already running there.
     pub harm: Duration,
+    /// How many times `run` it may take (`History::overrun`).
+    pub overrun: f64,
 }
 
 impl Terms {
@@ -120,8 +122,29 @@ impl Terms {
     /// there among them where alone it takes 38 s (`three3`). A leaf that
     /// finishes at 80 s on Callisto instead of 40 s on saturn costs the run
     /// nothing; every leaf beside ncurses costs it seconds.
-    pub fn cost(&self) -> Duration {
-        self.total().saturating_sub(self.slack) + self.harm
+    ///
+    /// The run is counted at what it may take (`Terms::risk`), not its
+    /// estimate: slack spent on a machine whose builds often run long is
+    /// slack that is not there (`three5` r2, where three leaves sent to luna
+    /// within their slack took 2-3x and ended the run 70 s late). With no
+    /// slack the risk counts only against the other candidates' (`least`,
+    /// the lowest of theirs): a factor they all share changes nothing,
+    /// where scaling every run by it would tip the balance against waiting
+    /// or shipping.
+    pub fn cost(&self, least: f64) -> Duration {
+        let cost = if self.slack.is_zero() {
+            self.wait + self.ship + self.run.mul_f64(self.risk() / least)
+        } else {
+            (self.wait + self.ship + self.run.mul_f64(self.risk())).saturating_sub(self.slack)
+        };
+        cost + self.harm
+    }
+
+    /// How many times its estimate the run may take here: the host's own
+    /// overrun (`History::overrun`) times the doubt in the kind of estimate
+    /// (`Source::doubt`).
+    pub fn risk(&self) -> f64 {
+        self.overrun * self.est.source.doubt()
     }
 }
 
@@ -238,6 +261,7 @@ impl Placer<'_> {
             est,
             slack,
             harm,
+            overrun: self.history.overrun(&e.host),
         }
     }
 
@@ -257,10 +281,11 @@ impl Placer<'_> {
     fn choose(&self, all: &[(ExecutorId, Terms)], views: &[ExecutorView]) -> Option<(ExecutorId, Terms)> {
         // on equal cost, the machine with more cpu free: ties went to home,
         // which piled every job on luna while Callisto idled
+        let least = all.iter().map(|(_, t)| t.risk()).fold(f64::INFINITY, f64::min).max(1e-9);
         let cheapest = |spare: bool, fits_only: bool| {
             all.iter()
                 .filter(|(id, t)| self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only))
-                .min_by_key(|(id, t)| (t.cost(), t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
+                .min_by_key(|(id, t)| (t.cost(least), t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
                 .copied()
         };
         match (cheapest(false, false), cheapest(true, true)) {
@@ -543,11 +568,12 @@ mod tests {
     #[test]
     fn a_job_with_slack_stays_off_the_machine_running_the_critical_path() {
         // home is twice as fast, but its 8 cores are taken by the job at the
-        // head of the critical path (rank 200 s, ending at 100 s). The leaf
+        // head of the critical path (rank 400 s, ending at 100 s). The leaf
         // would run there in 45 s (60 s at speed 0.5, 1.5x crowded) against
         // 60 s on the idle far machine, and slow the critical job by half
-        // for those 45 s. With 90 s of slack it finishing later costs
-        // nothing, so it goes far.
+        // for those 45 s. Even at the 3x a prior estimate may take on a new
+        // machine (180 s far), its 190 s of slack cover it: finishing later
+        // costs nothing, so it goes far.
         let (plan, mut execs, history) = (one_build(), executors(), History::default());
         execs[0].speed = 0.5;
         let holdings = Mutex::new(Holdings::new(2));
@@ -559,14 +585,14 @@ mod tests {
         let leaf_rank = |_| Duration::from_secs(20);
         let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
         p.rank = &leaf_rank;
-        p.critical = Duration::from_secs(200);
+        p.critical = Duration::from_secs(400);
         p.running.borrow_mut()[0].push(Running {
             end: Duration::from_secs(100),
             charge: Resources {
                 cpu_milli: 8000,
                 ..Resources::default()
             },
-            rank: Duration::from_secs(200),
+            rank: Duration::from_secs(400),
         });
         let mut v = views(8000);
         v[0].cap.cpu_milli = 12_000;
@@ -578,12 +604,40 @@ mod tests {
         // machine four times slower (120 s) it would hold up the run more
         // than slowing its neighbour does
         execs[1].speed = 2.0;
-        let critical_rank = |_| Duration::from_secs(200);
+        let critical_rank = |_| Duration::from_secs(400);
         let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
         p.rank = &critical_rank;
-        p.critical = Duration::from_secs(200);
+        p.critical = Duration::from_secs(400);
         assert!(matches!(
             p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
+        ));
+    }
+
+    #[test]
+    fn a_machine_that_built_it_beats_a_guess_that_is_a_little_quicker() {
+        // three5 r5: ncurses had saturn's own record (63.7 s) and Callisto's
+        // guess from the shared record (60.0 s), went to Callisto, took 136
+        let (plan, execs, history) = (one_build(), executors(), History::default());
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let own_or_guess = |n: NodeId, e: ExecutorId| {
+            let mut x = est(n, e);
+            (x.duration, x.source) = if e == ExecutorId::from_ix(0) {
+                (Duration::from_secs(63), Source::OnHost(crate::history::Tier::Pname))
+            } else {
+                (Duration::from_secs(60), Source::Learned(crate::history::Tier::Pname))
+            };
+            x
+        };
+        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        p.estimate = &own_or_guess;
+        assert!(matches!(
+            p.place(NodeId(0), &views(0)),
             Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
         ));
     }

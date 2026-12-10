@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::cost::{Estimate, Lane, Resources};
+use crate::cost::{Estimate, Lane, Resources, Source};
 use crate::executor::Executor;
 use crate::history::{History, JobKind, Measured, Subject};
 use crate::place::{NodeInputs, Placer, Running};
@@ -1060,6 +1060,21 @@ impl Driver<'_> {
                                     &exec.host,
                                     &Measured { wall: built, ..*used },
                                 );
+                                // against what the placer counted on, from
+                                // the machine's own record: any other kind
+                                // of estimate says how rough the guess was,
+                                // which `Source::doubt` covers, not how
+                                // steady the machine is
+                                if matches!(kind, JobKind::Build) && matches!(d.est.source, Source::OnHost(_)) {
+                                    let expected = d.est.duration.mul_f64(speed * d.crowd);
+                                    if expected >= Duration::from_secs(5) {
+                                        history.record_overrun(
+                                            &exec.host,
+                                            wall.saturating_sub(d.staged.took).as_secs_f64()
+                                                / expected.as_secs_f64(),
+                                        );
+                                    }
+                                }
                                 // every output, not only the wanted ones: Nix
                                 // builds them all, and a wanted output may
                                 // refer to another (jq's `bin` to its `out`),
