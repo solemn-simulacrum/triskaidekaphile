@@ -23,6 +23,9 @@ export LC_ALL=C
 
 rounds=${1:-3}
 drv_nix=$(realpath "${2:-bench/nixos.nix}")
+# the changed package, whose build start is a column of its own: the first
+# build of a stream run is often a cheap bet on a helper script
+mark=${TRISKAIDEKAPHILE_BENCH_MARK:-libcap-}
 variants=(${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix iets-batch iets-stream})
 warmup=(${TRISKAIDEKAPHILE_BENCH_WARMUP:-nix iets-stream})
 triskaidekaphile=$(realpath "${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}")
@@ -92,18 +95,27 @@ run() {
   t1=$EPOCHREALTIME
   # let the stamping catch up
   sleep 1
-  local first
+  local first marked
   case $variant in
-    nix) first=$(grep -m1 '"action":"start".*"type":105' "$log" | cut -f1 || true) ;;
-    *) first=$(grep -m1 'start build ' "$log" | cut -f1 || true) ;;
+    nix)
+      first=$(grep -m1 '"action":"start".*"type":105' "$log" | cut -f1 || true)
+      marked=$(grep '"action":"start".*"type":105' "$log" | grep -m1 -F -- "-$mark" | cut -f1 || true)
+      ;;
+    *)
+      first=$(grep -m1 'start build ' "$log" | cut -f1 || true)
+      marked=$(grep -m1 "start build .* $mark" "$log" | cut -f1 || true)
+      ;;
   esac
   local wall to_first
   wall=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')
-  to_first=$(awk -v a="$t0" -v b="${first:-}" 'BEGIN { if (b == "") print "-"; else printf "%.1f", b - a }')
-  printf '%s\t%s\t%s\t%s\t%s\n' "$tag" "$variant" "$wall" "$to_first" "$status" | tee -a "$out/times.tsv"
+  local since='BEGIN { if (b == "") print "-"; else printf "%.1f", b - a }'
+  to_first=$(awk -v a="$t0" -v b="${first:-}" "$since")
+  local to_mark
+  to_mark=$(awk -v a="$t0" -v b="${marked:-}" "$since")
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$tag" "$variant" "$wall" "$to_first" "$to_mark" "$status" | tee -a "$out/times.tsv"
 }
 
-printf 'round\tvariant\twall_s\tfirst_build_s\tstatus\n' >"$out/times.tsv"
+printf 'round\tvariant\twall_s\tfirst_build_s\tchanged_build_s\tstatus\n' >"$out/times.tsv"
 for v in "${warmup[@]}"; do run "$v" warmup; done
 for r in $(seq 1 "$rounds"); do
   n=${#variants[@]}

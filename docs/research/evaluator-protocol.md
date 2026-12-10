@@ -252,13 +252,16 @@ iets eval-jobs --flake .#checks | triskaidekaphile stream
 
 ### The iets side
 
-Branch `drv-feed` in `/pool/dev/iets-fork`, commit `dca60ef`, local only:
+Branch `drv-feed` in `/pool/dev/iets-fork`, commits `dca60ef` and
+`2ee6ae1`, local only:
 
 - `src/drv_feed.rs`: a thread that takes each new derivation path, runs
   the existing `StreamUpload` over a batch of up to 256 (so the `.drv` and
   its sources are registered with the daemon first), then writes
-  `{"drv": PATH}`. `finish` drains the queue and writes the `want` lines
-  and `eof`.
+  `{"drv": PATH}`, once per derivation (two fibers can make the same one;
+  without that, a small `nix-instantiate` wrote 732 lines for 580
+  derivations). `finish` drains the queue and writes the `want` lines and
+  `eof`.
 - `derivationStrict` tells it about each derivation after
   `record_created` (`src/builtins/derivation.rs`; one `OnceLock` read per
   derivation when it's off).
@@ -267,9 +270,11 @@ Branch `drv-feed` in `/pool/dev/iets-fork`, commit `dca60ef`, local only:
   docs/reference/settings.md). `IETS_HANDOFF` was taken (a parallel
   evaluator knob), hence the name.
 
-`cargo check --lib` passes. It was never run: a full iets build doesn't
-fit between benchmark runs. Its timeline was stood in for by replaying
-iets' real one (below).
+The iets test suite passes (2,361 passed, 0 failed, 5 ignored;
+`cargo test --lib --bins --tests --examples`, the dev profile as its CI
+runs it), and so do `cargo clippy --all-targets -- -D warnings`,
+`cargo fmt --check` and `ast-grep scan`. There is no iets test of the feed
+itself yet; it was checked end to end (below).
 
 ## Measurements
 
@@ -335,25 +340,117 @@ the first. Nix evaluates, salted fresh each run:
 The 10 s build started 0.2 s in, and the evaluation disappeared behind it.
 That's the mechanism working, on a case built to show it.
 
+## Round two: the real feed, and planning without waiting
+
+Afternoon of 2026-12-10, with luna free of benchmarks and
+triskaidekaphile and iets both release builds.
+
+### The real feed
+
+The patched iets as `nix-instantiate` with `IETS_DRV_FEED=/dev/fd/3`,
+piped through a checker (`/tmp/tk-eval/feedcheck.py`) into `stream`. The
+checker tests, as each line arrives, that the announced `.drv` is
+already in the store.
+
+- **Small** (`small.nix`: two salted `runCommand`s over nixpkgs' stdenv):
+  580 derivations, none missing on arrival, the one `want` the root
+  `nix-instantiate` printed, `eof`; the stream built both and the root's
+  output. This run found the duplicate lines (152 of 732), fixed since.
+- **nixos-server**, three runs each: 3,838 lines, 3,838 distinct, 0 not
+  in the store on arrival, one `want` equal to the printed root, one
+  `eof`.
+- **What the feed costs iets**: `nix-instantiate` of nixos-server takes
+  0.70, 0.69, 0.74 s plain and 0.76, 0.82, 0.77 s with the feed written
+  to a file. In the pipe, `eof` first came at up to 5.3 s: the stream
+  read the pipe from its planning thread, stopped reading while it asked
+  the caches, and iets' feed waited on a full pipe. It also started
+  reading only after describing its executors. Now a reader thread starts
+  before anything else, and `eof` comes at 0.83 to 0.86 s.
+
+### Plan done, from the start of the evaluation
+
+nixos-server with luna's nixpkgs, `stream --dry-run` against iets'
+`nix-instantiate` then `triskaidekaphile plan`; a narinfo cache of the
+run's own, emptied for "cold":
+
+| | batch | stream |
+|---|---|---|
+| cold | 5.60 s, 6.37 s | 7.19 s, 7.62 s |
+| warm | 2.26, 3.56, 8.00, 11.96 s | **1.67, 1.85, 1.87, 2.09 s** |
+
+The batch runs vary because `plan` asks the local daemon about validity
+once per level of the closure walk (307 rounds), and luna's daemon was
+busy with other sessions' work; the stream asks about each batch once.
+Cold, the stream asks the caches about more paths than batch (345 against
+238), mostly the inputs of `allowSubstitutes = false` bets: it is 1.2 to
+1.6 s slower.
+
+### Where the narinfo time goes
+
+`plan` now reports it (`narinfo: N rounds, ... asked in M requests`).
+luna has 9 substituters; a 404 takes 130 to 240 ms from cache.nixos.org
+and cachix even on a kept-alive connection (only the CUDA cache and the
+two local ones are faster). Requests already go out 64 at a time with a
+persistent answer cache, so volume isn't the problem: **rounds** are. A
+path no cache has costs a 404 from all nine, and the top-down walk asks a
+level at a time.
+
+On the bench system (`bench/nixos.nix`, nixos-server over a salted
+libcap, pinned nixpkgs), with every cached path remembered from earlier,
+planning still took 3.3 s of lookups: 12 rounds of 1 to 8 new paths each,
+every one a miss everywhere, all of them new only because libcap is.
+
+So the stream planner (v3) decides what it can before asking:
+
+- **Remembered answers** (`Caches::remembered`, no HTTP).
+- **New over new**: an input-addressed derivation with an input no cache
+  has can't be in a cache either. Its output path hashes in its inputs',
+  so a cache could only have it if someone built it over that input. Not
+  for fixed-output inputs, whose output path is their hash.
+- **Ask from both ends**: each round asks about the top of what's still
+  unknown (as before) and, when most answers in the region were
+  remembered, the bottom: unknowns whose inputs are all decided. libcap is
+  asked about once; everything above it follows without asking. Doing the
+  bottom with the caches cold made things far worse (the bottom is then
+  the whole build-time tail: 17 s of lookups against 3.9 s), hence the
+  "mostly remembered" gate (90%).
+- **During the evaluation**, with the caches warm, a derivation never
+  heard of whose inputs are all known is asked about as it arrives (up to
+  64 per batch). If no cache has it, it's new: it builds right away, and
+  everything over it builds as it arrives, without a question. That's the
+  "fresh" hint I proposed for iets, derived on the scheduler's side from
+  its own memory instead.
+
+### Startup
+
+An empty stream takes 1.1 s (once 8.6 s): describing the executors (the
+cpu speed probe) and finding the substituters (`nix config show` plus a
+`nix-cache-info` from each of the nine). The reader thread hides this from
+the evaluator, but planning can't start before it. The substituter list
+could be remembered like the answers; the speed probe is the executor
+side's.
+
+### End to end
+
+BENCH
+
 ## What's next
 
-1. **The `fresh` hint** in the iets feed, so a derivation that depends on
-   a source the evaluator just uploaded is looked up and built at once.
-   That's what moves a user's edited package from "after the evaluation"
-   to "while it runs". Small on both sides, measurable on a NixOS config
-   with one patched package.
-2. **Run the iets patch for real** once the machines are free: build the
-   fork, then `IETS_DRV_FEED` against the replay numbers above, and check
-   whether the per-batch upload keeps up with a 4-worker evaluation.
-3. **eval-jobs over many attributes**, where streaming should pay most:
-   `iets eval-jobs` on a `checks` set, batch against stream. Needs no
-   new code.
-4. **A release build for the numbers.** Parsing in debug is a large part
-   of `R`; the batch-versus-stream gap may shrink or grow.
+1. **iets eval-jobs over many attributes**, where streaming should pay
+   most: `iets eval-jobs` on a `checks` set, batch against stream. Needs
+   no new code.
+2. **Startup**: remember the substituter list between runs; ask the
+   execution side whether the speed probe can run after the first jobs
+   start.
+3. **The batch planner** could take v3's ideas (remembered answers, new
+   over new, both ends), so `build` gets them too.
+4. **Cold lookups**: ask fewer substituters about a path that looks new
+   (one 404 from the highest-priority cache that has the closure's other
+   paths is strong evidence), and don't resolve the inputs of an
+   `allowSubstitutes = false` bet until something wants it.
 5. **IFD**, only if an IFD-heavy project becomes a target.
 6. **`BuildDerivation`**, if staging `.drv` closures to remote machines
-   shows up in pool traces.
+   shows up in pool traces (execution side).
 
-The scripts behind every number are in `/tmp/tk-eval/` on luna
-(`measure.sh`, `analyze.sh`, `dryrun.sh`, `replay.py`, `overlap.sh`);
-they're scratch and not part of the repo.
+The scratch scripts behind the numbers are in `/tmp/tk-eval/` on luna;
+`bench/e2e.sh` and `bench/nixos.nix` are the repeatable part.

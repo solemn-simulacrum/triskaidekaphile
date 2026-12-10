@@ -36,6 +36,9 @@ in
             # the tests are not the point, and they are slow
             doCheck = false;
           };
+          # rebuilt over libcap anyway; its unit tests are timing-sensitive
+          # and failed one round of set e2e1 on a loaded luna
+          bind = prev.bind.overrideAttrs { doCheck = false; };
         })
       ];
       boot.loader.grub.enable = false;
