@@ -320,10 +320,6 @@ impl Planner {
         let mut ask = Vec::new();
         for d in &unknown {
             let drv = &self.drvs[d];
-            if !drv.is_fixed_output() && drv.input_drvs.keys().any(|i| self.new.contains(i)) {
-                self.decide_missed(d);
-                continue;
-            }
             let missing: Vec<StorePath> = self.missing(drv).cloned().collect();
             if missing.iter().all(|p| matches!(heard.get(p), Some(Some(_)))) {
                 for p in &missing {
@@ -356,16 +352,6 @@ impl Planner {
                     self.decide_missed(d);
                 }
             }
-            // what in the batch is built over what was just found new
-            for d in &unknown {
-                let drv = &self.drvs[d];
-                if self.status[d] == Status::Unknown
-                    && !drv.is_fixed_output()
-                    && drv.input_drvs.keys().any(|i| self.new.contains(i))
-                {
-                    self.decide_missed(d);
-                }
-            }
         }
         Ok(unknown.into_iter().filter(|d| self.new.contains(d)).collect())
     }
@@ -393,10 +379,15 @@ impl Planner {
     /// targets, and the inputs of each that is to run or not decided yet.
     ///
     /// Each round first decides what it can without asking: what the caches
-    /// were heard to say before (`Lookup::remembered`), and that a
-    /// derivation is new when one of its inputs is, since an input-addressed
-    /// output path hashes in its inputs' and no cache can have it unless
-    /// someone built it from the new input. Then it asks, in one query, about
+    /// were heard to say before (`Lookup::remembered`). It does not infer
+    /// that a derivation is new because an input missed in the caches: a
+    /// miss is not "nobody built it". Derivations that never substitute
+    /// (`allowSubstitutes = false`: setup hooks, `writeText`, config files)
+    /// miss everywhere, and CI pushes runtime closures, not build-time
+    /// inputs, so a package can be cached over an input that is not. On the
+    /// update of five NixOS hosts (`bench/update.sh`) that inference planned
+    /// 1,389 builds where Nix's dry run had 189, harfbuzz and gettext among
+    /// them. Then it asks, in one query, about
     /// what is still unknown at either end: at the top, what nothing
     /// unknown consumes (as a top-down walk would), and at the bottom, what
     /// has every input decided. Asking only from the top cost a round per
@@ -422,11 +413,6 @@ impl Planner {
                     continue;
                 }
                 let drv = &self.drvs[d];
-                if !drv.is_fixed_output() && drv.input_drvs.keys().any(|i| self.new.contains(i)) {
-                    self.status.insert(d.clone(), Status::Held);
-                    self.new.insert(d.clone());
-                    continue;
-                }
                 let missing: Vec<StorePath> = self.missing(drv).cloned().collect();
                 let hit = |p: &StorePath| self.cached.contains_key(p) || matches!(heard.get(p), Some(Some(_)));
                 if missing.iter().all(hit) {
@@ -835,12 +821,25 @@ enum Line {
 fn read_lines(input: impl Read, tx: &Sender<Line>) {
     let mut input = BufReader::new(input);
     let mut line = String::new();
+    // nix-eval-jobs has no `eof`: its output ending is its evaluation ending
+    let mut eval_jobs = false;
     loop {
         line.clear();
         let broken = match input.read_line(&mut line) {
+            Ok(0) if eval_jobs => {
+                let _ = tx.send(Line::Msg(Msg::Eof));
+                return;
+            }
             Ok(0) => "the evaluator stopped without {\"eof\": true}".to_string(),
             Err(e) => format!("reading from the evaluator: {e}"),
             Ok(_) => match Msg::parse(&line) {
+                Ok(Some(m @ (Msg::Want(..) | Msg::Failed(_)))) if is_eval_jobs_line(&line) => {
+                    eval_jobs = true;
+                    if tx.send(Line::Msg(m)).is_err() {
+                        return;
+                    }
+                    continue;
+                }
                 Ok(Some(Msg::Eof)) => {
                     let _ = tx.send(Line::Msg(Msg::Eof));
                     return;
@@ -858,6 +857,11 @@ fn read_lines(input: impl Read, tx: &Sender<Line>) {
         let _ = tx.send(Line::Broken(broken));
         return;
     }
+}
+
+/// A nix-eval-jobs line: it names the attribute it evaluated.
+fn is_eval_jobs_line(line: &str) -> bool {
+    serde_json::from_str::<Value>(line.trim()).is_ok_and(|v| v.get("attr").is_some())
 }
 
 /// One line, waited for, then whatever came since, up to `BATCH`. The
@@ -1003,7 +1007,7 @@ mod tests {
     }
 
     #[test]
-    fn what_is_built_from_a_new_library_is_new_without_asking() {
+    fn what_is_built_from_a_new_library_is_asked_about_too() {
         // lib (salted) over forty cached dependencies, under two apps and a
         // system. Handed over before the caches were heard about, so nothing
         // was decided on arrival; by the time the root is wanted, the
@@ -1026,8 +1030,9 @@ mod tests {
         }
         p.want(&sys, &Wanted::All, &mut s).unwrap();
         let asked: BTreeSet<&str> = s.asked_substitutable.iter().map(|p| p.name()).collect();
-        // the top and the bottom of the unknown in one round; the apps follow
-        assert_eq!(asked, BTreeSet::from(["lib", "system"]));
+        // the top and the bottom of the unknown first, then the apps: a miss
+        // below says nothing about what a cache has above it
+        assert_eq!(asked, BTreeSet::from(["app1", "app2", "lib", "system"]));
         assert_eq!(p.counts().run, 4);
         assert_eq!(label(p.plan(), "dep0"), Some("substitute"));
     }
@@ -1052,8 +1057,24 @@ mod tests {
         assert_eq!(label(p.plan(), "lib"), Some("build"), "asked about at once, and built");
         assert_eq!(label(p.plan(), "dep0"), Some("substitute"));
         p.add(in_order(&g, &[&app]), &mut s).unwrap();
-        assert_eq!(label(p.plan(), "app"), Some("build"), "new over a new input");
-        assert!(!s.asked_substitutable.iter().any(|x| x.name() == "app"), "without asking");
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("build"), "no cache has it either");
+    }
+
+    #[test]
+    fn a_cached_package_over_an_input_no_cache_has_is_substituted() {
+        // a setup hook (allowSubstitutes = false) or a build-time input CI
+        // never pushed: missing from every cache, and the package built
+        // over it is there all the same
+        let mut g = Graph::default();
+        let hook = g.add("hook", false, &[]);
+        let app = g.add("app", false, &[&hook]);
+        let mut s = FakeStore::default();
+        s.substitutable.insert(g.out(&app));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&hook, &app]), &mut s).unwrap();
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("substitute"));
     }
 
     #[test]
@@ -1322,5 +1343,16 @@ mod tests {
         let (batch, broken) = next_batch(&rx);
         assert!(batch.is_empty());
         assert!(broken.unwrap().contains("not a message"));
+    }
+
+    #[test]
+    fn nix_eval_jobs_output_ends_where_its_evaluation_does() {
+        let d = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-hello-2.12.drv";
+        let text = format!("{{\"attr\":\"hello\",\"drvPath\":\"{d}\"}}\n{{\"attr\":\"bad\",\"error\":\"no\"}}\n");
+        let (tx, rx) = channel();
+        read_lines(text.as_bytes(), &tx);
+        let (batch, broken) = next_batch(&rx);
+        assert_eq!(batch.last(), Some(&Msg::Eof));
+        assert_eq!(broken, None, "nix-eval-jobs sends no eof");
     }
 }
