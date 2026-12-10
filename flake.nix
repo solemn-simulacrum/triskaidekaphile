@@ -16,6 +16,8 @@
           version = "0.0.0";
           src = self;
           cargoLock.lockFile = ./Cargo.lock;
+          # build.rs generates the grpc client from proto/ with protoc
+          nativeBuildInputs = [ pkgs.protobuf ];
           # the tests that speak to a daemon skip themselves without one, and
           # the sandbox has none
           doCheck = true;
@@ -32,6 +34,7 @@
             hyperfine
             jq
             bc
+            protobuf
           ];
           # no nix here: the bench compares against the system's Nix, and
           # triskaidekaphile spawns whichever nix-daemon is on PATH

@@ -26,7 +26,8 @@ options:
                     is home: the plan is made against it and the outputs end
                     up there. (default: daemon)
                     daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
-                    | /chroot/dir
+                    | grpc://host:port[?insecure=1] | /chroot/dir
+                    (a grpc host is still described and sampled over ssh)
   --spare URL       a machine that lends only what its owner is not using
                     (a desktop): it gets a job when no --store executor can
                     start it now, within the cpu and memory free there,
@@ -123,11 +124,10 @@ fn parse_args() -> Result<Args, String> {
 /// middle of a run.
 fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Executor, String> {
     let transport = Transport::parse(url)?;
-    let (machine, iops) = match url.strip_prefix("ssh-ng://") {
-        Some(rest) => {
-            let host = rest.split(['?', '/']).next().unwrap_or(rest);
+    let (machine, iops) = match executor::ssh_host(url) {
+        Some(host) => {
             // not asked over ssh yet: a remote disk never binds
-            (executor::describe_ssh(host)?, executor::SSD_IOPS)
+            (executor::describe_ssh(&host)?, executor::SSD_IOPS)
         }
         None => (
             executor::describe_local()?,
@@ -181,10 +181,10 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
                     // only where builds run in nix-daemon.service, which is
                     // how the sampler tells them from the owner's work: the
                     // system daemon, or a host's over plain ssh
-                    let argv = match url.strip_prefix("ssh-ng://") {
-                        Some(rest) if !rest.contains("remote-store=") => Some(
-                            triskaidekaphile::worker::ssh_argv(rest.split(['?', '/']).next().unwrap_or(rest)),
-                        ),
+                    let argv = match executor::ssh_host(url) {
+                        Some(host) if !url.contains("remote-store=") => {
+                            Some(triskaidekaphile::worker::ssh_argv(&host))
+                        }
                         None if matches!(url.as_str(), "daemon" | "local") || url.starts_with("unix://") => {
                             Some(vec!["sh".into(), "-c".into()])
                         }

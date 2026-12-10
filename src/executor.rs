@@ -117,14 +117,45 @@ impl Platform {
     }
 }
 
+/// The ssh host behind a store URL, for what the worker protocol cannot
+/// say about a machine: `describe_ssh` and its load sampler run a shell
+/// there. An ssh-ng store's own host; a grpc store's host too, since gRPC
+/// offers no shell, which is the one thing a grpc executor still needs ssh
+/// for. `None` for a store on this machine.
+pub fn ssh_host(url: &str) -> Option<String> {
+    if let Some(rest) = url.strip_prefix("ssh-ng://") {
+        return Some(rest.split(['?', '/']).next().unwrap_or(rest).to_string());
+    }
+    match Transport::parse(url) {
+        Ok(Transport::Grpc(ep)) => Some(ep.host),
+        _ => None,
+    }
+}
+
+/// How many handshakes `Executor::open` lets through at once. The limit is
+/// sshd's (`HANDSHAKES`). A socket has none, and neither does grpc: a new
+/// connection there is a new stream on the host's one HTTP/2 connection,
+/// a HEADERS frame with no TCP, TLS or ssh handshake of its own, so
+/// nothing at the far end counts unauthenticated starts.
+fn handshake_limit(t: &Transport) -> usize {
+    match t {
+        Transport::Stdio { argv } if argv[0] == "ssh" => HANDSHAKES,
+        Transport::Stdio { .. } | Transport::Unix(_) | Transport::Grpc(_) => usize::MAX,
+    }
+}
+
 impl Executor {
+    /// `host` names the machine for history: `ssh:HOST` for a remote one,
+    /// whether its store is reached over ssh-ng or grpc, so the two
+    /// transports to one machine share what was learned there (link speeds,
+    /// overrun, job times). `ssh-ng://user@h` keeps its `user@`, as it
+    /// always has, so only `ssh-ng://h` and `grpc://h:PORT` meet.
     pub fn new(name: String, transport: Transport, cap: Resources, platform: Platform) -> Executor {
-        let host = match name.strip_prefix("ssh-ng://") {
-            Some(rest) => format!("ssh:{}", rest.split(['?', '/']).next().unwrap_or(rest)),
+        let host = match ssh_host(&name) {
+            Some(h) => format!("ssh:{h}"),
             None => "local".to_string(),
         };
-        // the local daemon's socket has no handshake limit
-        let gate = Gate::new(if host == "local" { usize::MAX } else { HANDSHAKES });
+        let gate = Gate::new(handshake_limit(&transport));
         Executor {
             name,
             host,
@@ -529,6 +560,46 @@ mod tests {
             }
         });
         assert_eq!(most.into_inner(), HANDSHAKES);
+    }
+
+    fn executor(url: &str) -> Executor {
+        let cap = Resources {
+            cpu_milli: 8000,
+            mem_mb: 8000,
+            net_slots: 4,
+            disk_iops: SSD_IOPS,
+        };
+        Executor::new(url.into(), Transport::parse(url).unwrap(), cap, Platform::default())
+    }
+
+    #[test]
+    fn a_grpc_executor_shares_its_ssh_twins_history() {
+        let ssh = executor("ssh-ng://saturn.example");
+        let grpc = executor("grpc://saturn.example:50051?insecure=1");
+        assert_eq!(ssh.host, "ssh:saturn.example");
+        assert_eq!(grpc.host, ssh.host);
+        assert_eq!(executor("grpc://[fd00::1]:50051").host, "ssh:fd00::1");
+        assert_eq!(executor("ssh-ng://bob@h?remote-store=/s").host, "ssh:bob@h");
+        assert_eq!(executor("daemon").host, "local");
+        assert_eq!(executor("/tmp/chroot").host, "local");
+    }
+
+    #[test]
+    fn describe_and_the_sampler_reach_a_grpc_host_over_ssh() {
+        assert_eq!(ssh_host("grpc://saturn.example:50051?insecure=1").as_deref(), Some("saturn.example"));
+        assert_eq!(ssh_host("ssh-ng://bob@h/?remote-store=/s").as_deref(), Some("bob@h"));
+        assert_eq!(ssh_host("daemon"), None);
+        assert_eq!(ssh_host("unix:///s"), None);
+    }
+
+    #[test]
+    fn only_ssh_is_gated() {
+        let limit = |u: &str| handshake_limit(&Transport::parse(u).unwrap());
+        assert_eq!(limit("ssh-ng://h"), HANDSHAKES);
+        assert_eq!(limit("ssh-ng://h?remote-store=/s"), HANDSHAKES);
+        assert_eq!(limit("grpc://h:1?insecure=1"), usize::MAX);
+        assert_eq!(limit("daemon"), usize::MAX);
+        assert_eq!(limit("/tmp/chroot"), usize::MAX);
     }
 
     #[test]
