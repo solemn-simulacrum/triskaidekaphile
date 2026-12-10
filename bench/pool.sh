@@ -32,6 +32,14 @@ pool_file=/run/build-pool/machines
 only=${TRISKAIDEKAPHILE_BENCH_HOSTS:-}
 # a tmpfs path none of whose parents is world-writable (Nix refuses /dev/shm)
 ram_dir=${TRISKAIDEKAPHILE_BENCH_RAM_DIR:-/run/tk-nix-build}
+# extra `--option NAME VALUE` pairs for every nix-* variant, e.g.
+# "build-poll-interval 1": nixconf's 5 slows Nix's waits for a remote slot
+# (docs/research/build-overheads.md)
+read -ra nix_opts <<<"${TRISKAIDEKAPHILE_BENCH_NIX_OPTIONS:-}"
+nix_extra=()
+for ((i = 0; i + 1 < ${#nix_opts[@]}; i += 2)); do
+  nix_extra+=(--option "${nix_opts[i]}" "${nix_opts[i + 1]}")
+done
 variants=(${TRISKAIDEKAPHILE_BENCH_VARIANTS:-nix-local nix-pool triskaidekaphile-local triskaidekaphile-pool})
 warmup=(${TRISKAIDEKAPHILE_BENCH_WARMUP:-nix-pool triskaidekaphile-pool})
 triskaidekaphile=${TRISKAIDEKAPHILE:-target/release/triskaidekaphile}
@@ -151,12 +159,12 @@ run() {
   for h in $hosts; do stores+=(--store "ssh-ng://$h"); done
   local cmd
   case $variant in
-    nix-local) cmd=(nix build --no-link --builders '' "$drv^*") ;;
-    nix-pool) cmd=(nix build --no-link --builders "$builders" "$drv^*") ;;
+    nix-local) cmd=(nix build --no-link "${nix_extra[@]}" --builders '' "$drv^*") ;;
+    nix-pool) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$builders" "$drv^*") ;;
     triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
     triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
-    nix-pool-ram) cmd=(nix build --no-link --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
-    nix-pool-full) cmd=(nix build --no-link --builders "$(full_builders)" "$drv^*") ;;
+    nix-pool-ram) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
+    nix-pool-full) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$(full_builders)" "$drv^*") ;;
     triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_HOME_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
   esac
