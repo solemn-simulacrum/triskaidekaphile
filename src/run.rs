@@ -16,7 +16,7 @@ use serde::Serialize;
 use crate::cost::{Estimate, Lane, Resources};
 use crate::executor::Executor;
 use crate::history::{History, JobKind, Measured, Subject};
-use crate::place::{NodeInputs, Placer};
+use crate::place::{NodeInputs, Placer, Running};
 use crate::plan::{Class, NodeId, Plan, Via};
 use crate::prefetch::{NarCache, NarInfo};
 use crate::sched::{Admission, ExecutorId, Health, Outcome, Scheduler, State};
@@ -645,10 +645,23 @@ impl Driver<'_> {
                     // the critical path first
                     raceable.sort_by_key(|&(n, _)| (std::cmp::Reverse(sched.rank(n)), n));
                 }
-                let ends: Vec<Vec<(Duration, Resources)>> = running
+                let ends: Vec<Vec<Running>> = running
                     .iter()
-                    .map(|m| m.values().copied().collect())
+                    .map(|m| {
+                        m.iter()
+                            .map(|(&node, &(end, charge))| Running {
+                                end,
+                                charge,
+                                rank: sched.rank(node),
+                            })
+                            .collect()
+                    })
                     .collect();
+                // a copy: admission below borrows the scheduler mutably
+                let ranks: Vec<Duration> = (0..plan.nodes.len())
+                    .map(|i| sched.rank(NodeId(i as u32)))
+                    .collect();
+                let rank_of = |n: NodeId| ranks[n.ix()];
                 // the placer asks for inputs only of nodes it is costing;
                 // computing them needs `need_of`'s cache, so collect first
                 let ready_inputs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> =
@@ -675,6 +688,8 @@ impl Driver<'_> {
                     holdings: &holdings,
                     substitutable: &sub_bytes,
                     running: std::cell::RefCell::new(ends),
+                    rank: &rank_of,
+                    critical: sched.top_rank(),
                     now,
                     log: !quiet,
                 };
@@ -732,7 +747,11 @@ impl Driver<'_> {
                             t.total().as_secs_f64()
                         );
                         sched.race(node, on, t.est);
-                        placer.running.borrow_mut()[on.ix()].push((now + t.run, t.est.charge));
+                        placer.running.borrow_mut()[on.ix()].push(Running {
+                            end: now + t.run,
+                            charge: t.est.charge,
+                            rank: sched.rank(node),
+                        });
                         report.races += 1;
                         races.push(Admission { node, on, est: t.est });
                         best = best.min(t.total());

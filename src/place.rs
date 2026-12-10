@@ -99,13 +99,44 @@ pub struct Terms {
     pub run: Duration,
     pub fits: bool,
     pub est: Estimate,
+    /// How much later the job could finish without the run finishing later.
+    pub slack: Duration,
+    /// How much it would hold up the critical jobs already running there.
+    pub harm: Duration,
 }
 
 impl Terms {
     pub fn total(&self) -> Duration {
         self.wait + self.ship + self.run
     }
+
+    /// What putting the job here costs the run as a whole: how far past its
+    /// slack it would finish, and how much it slows the critical jobs
+    /// already running here.
+    ///
+    /// Each job used to go where it finished first, slack or not. On three
+    /// machines that piled 19-22 builds on saturn's 8 cores while Callisto
+    /// ran 0-2, and ncurses, at the head of the critical path, took 72-93 s
+    /// there among them where alone it takes 38 s (`three3`). A leaf that
+    /// finishes at 80 s on Callisto instead of 40 s on saturn costs the run
+    /// nothing; every leaf beside ncurses costs it seconds.
+    pub fn cost(&self) -> Duration {
+        self.total().saturating_sub(self.slack) + self.harm
+    }
 }
+
+/// A job running on an executor, as the placer sees it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Running {
+    pub end: Duration,
+    pub charge: Resources,
+    pub rank: Duration,
+}
+
+/// Jobs ranked within this share of the highest rank still ahead count as
+/// critical: estimates are not exact enough to protect only the one job at
+/// the top.
+const CRITICAL_SHARE: f64 = 0.9;
 
 /// What the placer needs to know about one ready node.
 pub struct NodeInputs {
@@ -124,9 +155,15 @@ pub struct Placer<'a> {
     /// Download bytes of every path a substituter has. An executor that
     /// lacks one fetches it over its own link instead of receiving a copy.
     pub substitutable: &'a BTreeMap<StorePath, u64>,
-    /// Expected end of each running job, and its charge, per executor,
-    /// including those this placer admitted in the current pass.
-    pub running: RefCell<Vec<Vec<(Duration, Resources)>>>,
+    /// The running jobs per executor, including those this placer admitted
+    /// in the current pass.
+    pub running: RefCell<Vec<Vec<Running>>>,
+    /// Every node's rank (`cost::ranks`), in speed-1.0 seconds.
+    pub rank: &'a dyn Fn(NodeId) -> Duration,
+    /// The highest rank among jobs ready or running: how long the run still
+    /// has to go at the least, in speed-1.0 seconds. Zero: unknown, and no
+    /// job has slack or counts as critical.
+    pub critical: Duration,
     pub now: Duration,
     pub log: bool,
 }
@@ -170,14 +207,47 @@ impl Placer<'_> {
         };
         let speed = e.speed;
         // once it can start: with what runs there then, or now
-        let crowd = crowding(e, view.used.cpu_milli.min(view.cap.cpu_milli) + est.charge.cpu_milli);
+        let used = view.used.cpu_milli.min(view.cap.cpu_milli);
+        let (before, after) = (crowding(e, used), crowding(e, used + est.charge.cpu_milli));
+        let run = est.duration.mul_f64(speed * after);
+        // ranks are speed-1.0 seconds; what is left of the critical path
+        // runs, at best, on the fastest machine
+        let slack = if self.critical.is_zero() {
+            Duration::ZERO
+        } else {
+            self.critical
+                .saturating_sub((self.rank)(node))
+                .mul_f64(self.fastest())
+        };
+        let harm = if fits && after > before && !self.critical.is_zero() {
+            let line = self.critical.mul_f64(CRITICAL_SHARE);
+            self.running.borrow()[view.id.ix()]
+                .iter()
+                .filter(|r| r.rank >= line)
+                // slower by after/before for as long as both run
+                .map(|r| r.end.saturating_sub(self.now).min(run).mul_f64(after / before - 1.0))
+                .sum()
+        } else {
+            Duration::ZERO
+        };
         Terms {
             wait,
             ship,
-            run: est.duration.mul_f64(speed * crowd),
+            run,
             fits,
             est,
+            slack,
+            harm,
         }
+    }
+
+    /// The speed of the run's fastest machine: lowest is fastest.
+    fn fastest(&self) -> f64 {
+        self.executors
+            .iter()
+            .map(|e| e.speed)
+            .fold(f64::INFINITY, f64::min)
+            .min(1e6)
     }
 
     /// The cheapest dedicated executor, unless it cannot start the job now
@@ -190,7 +260,7 @@ impl Placer<'_> {
         let cheapest = |spare: bool, fits_only: bool| {
             all.iter()
                 .filter(|(id, t)| self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only))
-                .min_by_key(|(id, t)| (t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
+                .min_by_key(|(id, t)| (t.cost(), t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
                 .copied()
         };
         match (cheapest(false, false), cheapest(true, true)) {
@@ -205,12 +275,12 @@ impl Placer<'_> {
     /// When enough running jobs on `view` will have ended for `charge` to fit.
     fn time_until_room(&self, view: &ExecutorView, charge: Resources) -> Duration {
         let mut ends = self.running.borrow()[view.id.ix()].clone();
-        ends.sort_by_key(|(end, _)| *end);
+        ends.sort_by_key(|r| r.end);
         let mut used = view.used;
-        for (end, c) in ends {
-            used = used.saturating_sub(c);
+        for r in ends {
+            used = used.saturating_sub(r.charge);
             if charge.fits(used, view.cap) {
-                return end.saturating_sub(self.now);
+                return r.end.saturating_sub(self.now);
             }
         }
         Duration::MAX / 4
@@ -262,11 +332,21 @@ impl Placer<'_> {
                     t.ship.as_secs_f64(),
                     t.run.as_secs_f64()
                 ));
+                if !t.harm.is_zero() {
+                    line.push_str(&format!("+harm {:.1}", t.harm.as_secs_f64()));
+                }
+            }
+            if !t.slack.is_zero() {
+                line.push_str(&format!(" (slack {:.0})", t.slack.as_secs_f64()));
             }
             eprintln!("{line}");
         }
         if t.fits {
-            self.running.borrow_mut()[best.ix()].push((self.now + t.run, t.est.charge));
+            self.running.borrow_mut()[best.ix()].push(Running {
+                end: self.now + t.run,
+                charge: t.est.charge,
+                rank: (self.rank)(node),
+            });
             Placement::Run {
                 on: best,
                 est: t.est,
@@ -370,6 +450,18 @@ mod tests {
         inputs: &'a dyn Fn(NodeId) -> NodeInputs,
         running: Vec<Vec<(Duration, Resources)>>,
     ) -> Placer<'a> {
+        let running = running
+            .into_iter()
+            .map(|v| {
+                v.into_iter()
+                    .map(|(end, charge)| Running {
+                        end,
+                        charge,
+                        rank: Duration::ZERO,
+                    })
+                    .collect()
+            })
+            .collect();
         Placer {
             plan,
             executors: execs,
@@ -379,6 +471,8 @@ mod tests {
             holdings,
             substitutable: subs,
             running: RefCell::new(running),
+            rank: &|_| Duration::ZERO,
+            critical: Duration::ZERO,
             now: Duration::ZERO,
             log: false,
         }
@@ -440,6 +534,54 @@ mod tests {
         // with only 2 cores charged it has its 4 to itself, and is faster
         let mut v = views(2000);
         v[0].cap.cpu_milli = 12_000;
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
+        ));
+    }
+
+    #[test]
+    fn a_job_with_slack_stays_off_the_machine_running_the_critical_path() {
+        // home is twice as fast, but its 8 cores are taken by the job at the
+        // head of the critical path (rank 200 s, ending at 100 s). The leaf
+        // would run there in 45 s (60 s at speed 0.5, 1.5x crowded) against
+        // 60 s on the idle far machine, and slow the critical job by half
+        // for those 45 s. With 90 s of slack it finishing later costs
+        // nothing, so it goes far.
+        let (plan, mut execs, history) = (one_build(), executors(), History::default());
+        execs[0].speed = 0.5;
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let leaf_rank = |_| Duration::from_secs(20);
+        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        p.rank = &leaf_rank;
+        p.critical = Duration::from_secs(200);
+        p.running.borrow_mut()[0].push(Running {
+            end: Duration::from_secs(100),
+            charge: Resources {
+                cpu_milli: 8000,
+                ..Resources::default()
+            },
+            rank: Duration::from_secs(200),
+        });
+        let mut v = views(8000);
+        v[0].cap.cpu_milli = 12_000;
+        assert!(matches!(
+            p.place(NodeId(0), &v),
+            Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
+        ));
+        // a job on the critical path itself has no slack to spend: on a far
+        // machine four times slower (120 s) it would hold up the run more
+        // than slowing its neighbour does
+        execs[1].speed = 2.0;
+        let critical_rank = |_| Duration::from_secs(200);
+        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        p.rank = &critical_rank;
+        p.critical = Duration::from_secs(200);
         assert!(matches!(
             p.place(NodeId(0), &v),
             Placement::Run { on, .. } if on == ExecutorId::from_ix(0)

@@ -70,7 +70,10 @@ hosts=$(cut -f1 <<<"$pool" | tr '\n' ' ')
 # machines file while it is loaded, so read right after a Nix run Callisto
 # was missing, and two triskaidekaphile runs in each of peer1 and crowd1 ran on luna
 # alone. Each run waits for all of them to be listed and answering again.
-set_hosts=$hosts
+# Named hosts are the set's even if one is out of the pool now: prio1
+# started while saturn was still busy with a stopped set's builds, and ran
+# its warm-up and r2 without it.
+set_hosts=${only:-$hosts}
 
 whole_pool() {
   local i h missing

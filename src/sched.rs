@@ -212,6 +212,18 @@ impl Scheduler {
         self.rank[n.ix()]
     }
 
+    /// The highest rank among jobs ready or running: the least the run
+    /// still has to go, as estimated.
+    pub fn top_rank(&self) -> Duration {
+        self.state
+            .iter()
+            .zip(&self.rank)
+            .filter(|(s, _)| matches!(s, State::Ready | State::Running))
+            .map(|(_, &r)| r)
+            .max()
+            .unwrap_or_default()
+    }
+
     pub fn running(&self) -> usize {
         self.executors.iter().map(|e| e.running as usize).sum()
     }
