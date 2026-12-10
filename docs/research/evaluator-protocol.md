@@ -5,7 +5,23 @@ with iets, what can iets tell it, or do with it, that finished `.drv` files
 can't, and does any of it make `eval + build` finish sooner? Ideas ranked,
 one prototyped end to end, numbers from luna.
 
-Short version:
+Short version (updated in the afternoon; the sections at the end have
+the second round):
+
+- **End to end on a NixOS system after a library change, luna alone,
+  `nix build` still wins** (268.9 and 266.3 s against 320 to 344 s for
+  iets feeding triskaidekaphile). The planning side now starts the
+  changed package 4.3 to 6.9 s in, against Nix's 8.8 to 9.0 s. The loss is
+  after that, on the execution side: triskaidekaphile charged moby, the
+  critical path, the whole machine and held it 80 s behind bind.
+- **The real iets feed works**: 3,838 derivations, none announced before
+  it was in the store; it costs iets 0.1 s. iets' tests and lints pass.
+- **Planning v3** decides from answers remembered across runs and infers
+  "new" from new inputs, so the 12 rounds of narinfo misses a changed
+  library caused are one; the plan is done 1.7 to 2.1 s after the start
+  of the evaluation, warm (batch: 2.3 to 12 s on a busy luna).
+
+Morning version:
 
 - **On one NixOS config, iets evaluates faster than the scheduler plans.**
   nixos-server on luna: iets 1.16 s (4 workers), Nix 4.27 s. Then
@@ -432,7 +448,39 @@ side's.
 
 ### End to end
 
-BENCH
+`bench/e2e.sh` on `bench/nixos.nix`: nixos-server over a salted libcap,
+pinned nixpkgs, luna alone, every run a new salt, rotating order after
+one uncounted warm-up of `nix` and `iets-stream`. 30 jobs: libcap, then
+bind, htop, iputils, slirp4netns and moby, then docker (moby needs libcap,
+docker needs moby), and the system's own files. Set
+`bench/results/2026-12-10-e2e-nixos-2`, at `f14b78a` plus the bench fixes:
+
+| | r1 wall | r2 wall | libcap starts (r1, r2) |
+|---|---|---|---|
+| `nix build` (Nix evaluates) | **268.9 s** | **266.3 s** | 8.8 s, 9.0 s |
+| iets `nix-instantiate`, then `triskaidekaphile build` | 286.7 s | 330.9 s | 12.0 s, 8.3 s |
+| iets feeding `triskaidekaphile stream` | 344.4 s | 320.1 s | **6.9 s, 4.3 s** |
+
+(set 1 stopped after its first round, when bind's test suite failed under
+load; bind now builds without its tests.)
+
+**What I own came out ahead.** The changed package starts 2 to 5 s
+sooner than with Nix and 1 to 5 s sooner than batch: the stream finds
+libcap new while iets is still evaluating (in the warm-up, it was
+building 2.4 s in, 4 s before the evaluation ended).
+
+**The total is decided after that, and Nix wins it**, by the execution
+side, not the plan. The chain is libcap → moby → docker. Nix starts moby
+at 38 s, next to bind. triskaidekaphile, in both variants, charged moby
+the whole machine (8.0 cores, learned from earlier runs) and held it
+until bind finished: moby started at 115 s (batch, r2), 118 s and 123 s
+(stream). That's 80 s of the critical path lost, against 5 s gained
+before it. In r1 the batch run charged moby 7.2 cores, got it in at 63 s,
+and was the faster of the two triskaidekaphile variants; in r2 both
+waited and the stream was 10.8 s faster than batch. Two rounds aren't
+enough to put a number on stream against batch; the admission rule is
+the bigger lever by far, and it's on the execution side (handed over in
+the report).
 
 ## What's next
 
