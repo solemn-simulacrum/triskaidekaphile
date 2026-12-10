@@ -31,6 +31,9 @@ pub enum Outcome {
     Failed,
     /// Never ran, because a dependency failed.
     Skipped,
+    /// Never ran, because no root turned out to need it: it was planned
+    /// while the evaluation was still going (`crate::stream`).
+    Unwanted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -302,12 +305,69 @@ impl Scheduler {
     /// order depends on them.
     pub fn set_ranks(&mut self, rank: Vec<Duration>) {
         assert_eq!(rank.len(), self.rank.len());
+        self.rekey(rank);
+    }
+
+    fn rekey(&mut self, rank: Vec<Duration>) {
         self.rank = rank;
         let ready: Vec<NodeId> = self.ready.iter().map(|&(_, n)| n).collect();
         self.ready = ready
             .into_iter()
             .map(|n| (Reverse(self.rank[n.ix()]), n))
             .collect();
+    }
+
+    /// Takes the nodes `plan` gained since this scheduler last saw it, with
+    /// the ranks of the whole plan (`crate::stream`). `Plan::append` keeps
+    /// every edge pointing at an older node, so no job already here waits
+    /// for a new one. A new job waits for what of its inputs is not done,
+    /// and is skipped at once if one of them failed.
+    pub fn grow(&mut self, plan: &Plan, rank: Vec<Duration>) {
+        assert_eq!(rank.len(), plan.nodes.len());
+        let from = self.state.len();
+        self.rekey(rank);
+        for (i, n) in plan.nodes.iter().enumerate().skip(from) {
+            let id = NodeId(i as u32);
+            self.deps_of.push(n.deps.clone());
+            self.dependents_of.push(Vec::new());
+            for d in &n.deps {
+                self.dependents_of[d.ix()].push(id);
+            }
+            self.is_build
+                .push(matches!(n.class, crate::plan::Class::Build { .. }));
+            self.runs.push(Vec::new());
+            let broken = n.deps.iter().any(|d| {
+                matches!(
+                    self.state[d.ix()],
+                    State::Done(Outcome::Failed | Outcome::Skipped | Outcome::Unwanted)
+                )
+            });
+            if broken {
+                self.state.push(State::Done(Outcome::Skipped));
+            } else {
+                self.left += 1;
+                // anything below `Done` reads as not done to `set_waiting`
+                self.state.push(State::Blocked { waiting: 0 });
+                self.set_waiting(id);
+            }
+        }
+    }
+
+    /// Drops jobs that turned out not to be needed. What has not started
+    /// never will; a running job finishes, since its output is as good
+    /// next time.
+    pub fn unwant(&mut self, nodes: &[NodeId]) {
+        for &n in nodes {
+            match self.state[n.ix()] {
+                State::Ready => {
+                    self.ready.remove(&(Reverse(self.rank[n.ix()]), n));
+                }
+                State::Blocked { .. } => {}
+                State::Running | State::Done(_) => continue,
+            }
+            self.state[n.ix()] = State::Done(Outcome::Unwanted);
+            self.left -= 1;
+        }
     }
 
     /// The jobs `admit` failed because no executor could take them.
@@ -955,4 +1015,73 @@ mod tests {
         assert_eq!(a[0].node, NodeId(0));
     }
 
+    /// `plan_of`'s nodes appended one at a time, as a stream adds them.
+    fn appended(p: &mut Plan, spec: &[(&str, K, &[usize])]) {
+        for n in plan_of(spec).nodes.into_iter().skip(p.nodes.len()) {
+            p.append(n);
+        }
+    }
+
+    #[test]
+    fn a_grown_job_waits_only_for_what_is_not_done() {
+        // a done, b running, then c arrives needing both, and d needing
+        // nothing
+        let spec: &[(&str, K, &[usize])] = &[("a", K::Build, &[]), ("b", K::Build, &[])];
+        let mut p = plan_of(spec);
+        let ests = [est(Lane::Cpu, 1000, 10); 4];
+        let mut s = Scheduler::new(&p, vec![Duration::ZERO; 2], &[CAP]);
+        assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()])).len(), 2);
+        s.complete(NodeId(0), true);
+        appended(
+            &mut p,
+            &[
+                ("a", K::Build, &[]),
+                ("b", K::Build, &[]),
+                ("c", K::Build, &[0, 1]),
+                ("d", K::Build, &[]),
+            ],
+        );
+        s.grow(&p, vec![Duration::ZERO; 4]);
+        assert_eq!(s.state(NodeId(2)), State::Blocked { waiting: 1 });
+        assert_eq!(s.state(NodeId(3)), State::Ready);
+        assert!(!s.finished());
+        assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()]))[0].node, NodeId(3));
+        s.complete(NodeId(1), true);
+        assert_eq!(s.state(NodeId(2)), State::Ready);
+    }
+
+    #[test]
+    fn a_job_grown_on_a_failure_is_skipped_at_once() {
+        let mut p = plan_of(&[("a", K::Build, &[])]);
+        let ests = [est(Lane::Cpu, 1000, 10); 2];
+        let mut s = Scheduler::new(&p, vec![Duration::ZERO], &[CAP]);
+        s.admit(first_fit(|n, _| ests[n.ix()]));
+        s.complete(NodeId(0), false);
+        assert!(s.finished());
+        appended(&mut p, &[("a", K::Build, &[]), ("b", K::Build, &[0])]);
+        s.grow(&p, vec![Duration::ZERO; 2]);
+        assert_eq!(s.state(NodeId(1)), State::Done(Outcome::Skipped));
+        assert!(s.finished());
+    }
+
+    #[test]
+    fn unwanted_jobs_that_have_not_started_never_will() {
+        // a runs, b is ready, c waits on a: none is wanted after all
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[]),
+            ("c", K::Build, &[0]),
+        ]);
+        let ests = [est(Lane::Cpu, 8000, 10); 3];
+        let mut s = Scheduler::new(&p, vec![Duration::from_secs(9), Duration::ZERO, Duration::ZERO], &[CAP]);
+        assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()])).len(), 1);
+        s.unwant(&[NodeId(0), NodeId(1), NodeId(2)]);
+        assert_eq!(s.state(NodeId(0)), State::Running);
+        assert_eq!(s.state(NodeId(1)), State::Done(Outcome::Unwanted));
+        assert_eq!(s.state(NodeId(2)), State::Done(Outcome::Unwanted));
+        assert_eq!(s.ready_count(), 0);
+        s.complete(NodeId(0), true);
+        assert!(s.finished());
+        assert_eq!(s.state(NodeId(2)), State::Done(Outcome::Unwanted));
+    }
 }

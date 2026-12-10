@@ -212,8 +212,9 @@ pub fn ask_all(
     subs: &[Substituter],
     paths: &[StorePath],
     agent: &ureq::Agent,
-) -> BTreeMap<StorePath, Answer> {
+) -> (BTreeMap<StorePath, Answer>, usize) {
     const WIDTH: usize = 64;
+    let requests = std::sync::atomic::AtomicUsize::new(0);
     /// What one substituter said about one path.
     #[derive(Clone)]
     enum Said {
@@ -239,6 +240,7 @@ pub fn ask_all(
                         continue;
                     }
                     let hash = &paths[p].base_name()[..32];
+                    requests.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let said = match agent.get(&format!("{}/{hash}.narinfo", subs[s].base)).call() {
                         Ok(r) => match r.into_string().ok().and_then(|t| substitutable_of(&t)) {
                             Some(info) => Said::Has(info),
@@ -257,7 +259,7 @@ pub fn ask_all(
         }
     });
     let heard = heard.into_inner().expect("answers");
-    paths
+    let answers = paths
         .iter()
         .enumerate()
         .map(|(p, path)| {
@@ -276,7 +278,8 @@ pub fn ask_all(
             }
             (path.clone(), answer)
         })
-        .collect()
+        .collect();
+    (answers, requests.into_inner())
 }
 
 /// What substituters said about paths, kept between runs, as the daemon
@@ -392,6 +395,26 @@ pub struct Caches<'a> {
     subs: Option<Vec<Substituter>>,
     agent: &'a ureq::Agent,
     seen: Mutex<Seen>,
+    stats: Mutex<AskStats>,
+}
+
+/// What asking the caches cost over a run, so a plan can say where its
+/// time went: a narinfo request is latency, 130 to 240 ms for a 404 from
+/// cache.nixos.org or cachix even on a kept-alive connection, so the number
+/// of rounds matters more than the number of paths.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct AskStats {
+    /// Calls to `Caches::ask`: rounds, each waiting for its slowest answer.
+    pub rounds: usize,
+    /// Paths answered from what was seen before.
+    pub remembered: usize,
+    /// Paths asked over HTTP.
+    pub asked: usize,
+    pub requests: usize,
+    /// Paths some cache did not answer about, left to the daemon.
+    pub unknown: usize,
+    /// Wall time spent in rounds that asked anything.
+    pub took: std::time::Duration,
 }
 
 impl<'a> Caches<'a> {
@@ -400,7 +423,12 @@ impl<'a> Caches<'a> {
             subs,
             agent,
             seen: Mutex::new(seen),
+            stats: Mutex::new(AskStats::default()),
         }
+    }
+
+    pub fn stats(&self) -> AskStats {
+        *self.stats.lock().expect("stats")
     }
 
     /// Whether `ask` answers at all.
@@ -431,17 +459,57 @@ impl<'a> Caches<'a> {
                 }
             }
         }
-        let asked = ask_all(subs, &ask, self.agent);
+        let t = std::time::Instant::now();
+        let (asked, requests) = if ask.is_empty() {
+            (BTreeMap::new(), 0)
+        } else {
+            ask_all(subs, &ask, self.agent)
+        };
         let mut seen = self.seen.lock().expect("seen");
+        let mut unknown = 0;
         for (p, a) in asked {
             match &a {
                 Answer::Cached(info) => seen.put(&p, Some(info)),
                 Answer::Nowhere => seen.put(&p, None),
-                Answer::Unknown => {}
+                Answer::Unknown => unknown += 1,
             }
             out.insert(p, a);
         }
+        let mut st = self.stats.lock().expect("stats");
+        st.rounds += 1;
+        st.remembered += paths.len() - ask.len();
+        st.asked += ask.len();
+        st.requests += requests;
+        st.unknown += unknown;
+        if !ask.is_empty() {
+            st.took += t.elapsed();
+            if std::env::var_os("TRISKAIDEKAPHILE_DEBUG_NARINFO").is_some() {
+                eprintln!(
+                    "narinfo round: {} paths, {} requests, {:.2}s",
+                    ask.len(),
+                    requests,
+                    t.elapsed().as_secs_f64()
+                );
+            }
+        }
         out
+    }
+
+    /// What was heard before about each of `paths`, asking nobody:
+    /// `Some(info)` a hit, `None` a miss. A path not heard about, or every
+    /// path when the caches cannot be asked from here, is left out.
+    pub fn remembered(
+        &self,
+        paths: &[StorePath],
+    ) -> BTreeMap<StorePath, Option<crate::worker::Substitutable>> {
+        if self.subs.is_none() {
+            return BTreeMap::new();
+        }
+        let seen = self.seen.lock().expect("seen");
+        paths
+            .iter()
+            .filter_map(|p| seen.get(p).map(|a| (p.clone(), a)))
+            .collect()
     }
 
     /// A hit the daemon found where a substituter did not answer here.

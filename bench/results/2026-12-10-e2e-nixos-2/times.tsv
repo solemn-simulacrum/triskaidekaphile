@@ -1,0 +1,9 @@
+round	variant	wall_s	first_build_s	changed_build_s	status
+warmup	nix	328.4	15.7	15.7	ok
+warmup	iets-stream	269.2	3.5	3.5	ok
+r1	nix	268.9	8.8	8.8	ok
+r1	iets-batch	286.7	12.0	12.0	ok
+r1	iets-stream	344.4	6.9	6.9	ok
+r2	iets-batch	330.9	8.3	8.3	ok
+r2	iets-stream	320.1	4.3	4.3	ok
+r2	nix	266.3	9.0	9.0	ok

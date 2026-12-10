@@ -14,7 +14,15 @@ triskaidekaphile build /nix/store/…-foo.drv                    # run it agains
 triskaidekaphile build --store /tmp/chroot /nix/store/…-foo.drv  # or a chroot store
 triskaidekaphile build --store daemon --store ssh-ng://host /nix/store/…-foo.drv  # or several
 triskaidekaphile build --store daemon --spare ssh-ng://desktop /nix/store/…-foo.drv  # plus what a desktop has idle
+bench/nix-feed.sh -A hello '<nixpkgs>' | triskaidekaphile stream   # build while it evaluates (experimental)
 ```
+
+`stream` takes derivations as the evaluator makes them, one JSON line
+each, and starts what is sure to be needed before the evaluation ends.
+iets does it natively with `IETS_DRV_FEED` (a local patch for now);
+[docs/research/evaluator-protocol.md](docs/research/evaluator-protocol.md)
+has the protocol, what else an evaluator could tell the scheduler, and
+what it measured.
 
 ## Why
 
