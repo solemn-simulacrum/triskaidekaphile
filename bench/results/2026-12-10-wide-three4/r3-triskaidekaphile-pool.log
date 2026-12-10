@@ -1,0 +1,98 @@
+executor daemon: 8 threads on 4 cores at speed 0.54, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 threads on 4 cores at speed 0.89, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+executor ssh-ng://saturn.tailaf2719.ts.net: 16 threads on 8 cores at speed 0.40, 25604 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+planned 778 derivations against daemon in 1.52s (0.03s reading them, 1.49s asking the store)
+prefetching 0 of 0 substitutes (0 worth it, 0 with a signed narinfo; 25.0 MB/s down, 150.0 MB/s unpack; 0.00s)
+place ncurses-6.6: local=wait 0.0+ship 0.0+run 90.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 145.2 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 61.8
+place zstd-1.5.7: local=wait 0.0+ship 0.0+run 52.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 78.1 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 31.0 (slack 24)
+place libxml2-2.15.4: local=wait 0.0+ship 0.0+run 44.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 67.7 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 27.5 (slack 30)
+place xz-5.8.4: local=wait 0.0+ship 0.0+run 39.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 61.2 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 25.2 (slack 34)
+place pcre2-10.49: local=wait 0.0+ship 0.0+run 30.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 55.5 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 24.3 (slack 40)
+place gmp-with-cxx-6.3.0: local=wait 0.0+ship 0.0+run 47.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 86.7 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 38.0 (slack 48)
+place findutils-4.11.0: local=wait 0.0+ship 0.0+run 61.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 116.6 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 57.6 (slack 55)
+place diffutils-3.12: local=wait 0.0+ship 0.0+run 60.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 111.2 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 48.7 (slack 55)
+place gnused-4.10: *local=wait 0.0+ship 0.0+run 54.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 77.0 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 61.7+harm 7.7 (slack 60)
+place patch-2.8.1: *local=wait 0.0+ship 0.0+run 48.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 72.8 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 51.6+harm 6.4 (slack 64)
+place jq-1.8.2: *local=wait 0.0+ship 0.0+run 33.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 61.6 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 30.3+harm 3.8 (slack 75)
+place libpng-apng-1.6.59: *local=wait 0.0+ship 0.0+run 29.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 51.8 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 31.4+harm 3.9 (slack 78)
+place bzip2-1.0.8: local=wait 0.0+ship 0.0+run 25.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 16.4 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 18.9+harm 2.4 (slack 85)
+place nettle-3.10.2: *local=wait 0.0+ship 0.0+run 39.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 43.1 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 23.5+harm 2.9 (slack 86)
+place file-5.48: local=wait 0.0+ship 0.0+run 43.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 36.0 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 20.3+harm 2.5 (slack 87)
+place expat-2.10.0: local=wait 0.0+ship 0.0+run 40.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 32.7 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 16.8+harm 2.1 (slack 88)
+place lz4-1.10.0: local=wait 29.8+ship 0.0+run 42.8 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 22.1 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 20.0+harm 9.1 (slack 89)
+place libffi-3.8.0: local=wait 0.0+ship 0.0+run 29.3 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 20.8 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 12.0+harm 1.5 (slack 90)
+place zlib-1.4: local=wait 29.8+ship 0.0+run 13.8 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 17.1 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.3+harm 0.3 (slack 97)
+[    0.0s] start build      ncurses-6.6 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      zstd-1.5.7 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      libxml2-2.15.4 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      xz-5.8.4 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      pcre2-10.49 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      gmp-with-cxx-6.3.0 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      findutils-4.11.0 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      diffutils-3.12 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    0.0s] start build      gnused-4.10 (0.9 cores) on daemon
+[    0.0s] start build      patch-2.8.1 (0.9 cores) on daemon
+[    0.0s] start build      jq-1.8.2 (1.0 cores) on daemon
+[    0.0s] start build      libpng-apng-1.6.59 (1.1 cores) on daemon
+[    0.0s] start build      bzip2-1.0.8 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      nettle-3.10.2 (4.1 cores) on daemon
+[    0.0s] start build      file-5.48 (1.4 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      expat-2.10.0 (1.9 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      lz4-1.10.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      libffi-3.8.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      zlib-1.4 (4.8 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    5.0s] race  jq-1.8.2 on ssh-ng://saturn.tailaf2719.ts.net: its best run needs ~61s more, here ~30s
+[    5.0s] race  file-5.48 on ssh-ng://saturn.tailaf2719.ts.net: its best run needs ~95s more, here ~23s
+[    5.0s] race  expat-2.10.0 on ssh-ng://saturn.tailaf2719.ts.net: its best run needs ~79s more, here ~21s
+[    5.0s] start race       jq-1.8.2 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    5.0s] start race       file-5.48 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[    5.0s] start race       expat-2.10.0 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   10.7s] done  build      zlib-1.4 in 10.7s (expected 6.9s, staged in 0.5s: 1 copied in 0.2s, 0 substituted in 0.0s) [1/27]
+[   23.5s] done  build      libffi-3.8.0 in 23.5s (expected 14.8s, staged in 0.3s: 1 copied in 0.0s, 0 substituted in 0.0s) [2/27]
+[   24.2s] done  build      nettle-3.10.2 in 24.2s (expected 36.3s) [3/27]
+[   28.3s] done  build      lz4-1.10.0 in 28.3s (expected 18.7s, staged in 0.4s: 1 copied in 0.1s, 0 substituted in 0.0s) [4/27]
+[   28.5s] done  build      bzip2-1.0.8 in 28.5s (expected 18.3s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [5/27]
+[   31.1s] stop  expat-2.10.0 on ssh-ng://callisto.tailaf2719.ts.net: it finished first on ssh-ng://saturn.tailaf2719.ts.net
+[   31.1s] done  build      expat-2.10.0 in 26.1s (expected 37.8s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [6/27]
+[   32.4s] stop  file-5.48 on ssh-ng://callisto.tailaf2719.ts.net: it finished first on ssh-ng://saturn.tailaf2719.ts.net
+[   32.4s] done  build      file-5.48 in 27.3s (expected 45.6s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [7/27]
+[   33.0s] done  build      xz-5.8.4 in 32.9s (expected 63.7s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [8/27]
+[   33.3s] done  build      pcre2-10.49 in 33.2s (expected 61.4s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [9/27]
+place gnugrep-3.12: local=wait 0.0+ship 0.5+run 60.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 93.1 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 40.8 (slack 63)
+[   33.3s] start build      gnugrep-3.12 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   34.6s] done  build      libxml2-2.15.4 in 34.5s (expected 69.4s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [10/27]
+place libxslt-1.1.45: local=wait 0.0+ship 0.5+run 26.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 35.0 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 16.0 (slack 86)
+[   34.6s] start build      libxslt-1.1.45 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   36.6s] stop  jq-1.8.2 on ssh-ng://saturn.tailaf2719.ts.net: it finished first on daemon
+[   36.6s] done  build      jq-1.8.2 in 36.6s (expected 62.0s) [11/27]
+[   36.8s] done  build      zstd-1.5.7 in 36.8s (expected 78.3s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [12/27]
+place libarchive-3.8.10: local=wait 0.0+ship 1.6+run 65.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 3.2+run 77.2 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 33.5 (slack 63)
+[   36.8s] start build      libarchive-3.8.10 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   36.9s] done  build      libpng-apng-1.6.59 in 36.9s (expected 55.1s) [13/27]
+[   55.0s] done  build      gmp-with-cxx-6.3.0 in 54.9s (expected 95.9s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [14/27]
+place mpfr-4.2.2: local=wait 0.0+ship 0.5+run 12.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 27.4 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 12.0 (slack 85)
+[   55.0s] start build      mpfr-4.2.2 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   55.1s] done  build      libxslt-1.1.45 in 20.5s (expected 40.3s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [15/27]
+[   57.3s] done  build      patch-2.8.1 in 57.2s (expected 90.3s) [16/27]
+[   63.9s] done  build      gnused-4.10 in 63.9s (expected 100.6s) [17/27]
+[   67.7s] done  build      diffutils-3.12 in 67.7s (expected 123.0s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [18/27]
+[   67.8s] done  build      mpfr-4.2.2 in 12.8s (expected 30.3s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [19/27]
+place libmpc-1.4.1: local=wait 0.0+ship 1.0+run 7.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 2.1+run 16.6 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 7.3 (slack 95)
+[   67.8s] start build      libmpc-1.4.1 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   71.0s] done  build      ncurses-6.6 in 71.0s (expected 156.0s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [20/27]
+place readline-8.3p3: local=wait 0.0+ship 0.5+run 25.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 37.6 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 17.3 (slack 12)
+[   71.1s] start build      readline-8.3p3 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[   73.7s] done  build      libmpc-1.4.1 in 5.9s (expected 18.4s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [21/27]
+[   79.0s] done  build      findutils-4.11.0 in 79.0s (expected 145.4s, staged in 0.3s: 1 copied in 0.0s, 0 substituted in 0.0s) [22/27]
+[   81.6s] done  build      libarchive-3.8.10 in 44.8s (expected 84.6s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [23/27]
+[   83.9s] done  build      gnugrep-3.12 in 50.6s (expected 103.1s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [24/27]
+[   88.8s] done  build      readline-8.3p3 in 17.7s (expected 43.7s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [25/27]
+place lua-5.4.9: local=wait 0.0+ship 0.5+run 19.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 14.9 *ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 0.0+run 8.0
+[   88.8s] start build      lua-5.4.9 (1.0 cores) on ssh-ng://saturn.tailaf2719.ts.net
+[  100.2s] done  build      lua-5.4.9 in 11.4s (expected 20.2s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [26/27]
+place triskaidekaphile-wide: *local=wait 0.0+ship 0.5+run 0.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.3+run 0.2 ssh:saturn.tailaf2719.ts.net=wait 0.0+ship 11.5+run 0.1
+[  100.2s] start build      triskaidekaphile-wide (0.8 cores) on daemon
+[  100.4s] done  build      triskaidekaphile-wide in 0.2s (expected 0.2s, staged in 0.1s: 3 copied in 0.1s, 0 substituted in 0.0s) [27/27]
+30 jobs in 100.4s, 0 failed, 0 skipped
+3 extra run(s) raced on other machines; 2 finished first
+/nix/store/wipzq65ccmgq4p7dzzd33pa5s3nk1zxh-triskaidekaphile-wide
