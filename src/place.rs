@@ -198,7 +198,29 @@ impl Placer<'_> {
         if e.is_spare() {
             est = shrink_to_room(est, view.free());
         }
-        let fits = est.charge.fits(view.used, view.cap);
+        // what the build will use: on a dedicated machine it gets every
+        // thread (`cores`), whatever it is charged
+        let uses_cpu = est.charge.cpu_milli;
+        let mut fits = est.charge.fits(view.used, view.cap);
+        if !fits && !e.is_spare() {
+            // Cpu is shared by time, so a build short of cpu starts now,
+            // charged what is free, and runs crowded (the run below is
+            // costed at its full use), where waiting for its whole charge
+            // could take until the longest build there ends. A big parallel
+            // build at the head of the critical path waited that way: moby
+            // was charged all 8 of luna's cores, started at 115-123 s behind
+            // bind where Nix started it at 38 s, and a NixOS rebuild on luna
+            // alone took 287-331 s against Nix's 266-269
+            // (docs/research/evaluator-protocol.md). Memory, network and
+            // disk still have to fit, and at least one core must be free.
+            let free = view.free().cpu_milli / 1000 * 1000;
+            let mut now = est;
+            now.charge.cpu_milli = free;
+            if free >= 1000 && now.charge.fits(view.used, view.cap) {
+                est = now;
+                fits = true;
+            }
+        }
         let wait = if fits {
             Duration::ZERO
         } else {
@@ -231,7 +253,7 @@ impl Placer<'_> {
         let speed = e.speed;
         // once it can start: with what runs there then, or now
         let used = view.used.cpu_milli.min(view.cap.cpu_milli);
-        let (before, after) = (crowding(e, used), crowding(e, used + est.charge.cpu_milli));
+        let (before, after) = (crowding(e, used), crowding(e, used + uses_cpu));
         let run = est.duration.mul_f64(speed * after);
         // ranks are speed-1.0 seconds; what is left of the critical path
         // runs, at best, on the fastest machine
@@ -612,6 +634,31 @@ mod tests {
             p.place(NodeId(0), &v),
             Placement::Run { on, .. } if on == ExecutorId::from_ix(0)
         ));
+    }
+
+    #[test]
+    fn a_build_short_of_cpu_starts_now_on_what_is_free() {
+        // both machines have 2 of 8 cores' charge free and the build wants
+        // 4: it starts now, charged the 2, instead of waiting for a whole 4
+        let (plan, execs, history) = (one_build(), executors(), History::default());
+        let holdings = Mutex::new(Holdings::new(2));
+        let paths = Arc::new(BTreeSet::new());
+        let inputs = move |_| NodeInputs {
+            paths: paths.clone(),
+        };
+        let subs = BTreeMap::new();
+        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let mut v = views(6000);
+        v[1].used.cpu_milli = 6000;
+        let Placement::Run { est, .. } = p.place(NodeId(0), &v) else {
+            panic!("waited for cpu with cores free")
+        };
+        assert_eq!(est.charge.cpu_milli, 2000);
+        // with less than a core free it waits: the machine is already
+        // overcommitted past its share
+        let mut v = views(7500);
+        v[1].used.cpu_milli = 7500;
+        assert!(matches!(p.place(NodeId(0), &v), Placement::Wait { .. }));
     }
 
     #[test]
