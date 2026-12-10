@@ -62,7 +62,8 @@ See [Milestone 2 status](#milestone-2-status).
 ## Bench numbers
 
 **Short version: across two machines, triskaidekaphile is 11% faster than `nix
-build` with the same build pool. On one machine, it is 12% slower.**
+build` with the same build pool. On one machine it is about even: 3.6% slower
+on the same builds (`local1`), 12% on the precompile bench.**
 
 **Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `roots1` at
 `41eb923`): 27 salted nixpkgs builds in chains and leaves, into luna's
