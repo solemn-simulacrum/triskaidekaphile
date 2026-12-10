@@ -61,29 +61,46 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across three machines, triskaidekaphile is 41% faster than
-`nix build` with the same build pool (Nix takes 1.69x as long), and across
-two, 11%. On one machine it is about even: 3.6% slower on the same builds
-(`local1`), 12% on the precompile bench.**
+**Short version: across three machines, triskaidekaphile is 15% faster than
+`nix build` given every machine at its full size (Nix takes 1.17x as long),
+and 39% faster than `nix build` with the build pool as it is configured
+here, where saturn, a desktop, is listed at 4 jobs (1.65x). Across two
+machines, 11%. On one machine it is about even: 3.6% slower on the same
+builds (`local1`), 12% on the precompile bench.**
 
-**Wide, three machines** (set `three3` at `31fa3ec`): the same bench with
-saturn (i7-10700K, 8 cores, 16 threads, NVMe, a desktop at its login
-screen) added to luna and Callisto, for both.
+**Wide, three machines**: the same bench with saturn (i7-10700K, 8 cores,
+16 threads, NVMe, a desktop at its login screen) added to luna and
+Callisto, for both. Against Nix with every machine's max-jobs at its thread
+count (set `full1` at `989fc02`, variant `nix-pool-full`):
 
 | | r1 | r2 | r3 | r4 | r5 | mean |
 |---|---|---|---|---|---|---|
-| `nix build`, build pool | 176.9 | 183.0 | 190.6 | 181.1 | 175.8 | 181.5 |
-| triskaidekaphile | 109.0 | 110.4 | 106.6 | 108.4 | 102.1 | **107.3** |
+| `nix build`, max-jobs = threads | 120.5 | 120.2 | 120.2 | 120.0 | 120.4 | 120.3 |
+| triskaidekaphile | 111.0 | 103.3 | 102.9 | 99.3 | 97.4 | **102.8** |
 
-Nix's pool lists saturn at 4 jobs and lowers that as saturn's load rises,
-so it got 8-13 of the 27 builds. triskaidekaphile reads how much of saturn
-is free and put 19-22 builds there. The two sets before it found what was
-in the way: comparing machines by one ratio, when small builds run as fast
-on luna as on saturn and big ones half as fast (`three1`, fixed in
-703e548), and about 20 ssh connections to saturn at t=0 tripping sshd's
-`MaxStartups`, which took saturn out of 3 of 5 runs (`three2`, fixed in
-31fa3ec). `three1` had 133.6 s against 177.2 s, `three2` 137.5 against
-180.6.
+Against the build pool as nixconf deploys it (set `three6` at `2bfc88f`):
+
+| | r1 | r2 | r3 | r4 | r5 | mean |
+|---|---|---|---|---|---|---|
+| `nix build`, build pool | 174.5 | 189.5 | 175.8 | 176.3 | 185.6 | 180.3 |
+| triskaidekaphile | 105.9 | 112.7 | 106.3 | 106.4 | 116.6 | **109.6** |
+
+Most of the gap to the deployed pool is its configuration: saturn at 4
+jobs, lowered further as its load rises, so Nix sent it 8-14 of the 27
+builds. triskaidekaphile reads how much of each machine is free and put
+17-19 there. The rest is scheduling: the critical path (ncurses ->
+readline -> lua) kept on the machine whose own record says it is fastest,
+hedged on a second machine when it starts somewhere less certain, and
+leaves with slack kept off it.
+
+Six sets on three machines found what was in the way, each fixed and
+measured (`bench/results/2026-12-10-wide-three*/NOTES.md`): comparing
+machines by one ratio when small builds run as fast on luna as on saturn
+and big ones half as fast (`three1`); about 20 ssh connections at t=0
+tripping sshd's `MaxStartups` and losing saturn for the run (`three2`);
+crowding counted by threads, not cores (`three2`); every job placed by its
+own finish time, slack or not (`three3`, `three4`); a machine that never
+built a package winning on a guess over one that had (`three5`).
 
 **Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `roots1` at
 `41eb923`): 27 salted nixpkgs builds in chains and leaves, into luna's
