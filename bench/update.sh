@@ -12,6 +12,7 @@
 #   tk      iets eval-jobs over the same toplevels, then triskaidekaphile
 #           build of their .drv files with --store ssh-ng:// for each host
 #   tk-noprefetch  tk with --no-prefetch (TK_UPDATE_VARIANTS picks the set)
+#   tk-prefetch-all  tk prefetching every substitute it can
 #
 # Repeating a real workload needs the store back where it was: before the
 # first run the valid paths of luna and of every builder are listed, and
@@ -117,16 +118,18 @@ run() {
     nix)
       (cd "$checkout" && nix build --no-link --builders "$(IFS=';'; echo "${nix_builders[*]}")" "${attrs[@]}") >"$log" 2>&1 || status=FAILED
       ;;
-    tk | tk-noprefetch)
+    tk | tk-noprefetch | tk-prefetch-all)
       # eval-jobs to the end, then the batch planner: the stream planner
       # mis-planned this workload (stream.rs, 1,389 builds against Nix's 189)
       local drvs extra=()
       # the daemon substitutes everything itself, as Nix's does: prefetching
       # writes a NAR twice (cache dir, then the store), update-3
       [ "$variant" = tk-noprefetch ] && extra=(--no-prefetch)
+      local pf=
+      [ "$variant" = tk-prefetch-all ] && pf=all
       drvs=$("$iets" eval-jobs --impure -E "$expr" 2>"$log.eval" | jq -r '.drvPath // empty')
       # shellcheck disable=SC2086
-      "$tk" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
+      TRISKAIDEKAPHILE_PREFETCH=$pf "$tk" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
         || status=FAILED
       ;;
   esac
