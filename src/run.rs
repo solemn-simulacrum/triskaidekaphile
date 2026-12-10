@@ -23,6 +23,7 @@ use crate::sched::{Admission, ExecutorId, Health, Outcome, Scheduler, State};
 use crate::stage::{self, Holdings, Sources, Staged};
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, StorePath};
+use crate::stream::Growth;
 use crate::worker::{self, DerivedPath, Options};
 
 /// One finished job, as `--trace` writes it.
@@ -56,6 +57,8 @@ pub struct Report {
     pub trace: Vec<TraceEntry>,
     pub failed: Vec<(String, String)>,
     pub skipped: usize,
+    /// Planned while the evaluation went on, and needed by no root.
+    pub unwanted: usize,
     pub wall: Duration,
     /// Copying the roots' outputs home from where they were built.
     pub return_home: Staged,
@@ -150,7 +153,11 @@ fn lose(
             .filter(|&n| {
                 outputs(n).iter().any(|p| roots.contains(p))
                     || plan.node(n).dependents.iter().any(|d| {
-                        reopen.contains(d) || sched.state(*d) != State::Done(Outcome::Succeeded)
+                        reopen.contains(d)
+                            || !matches!(
+                                sched.state(*d),
+                                State::Done(Outcome::Succeeded | Outcome::Unwanted)
+                            )
                     })
             })
             .collect();
@@ -337,6 +344,12 @@ fn remaining(ran: Duration, expected: Duration) -> Duration {
 /// room (its sampler's period) and stragglers change with time alone.
 const TICK: Duration = Duration::from_secs(5);
 
+/// How soon the driver looks at the evaluator's feed again with no job
+/// ending. A build that is ready waits at most this long to start; the
+/// feed's batches are the store round trips of a few derivations, so a
+/// shorter tick only spins.
+const FEED_TICK: Duration = Duration::from_millis(50);
+
 /// Attempts at one job before a broken connection counts as its failure:
 /// enough to ride out one lost machine and a stale connection to another.
 const MAX_ATTEMPTS: u32 = 3;
@@ -427,8 +440,9 @@ pub struct Prefetching<'a> {
 }
 
 pub struct Driver<'a> {
-    pub plan: &'a Plan,
-    pub drvs: &'a BTreeMap<DrvPath, Derivation>,
+    /// Grows while the run goes when `feed` is given.
+    pub plan: &'a mut Plan,
+    pub drvs: &'a mut BTreeMap<DrvPath, Derivation>,
     /// The first is home: where the plan was made and the roots must end up.
     pub executors: &'a [Executor],
     /// The local daemon, where the `.drv` files are. Never given work.
@@ -442,6 +456,87 @@ pub struct Driver<'a> {
     pub rank: Vec<Duration>,
     pub quiet: bool,
     pub prefetch: Option<Prefetching<'a>>,
+    /// More of the plan, while an evaluator still hands derivations over
+    /// (`crate::stream`). The run ends when the plan is done and the last
+    /// growth came.
+    pub feed: Option<mpsc::Receiver<Growth>>,
+}
+
+/// What a job reads: its `.drv` closure and its inputs' outputs. Cached, as
+/// the placer asks for every ready job on every round.
+fn need_of(
+    needs: &mut BTreeMap<NodeId, Arc<BTreeSet<StorePath>>>,
+    plan: &Plan,
+    drvs: &BTreeMap<DrvPath, Derivation>,
+    node: NodeId,
+) -> Arc<BTreeSet<StorePath>> {
+    needs
+        .entry(node)
+        .or_insert_with(|| {
+            Arc::new(match plan.node(node).class.drv() {
+                Some(d) => {
+                    let mut s = stage::drv_closure(drvs, d);
+                    for (input, outs) in &drvs[d].input_drvs {
+                        s.extend(outs.iter().filter_map(|o| drvs[input].outputs.path(o).cloned()));
+                    }
+                    s
+                }
+                None => BTreeSet::new(),
+            })
+        })
+        .clone()
+}
+
+/// The paths of the plan's substitutes from node `from` on, with their
+/// download sizes.
+fn substitutes(plan: &Plan, from: usize) -> impl Iterator<Item = (StorePath, u64)> + '_ {
+    plan.nodes[from..].iter().filter_map(|n| match &n.class {
+        Class::Substitute {
+            path,
+            download_bytes,
+            ..
+        } => Some((path.clone(), *download_bytes)),
+        _ => None,
+    })
+}
+
+/// What each store already holds of `paths`, and how big each is, so the
+/// first placements cost real shipping and not a guess. The sizes come
+/// from the local daemon, where the `.drv` files and sources are: an
+/// unknown size is a 20 MiB guess, and a few hundred sources guessed that
+/// way swamp the estimate.
+fn survey(executors: &[Executor], local: &Executor, holdings: &Mutex<Holdings>, paths: BTreeSet<StorePath>) {
+    let all: Vec<StorePath> = paths.into_iter().collect();
+    if all.is_empty() {
+        return;
+    }
+    let infos = local.checkout().and_then(|mut c| {
+        let v = c.query_path_infos(&all);
+        local.give_back(c);
+        v
+    });
+    match infos {
+        Ok(v) => {
+            let mut h = holdings.lock().expect("holdings");
+            for (p, info) in all.iter().zip(v) {
+                if let Some(info) = info {
+                    h.learn(p.clone(), info);
+                }
+            }
+        }
+        Err(err) => eprintln!("triskaidekaphile: asking the local daemon for path sizes: {err}"),
+    }
+    for (i, e) in executors.iter().enumerate() {
+        let valid = e.checkout().and_then(|mut c| {
+            let v = c.query_valid_paths(&all, false);
+            e.give_back(c);
+            v
+        });
+        match valid {
+            Ok(v) => holdings.lock().expect("holdings").mark(ExecutorId::from_ix(i), v),
+            Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
+        }
+    }
 }
 
 impl Driver<'_> {
@@ -457,6 +552,7 @@ impl Driver<'_> {
             rank,
             quiet,
             prefetch,
+            mut feed,
         } = self;
         let prefetch = prefetch.as_ref();
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
@@ -467,47 +563,11 @@ impl Driver<'_> {
             local,
             caches: Some(caches),
         };
-        let sub_bytes: BTreeMap<StorePath, u64> = plan
-            .nodes
-            .iter()
-            .filter_map(|n| match &n.class {
-                Class::Substitute {
-                    path,
-                    download_bytes,
-                    ..
-                } => Some((path.clone(), *download_bytes)),
-                _ => None,
-            })
-            .collect();
-        let substitutable: BTreeSet<StorePath> = plan
-            .nodes
-            .iter()
-            .filter_map(|n| match &n.class {
-                Class::Substitute { path, .. } => Some(path.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut sub_bytes: BTreeMap<StorePath, u64> = substitutes(plan, 0).collect();
+        // shared with the job threads, so replaced, not changed, as the
+        // plan grows
+        let mut substitutable: Arc<BTreeSet<StorePath>> = Arc::new(sub_bytes.keys().cloned().collect());
         let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
-        let mut need_of = |node: NodeId| -> Arc<BTreeSet<StorePath>> {
-            needs
-                .entry(node)
-                .or_insert_with(|| {
-                    Arc::new(match plan.node(node).class.drv() {
-                        Some(d) => {
-                            let mut s = stage::drv_closure(drvs, d);
-                            for (input, outs) in &drvs[d].input_drvs {
-                                s.extend(
-                                    outs.iter()
-                                        .filter_map(|o| drvs[input].outputs.path(o).cloned()),
-                                );
-                            }
-                            s
-                        }
-                        None => BTreeSet::new(),
-                    })
-                })
-                .clone()
-        };
         let home = ExecutorId::from_ix(0);
         let mut estimates = estimates;
         let links: Vec<crate::cost::Seat> = executors
@@ -519,51 +579,11 @@ impl Driver<'_> {
             })
             .collect();
 
-        // what each store already holds of every node's inputs, so the
-        // first placements cost real shipping and not a guess
         if executors.len() > 1 {
             let all: BTreeSet<StorePath> = (0..plan.nodes.len())
-                .flat_map(|i| {
-                    need_of(NodeId(i as u32))
-                        .iter()
-                        .cloned()
-                        .collect::<Vec<_>>()
-                })
+                .flat_map(|i| need_of(&mut needs, plan, drvs, NodeId(i as u32)).iter().cloned().collect::<Vec<_>>())
                 .collect();
-            let all: Vec<StorePath> = all.into_iter().collect();
-            // and how big each is, from the local daemon where the `.drv`
-            // files and sources are: an unknown size is a 20 MiB guess, and
-            // a few hundred sources guessed that way swamp the estimate
-            let infos = local.checkout().and_then(|mut c| {
-                let v = c.query_path_infos(&all);
-                local.give_back(c);
-                v
-            });
-            match infos {
-                Ok(v) => {
-                    let mut h = holdings.lock().expect("holdings");
-                    for (p, info) in all.iter().zip(v) {
-                        if let Some(info) = info {
-                            h.learn(p.clone(), info);
-                        }
-                    }
-                }
-                Err(err) => eprintln!("triskaidekaphile: asking the local daemon for path sizes: {err}"),
-            }
-            for (i, e) in executors.iter().enumerate() {
-                let valid = e.checkout().and_then(|mut c| {
-                    let v = c.query_valid_paths(&all, false);
-                    e.give_back(c);
-                    v
-                });
-                match valid {
-                    Ok(v) => holdings
-                        .lock()
-                        .expect("holdings")
-                        .mark(ExecutorId::from_ix(i), v),
-                    Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
-                }
-            }
+            survey(executors, local, &holdings, all);
         }
 
         let t0 = Instant::now();
@@ -579,7 +599,62 @@ impl Driver<'_> {
         let mut next_ticket = 0u64;
 
         thread::scope(|s| {
-            while !sched.finished() {
+            while !(sched.finished() && feed.is_none()) {
+                // what the evaluator handed over since the last round
+                if let Some(rx) = &feed {
+                    let from = plan.nodes.len();
+                    let mut unwanted: Option<Vec<NodeId>> = None;
+                    loop {
+                        match rx.try_recv() {
+                            Ok(g) => {
+                                assert_eq!(g.first as usize, plan.nodes.len(), "growths out of order");
+                                for n in g.nodes {
+                                    plan.append(n);
+                                }
+                                drvs.extend(g.drvs);
+                                plan.root_outputs.extend(g.root_outputs);
+                                if g.last.is_some() {
+                                    unwanted = g.last;
+                                    break;
+                                }
+                            }
+                            Err(mpsc::TryRecvError::Empty) => break,
+                            Err(mpsc::TryRecvError::Disconnected) => {
+                                eprintln!("triskaidekaphile: the evaluator's feed ended without a last growth");
+                                unwanted = Some((0..plan.nodes.len() as u32).map(NodeId).collect());
+                                break;
+                            }
+                        }
+                    }
+                    if plan.nodes.len() > from {
+                        estimates = crate::cost::estimate_all(plan, history, &links);
+                        sched.grow(plan, crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration));
+                        attempts.resize(plan.nodes.len(), 0);
+                        total += plan.nodes.len() - from;
+                        let new: Vec<(StorePath, u64)> = substitutes(plan, from).collect();
+                        if !new.is_empty() {
+                            let mut all = (*substitutable).clone();
+                            all.extend(new.iter().map(|(p, _)| p.clone()));
+                            substitutable = Arc::new(all);
+                            sub_bytes.extend(new);
+                        }
+                        if executors.len() > 1 {
+                            let paths: BTreeSet<StorePath> = (from..plan.nodes.len())
+                                .flat_map(|i| {
+                                    need_of(&mut needs, plan, drvs, NodeId(i as u32)).iter().cloned().collect::<Vec<_>>()
+                                })
+                                .collect();
+                            survey(executors, local, &holdings, paths);
+                        }
+                    }
+                    if let Some(unwanted) = unwanted {
+                        sched.unwant(&unwanted);
+                        feed = None;
+                        if sched.finished() {
+                            break;
+                        }
+                    }
+                }
                 // what each machine has free now, its owner's use and any
                 // build over-running its charge taken out
                 for (i, e) in executors.iter().enumerate() {
@@ -682,7 +757,7 @@ impl Driver<'_> {
                             .map(|i| NodeId(i as u32))
                             .filter(|&n| sched.state(n) == State::Ready)
                             .chain(raceable.iter().map(|&(n, _)| n))
-                            .map(|n| (n, need_of(n)))
+                            .map(|n| (n, need_of(&mut needs, plan, drvs, n)))
                             .collect()
                     } else {
                         BTreeMap::new()
@@ -848,10 +923,10 @@ impl Driver<'_> {
                         crowd,
                         cancel: cancel.clone(),
                     });
-                    let need = need_of(node);
+                    let need = need_of(&mut needs, plan, drvs, node);
                     let req = request(&n.class);
                     let (tx, holdings, sources, substitutable) =
-                        (tx.clone(), &holdings, &sources, &substitutable);
+                        (tx.clone(), &holdings, &sources, Arc::clone(&substitutable));
                     s.spawn(move || {
                         let started = t0.elapsed();
                         let (staged, result) = if let Class::Prefetch { path, .. } = &class {
@@ -866,7 +941,7 @@ impl Driver<'_> {
                                 .map_err(|e| JobError::Failed(format!("prefetch: {e}")));
                             (Staged::default(), r)
                         } else {
-                            match stage::stage(sources, on, &need, substitutable, holdings) {
+                            match stage::stage(sources, on, &need, &substitutable, holdings) {
                                 Ok(st) => (st, build(exec, &opts, &req, &cancel)),
                                 Err(e) => (
                                     Staged::default(),
@@ -888,16 +963,18 @@ impl Driver<'_> {
                         });
                     });
                 }
-                if sched.finished() {
+                if sched.finished() && feed.is_none() {
                     break;
                 }
                 assert!(
-                    sched.running() > 0 || executors.iter().any(|e| e.watch.is_some()),
+                    sched.running() > 0 || executors.iter().any(|e| e.watch.is_some()) || feed.is_some(),
                     "scheduler admitted nothing and nothing runs"
                 );
                 // a watched machine's room and a straggler change with no job
-                // ending, so the loop also wakes on a tick
-                let mut d = match rx.recv_timeout(TICK) {
+                // ending, so the loop also wakes on a tick, and on a short one
+                // while the evaluator may hand more over
+                let tick = if feed.is_some() { FEED_TICK } else { TICK };
+                let mut d = match rx.recv_timeout(tick) {
                     Ok(d) => d,
                     Err(mpsc::RecvTimeoutError::Timeout) => continue,
                     Err(e) => panic!("job threads gone: {e}"),
@@ -1093,10 +1170,10 @@ impl Driver<'_> {
                                     .mark(d.on, outs.iter().cloned());
                                 if d.on != home && goes_home(plan, d.node, &outs) {
                                     let (holdings, sources, substitutable) =
-                                        (&holdings, &sources, &substitutable);
+                                        (&holdings, &sources, Arc::clone(&substitutable));
                                     s.spawn(move || {
                                         if let Err(e) =
-                                            stage::stage(sources, home, &outs, substitutable, holdings)
+                                            stage::stage(sources, home, &outs, &substitutable, holdings)
                                         {
                                             // the consumer's own staging tries again
                                             eprintln!("triskaidekaphile: copying outputs home early: {e}");
@@ -1161,6 +1238,9 @@ impl Driver<'_> {
         }
         report.skipped = (0..plan.nodes.len())
             .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Skipped))
+            .count();
+        report.unwanted = (0..plan.nodes.len())
+            .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Unwanted))
             .count();
         report.wall = t0.elapsed();
         report

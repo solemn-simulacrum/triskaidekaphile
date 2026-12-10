@@ -114,6 +114,43 @@ pub struct Node {
     pub dependents: Vec<NodeId>,
 }
 
+impl Node {
+    /// A fetch or build of `drv`.
+    pub fn run(class: Class, drv: &Derivation, deps: Vec<NodeId>) -> Node {
+        Node {
+            class,
+            pname: drv.pname.clone(),
+            shape: Some(drv.shape),
+            system: drv.system.clone(),
+            features: drv.required_features.clone(),
+            parallel: drv.parallel,
+            prefer_local: drv.prefer_local,
+            deps,
+            dependents: Vec::new(),
+        }
+    }
+
+    /// The daemon substituting `path`.
+    pub fn substitute(path: &StorePath, s: &Substitutable, deps: Vec<NodeId>) -> Node {
+        Node {
+            class: Class::Substitute {
+                path: path.clone(),
+                download_bytes: s.download_size,
+                nar_bytes: s.nar_size,
+                via: Via::Upstream,
+            },
+            pname: pname_of(path.name()).to_string(),
+            shape: None,
+            system: String::new(),
+            features: Default::default(),
+            parallel: false,
+            prefer_local: false,
+            deps,
+            dependents: Vec::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Plan {
     pub nodes: Vec<Node>,
@@ -138,6 +175,25 @@ impl Plan {
     fn push(&mut self, n: Node) -> NodeId {
         self.nodes.push(n);
         NodeId(self.nodes.len() as u32 - 1)
+    }
+
+    /// Adds a node whose `deps` are final and name only nodes already in
+    /// the plan, and fills in their `dependents`. This is how a plan grows
+    /// while it runs (`crate::stream`): no node there ever gains a
+    /// dependency, so nothing already admitted can find itself waiting.
+    pub fn append(&mut self, mut n: Node) -> NodeId {
+        let id = NodeId(self.nodes.len() as u32);
+        assert!(
+            n.deps.iter().all(|d| *d < id),
+            "{} depends on a node not in the plan",
+            n.class.name()
+        );
+        n.dependents.clear();
+        for &d in &n.deps {
+            self.nodes[d.ix()].dependents.push(id);
+        }
+        self.nodes.push(n);
+        id
     }
 
     fn edge(&mut self, from: NodeId, to: NodeId) {
@@ -267,17 +323,7 @@ pub fn plan<Q: StoreQuery>(
                         wanted,
                     }
                 };
-                Decision::Run(out.push(Node {
-                    class,
-                    pname: drv.pname.clone(),
-                    shape: Some(drv.shape),
-                    system: drv.system.clone(),
-                    features: drv.required_features.clone(),
-                    parallel: drv.parallel,
-                    prefer_local: drv.prefer_local,
-                    deps: Vec::new(),
-                    dependents: Vec::new(),
-                }))
+                Decision::Run(out.push(Node::run(class, drv, Vec::new())))
             };
             decided.insert(d, decision);
             for input in drv.input_drvs.keys() {
@@ -294,22 +340,7 @@ pub fn plan<Q: StoreQuery>(
     close_substitutes(&mut info, q)?;
     let mut sub_node: BTreeMap<StorePath, NodeId> = BTreeMap::new();
     for (path, s) in &info {
-        let id = out.push(Node {
-            class: Class::Substitute {
-                path: path.clone(),
-                download_bytes: s.download_size,
-                nar_bytes: s.nar_size,
-                via: Via::Upstream,
-            },
-            pname: pname_of(path.name()).to_string(),
-            shape: None,
-            system: String::new(),
-            features: Default::default(),
-            parallel: false,
-            prefer_local: false,
-            deps: Vec::new(),
-            dependents: Vec::new(),
-        });
+        let id = out.push(Node::substitute(path, s, Vec::new()));
         sub_node.insert(path.clone(), id);
     }
     for (path, s) in &info {

@@ -11,12 +11,20 @@ use triskaidekaphile::history::{History, Tier};
 use triskaidekaphile::plan::{self, Class, NodeId, Plan};
 use triskaidekaphile::run::Driver;
 use triskaidekaphile::store::{self, path::DrvPath};
+use triskaidekaphile::stream;
 use triskaidekaphile::worker::Transport;
 
 const USAGE: &str = "\
-usage: triskaidekaphile plan  [options] DRV...
-       triskaidekaphile build [options] DRV...
+usage: triskaidekaphile plan   [options] DRV...
+       triskaidekaphile build  [options] DRV...
+       triskaidekaphile stream [options] < LINES
        triskaidekaphile nah [MINUTES]
+
+stream: build while an evaluator is still evaluating. Reads one JSON object
+per line on stdin: {\"drv\": PATH} as each derivation is in the store,
+{\"want\": PATH, \"outputs\": [...]} for each root, then {\"eof\": true}.
+nix-eval-jobs lines ({\"attr\": ..., \"drvPath\": ...}) are roots too.
+docs/research/evaluator-protocol.md has the protocol and the iets side.
 
 nah: on a machine lending itself to builds, stop them and lend nothing for
 MINUTES (default 60; 0 lends again). What ran here starts over elsewhere.
@@ -60,6 +68,8 @@ struct Args {
 enum Cmd {
     Plan,
     Build,
+    /// The derivations come on stdin, while they are being made.
+    Stream,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -67,6 +77,7 @@ fn parse_args() -> Result<Args, String> {
     let cmd = match it.next().as_deref() {
         Some("plan") => Cmd::Plan,
         Some("build") => Cmd::Build,
+        Some("stream") => Cmd::Stream,
         _ => return Err(USAGE.into()),
     };
     let mut a = Args {
@@ -109,8 +120,10 @@ fn parse_args() -> Result<Args, String> {
             s => a.drvs.push(DrvPath::parse(s).map_err(|e| e.to_string())?),
         }
     }
-    if a.drvs.is_empty() {
-        return Err(USAGE.into());
+    match (&a.cmd, a.drvs.is_empty()) {
+        (Cmd::Stream, false) => return Err("stream reads its derivations from stdin".into()),
+        (Cmd::Plan | Cmd::Build, true) => return Err(USAGE.into()),
+        _ => {}
     }
     if a.stores.is_empty() {
         a.stores.push("daemon".into());
@@ -403,8 +416,11 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     let mut history = History::load(&args.history);
 
     let agent = triskaidekaphile::prefetch::agent();
+    if args.cmd == Cmd::Stream {
+        return stream_main(&args, &executors, &local, &mut history, &agent);
+    }
     let t = std::time::Instant::now();
-    let drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
+    let mut drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
     let read = t.elapsed();
     // a home on this machine substitutes from this machine's nix.conf
     let subs = (executors[0].host == "local")
@@ -550,8 +566,8 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     }
 
     let report = Driver {
-        plan: &plan,
-        drvs: &drvs,
+        plan: &mut plan,
+        drvs: &mut drvs,
         executors: &executors,
         local: &local,
         history: &mut history,
@@ -564,10 +580,83 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
             infos: &infos,
             agent: &agent,
         }),
+        feed: None,
     }
     .run();
     drop(roots);
+    finish(&args, &report, &plan, &mut history, &caches)
+}
 
+/// Builds what an evaluator hands over on stdin while it evaluates
+/// (`triskaidekaphile::stream`). No prefetching: whether a NAR is worth
+/// fetching early is decided on the whole plan, which is not known yet.
+fn stream_main(
+    args: &Args,
+    executors: &[Executor],
+    local: &Executor,
+    history: &mut History,
+    agent: &ureq::Agent,
+) -> Result<ExitCode, String> {
+    let subs = (executors[0].host == "local")
+        .then(|| triskaidekaphile::prefetch::daemon_substituters(agent))
+        .flatten();
+    let caches = triskaidekaphile::prefetch::Caches::new(
+        subs,
+        agent,
+        triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
+    );
+    let links: Vec<cost::Seat> = executors
+        .iter()
+        .map(|e| cost::Seat {
+            host: &e.host,
+            cap: e.cap,
+            speed: e.speed,
+        })
+        .collect();
+    let mut plan = Plan::default();
+    let mut drvs = BTreeMap::new();
+    let estimates = cost::estimate_all(&plan, history, &links);
+    let t0 = std::time::Instant::now();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (report, fed) = std::thread::scope(|s| {
+        let (home, cache) = (&executors[0], &caches);
+        let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, cache, t0, tx));
+        let report = Driver {
+            plan: &mut plan,
+            drvs: &mut drvs,
+            executors,
+            local,
+            history: &mut *history,
+            estimates,
+            caches: &caches,
+            rank: Vec::new(),
+            quiet: args.quiet,
+            prefetch: None,
+            feed: Some(rx),
+        }
+        .run();
+        (report, feeder.join().expect("the feed thread"))
+    });
+    // the run is over, so the temp roots can go
+    drop(fed.roots);
+    for why in &fed.failures {
+        eprintln!("failed: {why}");
+    }
+    if report.unwanted > 0 {
+        eprintln!("{} planned job(s) were not needed by any root and did not run", report.unwanted);
+    }
+    let code = finish(args, &report, &plan, history, &caches)?;
+    Ok(if fed.failures.is_empty() { code } else { ExitCode::FAILURE })
+}
+
+/// Saves what the run learned and says how it went.
+fn finish(
+    args: &Args,
+    report: &triskaidekaphile::run::Report,
+    plan: &Plan,
+    history: &mut History,
+    caches: &triskaidekaphile::prefetch::Caches<'_>,
+) -> Result<ExitCode, String> {
     if let Err(e) = caches.save() {
         eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
     }

@@ -15,4 +15,5 @@ pub mod sched;
 pub mod load;
 pub mod stage;
 pub mod store;
+pub mod stream;
 pub mod worker;
