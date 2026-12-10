@@ -76,21 +76,35 @@ valid home >"$out/before-home.txt"
 for b in $builders; do valid "$b" >"$out/before-$b.txt"; done
 wc -l "$out"/before-*.txt >&2
 
+# One pass leaves what something still holds. Some of it lets go within
+# seconds (the daemon's temporary roots outlive a client briefly), so: delete,
+# wait, look again. What is still there after that is in use by other work
+# on the machine: luna runs other sessions whose dev shells share paths with
+# a NixOS closure (nodejs, its libraries; about 1,200 paths in update-2).
+# Those cannot go, and every later run of either variant finds them, so they
+# join the baseline, and the count is logged.
 restore() {
-  local m list n
+  local m n left try
   for m in home $builders; do
-    list=$(mktemp)
-    comm -13 "$out/before-$m.txt" <(valid "$m") >"$list"
-    n=$(wc -l <"$list")
-    if [ "$n" -gt 0 ]; then
+    n=$(comm -13 "$out/before-$m.txt" <(valid "$m") | wc -l)
+    for try in 1 2 3; do
+      comm -13 "$out/before-$m.txt" <(valid "$m") >"$out/added-$m.txt"
+      [ -s "$out/added-$m.txt" ] || break
       if [ "$m" = home ]; then
-        xargs -r nix-store --delete <"$list" >/dev/null 2>&1 || true
+        xargs -r nix-store --delete <"$out/added-$m.txt" >/dev/null 2>&1 || true
       else
-        ssh "$m" 'xargs -r nix-store --delete >/dev/null 2>&1 || true' <"$list"
+        ssh "$m" 'xargs -r nix-store --delete >/dev/null 2>&1 || true' <"$out/added-$m.txt"
       fi
+      sleep 5
+    done
+    comm -13 "$out/before-$m.txt" <(valid "$m") >"$out/held-$m.txt"
+    left=$(wc -l <"$out/held-$m.txt")
+    echo "  $m: $n paths added by the run, $left held by other work (now baseline)" >&2
+    if [ "$left" -gt 0 ]; then
+      sort -mu "$out/before-$m.txt" "$out/held-$m.txt" >"$out/before-$m.new"
+      mv "$out/before-$m.new" "$out/before-$m.txt"
     fi
-    echo "  $m: $n paths added by the run, $(comm -13 "$out/before-$m.txt" <(valid "$m") | wc -l) left after deleting" >&2
-    rm -f "$list"
+    rm -f "$out/added-$m.txt"
   done
 }
 

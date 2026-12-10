@@ -1,0 +1,1947 @@
+executor daemon: 8 threads on 4 cores at speed 0.57, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 threads on 4 cores at speed 0.89, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+narinfo: 335 rounds, 714 paths remembered, 0 asked in 0 requests (0.00s), 0 left to the daemon
+planned 34098 derivations against daemon in 7.75s (7.17s reading them, 0.58s asking the store)
+prefetching 254 of 714 substitutes (254 worth it, 254 with a signed narinfo; 9.3 MB/s down, 63.5 MB/s unpack; 0.18s)
+[    0.0s] start substitute all (net) on daemon
+[    0.0s] start substitute util-linux-minimal-2.42.4-mount (net) on daemon
+[    0.0s] start substitute glib-2.88.3 (net) on daemon
+[    0.0s] start prefetch   libpulseaudio-17.0 (net) on daemon
+[    0.0s] start prefetch   dbus-1.16.2-lib (net) on daemon
+[    0.0s] start prefetch   dconf-0.49.0-lib (net) on daemon
+[    0.0s] start substitute dns-root-data-2025-04-14 (net) on daemon
+[    0.0s] start substitute libsndfile-1.2.2 (net) on daemon
+[    0.0s] start substitute speexdsp-1.2.1 (net) on daemon
+[    0.0s] start substitute kbd-2.9.0 (net) on daemon
+[    0.0s] start prefetch   libmicrohttpd-1.0.10 (net) on daemon
+[    0.0s] start substitute tpm2-tss-4.2.1 (net) on daemon
+[    0.0s] start substitute libfido2-1.17.0 (net) on daemon
+[    0.0s] start substitute libpwquality-1.4.5-lib (net) on daemon
+[    0.0s] start prefetch   ffmpeg-headless-8.1.3-lib (net) on daemon
+[    0.0s] start prefetch   gtk+3-3.24.52 (net) on daemon
+[    0.0s] start prefetch   samba-4.25.1 (net) on daemon
+[    0.0s] start prefetch   harfbuzz-13.2.1 (net) on daemon
+[    0.0s] start prefetch   libjack2-1.9.22 (net) on daemon
+[    0.0s] start substitute alsa-lib-1.2.15.3 (net) on daemon
+[    0.0s] start prefetch   mpg123-1.33.7 (net) on daemon
+[    0.0s] start substitute libwebp-1.6.0 (net) on daemon
+[    0.0s] start substitute fontconfig-2.17.1 (net) on daemon
+[    0.0s] start prefetch   libopenmpt-0.8.9 (net) on daemon
+[    0.1s] done  prefetch   dconf-0.49.0-lib in 0.1s (expected 0.3s) [1/968]
+[    0.1s] start prefetch   libtiff-4.7.2 (net) on daemon
+[    0.1s] done  prefetch   libmicrohttpd-1.0.10 in 0.1s (expected 0.3s) [2/968]
+[    0.1s] start prefetch   fontconfig-2.17.1-lib (net) on daemon
+[    0.1s] done  prefetch   libjack2-1.9.22 in 0.1s (expected 0.3s) [3/968]
+[    0.1s] start prefetch   gstreamer-1.26.11 (net) on daemon
+[    0.1s] done  prefetch   dbus-1.16.2-lib in 0.1s (expected 0.3s) [4/968]
+[    0.1s] start prefetch   libwebp-1.6.0 (net) on daemon
+[    0.2s] done  prefetch   libtiff-4.7.2 in 0.1s (expected 0.3s) [5/968]
+[    0.2s] start substitute srt-1.5.4 (net) on daemon
+[    0.2s] done  prefetch   mpg123-1.33.7 in 0.2s (expected 0.4s) [6/968]
+[    0.2s] start prefetch   openjpeg-2.5.4 (net) on daemon
+[    0.2s] done  prefetch   libpulseaudio-17.0 in 0.2s (expected 0.5s) [7/968]
+[    0.2s] start prefetch   avahi-0.8 (net) on daemon
+[    0.2s] done  prefetch   fontconfig-2.17.1-lib in 0.1s (expected 0.3s) [8/968]
+[    0.2s] start prefetch   libbluray-1.4.1 (net) on daemon
+[    0.2s] done  substitute dns-root-data-2025-04-14 in 0.2s (expected 0.3s) [9/968]
+[    0.2s] start substitute gnutls-3.8.13 (net) on daemon
+[    0.2s] done  prefetch   libwebp-1.6.0 in 0.1s (expected 0.4s) [10/968]
+[    0.2s] start prefetch   cairo-1.18.4 (net) on daemon
+[    0.3s] done  prefetch   avahi-0.8 in 0.1s (expected 0.3s) [11/968]
+[    0.3s] start prefetch   gst-plugins-base-1.26.11 (net) on daemon
+[    0.3s] done  substitute util-linux-minimal-2.42.4-mount in 0.3s (expected 0.3s) [12/968]
+[    0.3s] start substitute systemd-minimal-260.5 (net) on daemon
+[    0.3s] done  prefetch   libbluray-1.4.1 in 0.1s (expected 0.3s) [13/968]
+[    0.3s] start prefetch   libass-0.17.5 (net) on daemon
+[    0.3s] done  prefetch   gtk+3-3.24.52 in 0.3s (expected 1.6s) [14/968]
+[    0.3s] start substitute fribidi-1.0.18 (net) on daemon
+[    0.3s] done  substitute speexdsp-1.2.1 in 0.3s (expected 0.3s) [15/968]
+[    0.3s] start substitute lzo-2.10 (net) on daemon
+[    0.3s] done  substitute alsa-lib-1.2.15.3 in 0.3s (expected 0.4s) [16/968]
+[    0.3s] start prefetch   libxft-2.3.9 (net) on daemon
+[    0.3s] done  prefetch   openjpeg-2.5.4 in 0.2s (expected 0.3s) [17/968]
+[    0.3s] start prefetch   bluez-5.86 (net) on daemon
+[    0.3s] done  substitute libfido2-1.17.0 in 0.3s (expected 0.3s) [18/968]
+[    0.3s] start prefetch   tinysparql-3.11.1 (net) on daemon
+[    0.3s] done  prefetch   cairo-1.18.4 in 0.1s (expected 0.4s) [19/968]
+[    0.3s] start prefetch   libsoup-3.8.0 (net) on daemon
+[    0.3s] done  substitute libpwquality-1.4.5-lib in 0.3s (expected 0.3s) [20/968]
+[    0.3s] start prefetch   gobject-introspection-1.86.0 (net) on daemon
+[    0.3s] done  substitute libsndfile-1.2.2 in 0.3s (expected 0.3s) [21/968]
+[    0.3s] start prefetch   pango-1.57.1 (net) on daemon
+[    0.4s] done  prefetch   bluez-5.86 in 0.1s (expected 0.7s) [22/968]
+[    0.4s] start prefetch   json-glib-1.10.8 (net) on daemon
+[    0.4s] done  substitute lzo-2.10 in 0.1s (expected 0.3s) [23/968]
+[    0.4s] start prefetch   graphene-1.10.8 (net) on daemon
+[    0.4s] done  prefetch   libsoup-3.8.0 in 0.1s (expected 0.3s) [24/968]
+[    0.4s] start prefetch   glibmm-2.66.8 (net) on daemon
+[    0.4s] done  prefetch   libass-0.17.5 in 0.1s (expected 0.3s) [25/968]
+[    0.4s] start prefetch   libical-3.0.20 (net) on daemon
+[    0.4s] done  prefetch   graphene-1.10.8 in 0.0s (expected 0.3s) [26/968]
+[    0.4s] start substitute libxi-1.8.4 (net) on daemon
+[    0.5s] done  prefetch   libxft-2.3.9 in 0.1s (expected 0.3s) [27/968]
+[    0.5s] start prefetch   libxtst-1.2.6 (net) on daemon
+[    0.5s] done  prefetch   glibmm-2.66.8 in 0.0s (expected 0.4s) [28/968]
+[    0.5s] start substitute libglvnd-1.7.0 (net) on daemon
+[    0.5s] done  substitute fribidi-1.0.18 in 0.2s (expected 0.3s) [29/968]
+[    0.5s] start prefetch   gdk-pixbuf-2.44.8 (net) on daemon
+[    0.5s] done  prefetch   gobject-introspection-1.86.0 in 0.1s (expected 0.3s) [30/968]
+[    0.5s] start prefetch   at-spi2-core-2.60.7 (net) on daemon
+[    0.5s] done  prefetch   libxtst-1.2.6 in 0.0s (expected 0.3s) [31/968]
+[    0.5s] start prefetch   librsvg-2.62.4 (net) on daemon
+[    0.5s] done  prefetch   json-glib-1.10.8 in 0.1s (expected 0.3s) [32/968]
+[    0.5s] start substitute tremor-unstable-2018-03-16 (net) on daemon
+[    0.5s] done  substitute srt-1.5.4 in 0.3s (expected 0.5s) [33/968]
+[    0.5s] start prefetch   libao-1.2.2 (net) on daemon
+[    0.5s] done  prefetch   pango-1.57.1 in 0.2s (expected 0.3s) [34/968]
+[    0.5s] start prefetch   roc-toolkit-0.4.0 (net) on daemon
+[    0.5s] done  substitute libxi-1.8.4 in 0.0s (expected 0.3s) [35/968]
+[    0.5s] start prefetch   libepoxy-1.5.10 (net) on daemon
+[    0.5s] start import     libxtst-1.2.6 (0.5 cores) on daemon
+[    0.5s] done  import     libxtst-1.2.6 in 0.0s (expected 0.1s) [36/968]
+[    0.6s] done  prefetch   librsvg-2.62.4 in 0.1s (expected 0.9s) [37/968]
+[    0.6s] start prefetch   pipewire-1.6.6 (net) on daemon
+[    0.6s] done  prefetch   libao-1.2.2 in 0.1s (expected 0.3s) [38/968]
+[    0.6s] start prefetch   libcamera-0.7.0 (net) on daemon
+[    0.6s] done  prefetch   libepoxy-1.5.10 in 0.1s (expected 0.3s) [39/968]
+[    0.6s] start prefetch   sox-unstable-2021-05-09-lib (net) on daemon
+[    0.6s] done  prefetch   libopenmpt-0.8.9 in 0.6s (expected 0.4s) [40/968]
+[    0.6s] start substitute wavpack-5.9.0 (net) on daemon
+[    0.6s] done  prefetch   gst-plugins-base-1.26.11 in 0.4s (expected 0.6s) [41/968]
+[    0.6s] start substitute serd-0.32.8 (net) on daemon
+[    0.6s] done  substitute libwebp-1.6.0 in 0.6s (expected 0.4s) [42/968]
+[    0.6s] start import     libtiff-4.7.2 (0.5 cores) on daemon
+[    0.6s] start prefetch   sord-0.16.20 (net) on daemon
+[    0.6s] done  substitute kbd-2.9.0 in 0.6s (expected 0.4s) [43/968]
+[    0.6s] start prefetch   libxml++-3.2.5 (net) on daemon
+[    0.6s] done  import     libtiff-4.7.2 in 0.0s (expected 0.1s) [44/968]
+[    0.6s] start import     libwebp-1.6.0 (0.5 cores) on daemon
+[    0.6s] start import     openjpeg-2.5.4 (0.5 cores) on daemon
+[    0.6s] done  prefetch   libical-3.0.20 in 0.2s (expected 0.4s) [45/968]
+[    0.6s] start substitute libraw1394-2.1.2 (net) on daemon
+[    0.6s] done  prefetch   libxml++-3.2.5 in 0.0s (expected 0.3s) [46/968]
+[    0.6s] start prefetch   libiec61883-1.2.0 (net) on daemon
+[    0.6s] done  substitute tremor-unstable-2018-03-16 in 0.2s (expected 0.3s) [47/968]
+[    0.6s] start prefetch   libavc1394-0.5.4 (net) on daemon
+[    0.7s] done  prefetch   sord-0.16.20 in 0.0s (expected 0.3s) [48/968]
+[    0.7s] start substitute lttng-ust-2.14.0 (net) on daemon
+[    0.7s] done  substitute fontconfig-2.17.1 in 0.6s (expected 0.4s) [49/968]
+[    0.7s] start import     fontconfig-2.17.1-lib (0.5 cores) on daemon
+[    0.7s] start prefetch   ffado-2.4.9 (net) on daemon
+[    0.7s] done  substitute serd-0.32.8 in 0.0s (expected 0.3s) [50/968]
+[    0.7s] start prefetch   sratom-0.6.22 (net) on daemon
+[    0.7s] start import     sord-0.16.20 (0.5 cores) on daemon
+[    0.7s] done  import     libwebp-1.6.0 in 0.0s (expected 0.1s) [51/968]
+[    0.7s] done  import     openjpeg-2.5.4 in 0.0s (expected 0.1s) [52/968]
+[    0.7s] done  prefetch   libiec61883-1.2.0 in 0.0s (expected 0.3s) [53/968]
+[    0.7s] start prefetch   spandsp-0.0.6 (net) on daemon
+[    0.7s] done  prefetch   tinysparql-3.11.1 in 0.4s (expected 0.5s) [54/968]
+[    0.7s] start substitute libmysofa-1.3.4 (net) on daemon
+[    0.7s] done  prefetch   gdk-pixbuf-2.44.8 in 0.2s (expected 0.4s) [55/968]
+[    0.7s] start prefetch   lilv-0.26.4 (net) on daemon
+[    0.7s] done  prefetch   sox-unstable-2021-05-09-lib in 0.1s (expected 0.3s) [56/968]
+[    0.7s] start prefetch   libcanberra-0.30 (net) on daemon
+[    0.7s] done  substitute wavpack-5.9.0 in 0.1s (expected 0.3s) [57/968]
+[    0.7s] start substitute liblc3-1.1.3 (net) on daemon
+[    0.7s] done  prefetch   libavc1394-0.5.4 in 0.0s (expected 0.3s) [58/968]
+[    0.7s] start prefetch   gst-plugins-bad-1.26.11 (net) on daemon
+[    0.7s] done  import     sord-0.16.20 in 0.0s (expected 0.1s) [59/968]
+[    0.7s] done  prefetch   sratom-0.6.22 in 0.0s (expected 0.3s) [60/968]
+[    0.7s] start import     sratom-0.6.22 (0.5 cores) on daemon
+[    0.7s] start substitute libdvdcss-1.4.3 (net) on daemon
+[    0.7s] done  prefetch   at-spi2-core-2.60.7 in 0.2s (expected 0.4s) [61/968]
+[    0.7s] start prefetch   gssdp-1.6.6 (net) on daemon
+[    0.7s] done  import     sratom-0.6.22 in 0.0s (expected 0.1s) [62/968]
+[    0.7s] done  substitute liblc3-1.1.3 in 0.0s (expected 0.3s) [63/968]
+[    0.7s] start prefetch   gtk4-4.22.5 (net) on daemon
+[    0.7s] done  prefetch   libcanberra-0.30 in 0.0s (expected 0.3s) [64/968]
+[    0.7s] start prefetch   gupnp-1.6.10 (net) on daemon
+[    0.7s] done  import     fontconfig-2.17.1-lib in 0.1s (expected 0.1s) [65/968]
+[    0.7s] start import     libbluray-1.4.1 (0.5 cores) on daemon
+[    0.7s] start import     libxft-2.3.9 (0.5 cores) on daemon
+[    0.7s] done  prefetch   gssdp-1.6.6 in 0.0s (expected 0.3s) [66/968]
+[    0.7s] start prefetch   openal-soft-1.24.3 (net) on daemon
+[    0.7s] done  import     libxft-2.3.9 in 0.0s (expected 0.1s) [67/968]
+[    0.7s] done  prefetch   lilv-0.26.4 in 0.1s (expected 0.3s) [68/968]
+[    0.7s] start import     lilv-0.26.4 (0.5 cores) on daemon
+[    0.7s] start prefetch   gupnp-igd-1.6.0 (net) on daemon
+[    0.7s] done  import     libbluray-1.4.1 in 0.0s (expected 0.1s) [69/968]
+[    0.7s] done  substitute libdvdcss-1.4.3 in 0.0s (expected 0.3s) [70/968]
+[    0.7s] start prefetch   fluidsynth-2.5.6 (net) on daemon
+[    0.7s] done  import     lilv-0.26.4 in 0.0s (expected 0.1s) [71/968]
+[    0.8s] done  prefetch   spandsp-0.0.6 in 0.1s (expected 0.3s) [72/968]
+[    0.8s] start import     spandsp-0.0.6 (0.5 cores) on daemon
+[    0.8s] start substitute openexr-3.4.15 (net) on daemon
+[    0.8s] done  prefetch   gst-plugins-bad-1.26.11 in 0.1s (expected 0.8s) [73/968]
+[    0.8s] start prefetch   libnice-0.1.22 (net) on daemon
+[    0.8s] done  import     spandsp-0.0.6 in 0.0s (expected 0.1s) [74/968]
+[    0.8s] done  prefetch   harfbuzz-13.2.1 in 0.8s (expected 0.5s) [75/968]
+[    0.8s] start prefetch   libdc1394-2.2.7 (net) on daemon
+[    0.8s] done  prefetch   ffado-2.4.9 in 0.2s (expected 0.4s) [76/968]
+[    0.8s] start prefetch   libva-2.23.0 (net) on daemon
+[    0.8s] done  prefetch   gupnp-igd-1.6.0 in 0.1s (expected 0.3s) [77/968]
+[    0.8s] start substitute libdvdread-7.0.1 (net) on daemon
+[    0.8s] done  prefetch   gupnp-1.6.10 in 0.1s (expected 0.3s) [78/968]
+[    0.8s] start prefetch   wildmidi-0.4.6 (net) on daemon
+[    0.8s] done  prefetch   fluidsynth-2.5.6 in 0.1s (expected 0.3s) [79/968]
+[    0.8s] start prefetch   libdvdnav-6.1.1 (net) on daemon
+[    0.8s] done  substitute openexr-3.4.15 in 0.1s (expected 0.4s) [80/968]
+[    0.8s] start prefetch   chromaprint-1.6.0 (net) on daemon
+[    0.8s] done  substitute libraw1394-2.1.2 in 0.2s (expected 0.3s) [81/968]
+[    0.8s] start import     libiec61883-1.2.0 (0.5 cores) on daemon
+[    0.8s] start import     libavc1394-0.5.4 (0.5 cores) on daemon
+[    0.8s] start substitute wildmidi.cfg (net) on daemon
+[    0.8s] done  import     libavc1394-0.5.4 in 0.0s (expected 0.1s) [82/968]
+[    0.8s] done  import     libiec61883-1.2.0 in 0.0s (expected 0.1s) [83/968]
+[    0.8s] done  prefetch   chromaprint-1.6.0 in 0.0s (expected 0.3s) [84/968]
+[    0.8s] start prefetch   libbs2b-3.1.0 (net) on daemon
+[    0.8s] done  substitute libdvdread-7.0.1 in 0.0s (expected 0.3s) [85/968]
+[    0.8s] start prefetch   libgudev-238 (net) on daemon
+[    0.8s] done  prefetch   libdvdnav-6.1.1 in 0.0s (expected 0.3s) [86/968]
+[    0.8s] start substitute libde265-1.1.3 (net) on daemon
+[    0.8s] start import     libdvdnav-6.1.1 (0.5 cores) on daemon
+[    0.8s] done  prefetch   libnice-0.1.22 in 0.0s (expected 0.3s) [87/968]
+[    0.8s] start substitute tdb-1.4.15 (net) on daemon
+[    0.8s] done  import     libdvdnav-6.1.1 in 0.0s (expected 0.1s) [88/968]
+[    0.9s] done  prefetch   libva-2.23.0 in 0.0s (expected 0.3s) [89/968]
+[    0.9s] start substitute jansson-2.15.0 (net) on daemon
+[    0.9s] done  prefetch   libgudev-238 in 0.0s (expected 0.3s) [90/968]
+[    0.9s] start prefetch   appstream-1.1.2 (net) on daemon
+[    0.9s] done  prefetch   wildmidi-0.4.6 in 0.0s (expected 0.3s) [91/968]
+[    0.9s] start substitute level-zero-1.34.0 (net) on daemon
+[    0.9s] done  prefetch   libbs2b-3.1.0 in 0.0s (expected 0.3s) [92/968]
+[    0.9s] start import     libbs2b-3.1.0 (0.5 cores) on daemon
+[    0.9s] start prefetch   libxmlb-0.3.25-lib (net) on daemon
+[    0.9s] done  prefetch   roc-toolkit-0.4.0 in 0.4s (expected 0.5s) [93/968]
+[    0.9s] start prefetch   zenity-4.2.2 (net) on daemon
+[    0.9s] done  import     libbs2b-3.1.0 in 0.0s (expected 0.1s) [94/968]
+[    0.9s] done  substitute libde265-1.1.3 in 0.0s (expected 0.3s) [95/968]
+[    0.9s] start prefetch   libadwaita-1.9.4 (net) on daemon
+[    0.9s] done  substitute tdb-1.4.15 in 0.0s (expected 0.3s) [96/968]
+[    0.9s] start prefetch   sdl3-3.4.10-lib (net) on daemon
+[    0.9s] done  prefetch   libdc1394-2.2.7 in 0.1s (expected 0.3s) [97/968]
+[    0.9s] start import     libdc1394-2.2.7 (0.5 cores) on daemon
+[    0.9s] start prefetch   libdecor-0.2.5 (net) on daemon
+[    0.9s] done  prefetch   gstreamer-1.26.11 in 0.8s (expected 0.5s) [98/968]
+[    0.9s] start substitute libxscrnsaver-1.2.5 (net) on daemon
+[    0.9s] done  import     libdc1394-2.2.7 in 0.0s (expected 0.1s) [99/968]
+[    0.9s] done  substitute wildmidi.cfg in 0.1s (expected 0.3s) [100/968]
+[    0.9s] start import     wildmidi-0.4.6 (0.5 cores) on daemon
+[    0.9s] start substitute util-linux-minimal-2.42.4-bin (net) on daemon
+[    0.9s] done  import     wildmidi-0.4.6 in 0.0s (expected 0.1s) [101/968]
+[    0.9s] done  prefetch   appstream-1.1.2 in 0.0s (expected 0.5s) [102/968]
+[    0.9s] start prefetch   virglrenderer-1.3.0 (net) on daemon
+[    0.9s] done  substitute lttng-ust-2.14.0 in 0.3s (expected 0.3s) [103/968]
+[    0.9s] start prefetch   sdl2-compat-2.32.68 (net) on daemon
+[    0.9s] done  prefetch   libxmlb-0.3.25-lib in 0.1s (expected 0.3s) [104/968]
+[    0.9s] start prefetch   vte-0.84.1 (net) on daemon
+[    0.9s] done  substitute jansson-2.15.0 in 0.1s (expected 0.3s) [105/968]
+[    0.9s] start prefetch   spice-0.16.0 (net) on daemon
+[    0.9s] done  substitute libglvnd-1.7.0 in 0.5s (expected 0.4s) [106/968]
+[    0.9s] start import     libepoxy-1.5.10 (0.5 cores) on daemon
+[    0.9s] start import     libva-2.23.0 (0.5 cores) on daemon
+[    0.9s] start prefetch   qemu-10.2.4-ga (net) on daemon
+[    0.9s] done  prefetch   libdecor-0.2.5 in 0.0s (expected 0.3s) [107/968]
+[    0.9s] start prefetch   fuse-3.17.4 (net) on daemon
+[    0.9s] done  import     libva-2.23.0 in 0.0s (expected 0.1s) [108/968]
+[    0.9s] done  substitute libxscrnsaver-1.2.5 in 0.0s (expected 0.3s) [109/968]
+[    0.9s] start prefetch   SDL2_image-2.8.12 (net) on daemon
+[    0.9s] done  import     libepoxy-1.5.10 in 0.0s (expected 0.1s) [110/968]
+[    0.9s] done  prefetch   virglrenderer-1.3.0 in 0.0s (expected 0.4s) [111/968]
+[    0.9s] start prefetch   libslirp-4.9.7 (net) on daemon
+[    0.9s] start import     virglrenderer-1.3.0 (0.5 cores) on daemon
+[    1.0s] done  prefetch   libslirp-4.9.7 in 0.0s (expected 0.3s) [112/968]
+[    1.0s] start prefetch   libcacard-2.8.2 (net) on daemon
+[    1.0s] done  prefetch   fuse-3.17.4 in 0.0s (expected 0.3s) [113/968]
+[    1.0s] start prefetch   usbredir-0.15.0 (net) on daemon
+[    1.0s] done  import     virglrenderer-1.3.0 in 0.0s (expected 0.2s) [114/968]
+[    1.0s] done  substitute util-linux-minimal-2.42.4-bin in 0.1s (expected 0.5s) [115/968]
+[    1.0s] start prefetch   qemu-10.2.4-ga (net) on daemon
+[    1.0s] start import     fuse-3.17.4 (0.5 cores) on daemon
+[    1.0s] done  prefetch   pipewire-1.6.6 in 0.4s (expected 0.7s) [116/968]
+[    1.0s] start prefetch   onnxruntime-1.27.1 (net) on daemon
+[    1.0s] done  prefetch   openal-soft-1.24.3 in 0.3s (expected 0.4s) [117/968]
+[    1.0s] start substitute zed-editor-1.31.0 (net) on daemon
+[    1.0s] done  prefetch   usbredir-0.15.0 in 0.0s (expected 0.3s) [118/968]
+[    1.0s] start substitute ncurses-6.6 (net) on daemon
+[    1.0s] done  import     fuse-3.17.4 in 0.0s (expected 0.1s) [119/968]
+[    1.0s] done  prefetch   sdl2-compat-2.32.68 in 0.1s (expected 0.3s) [120/968]
+[    1.0s] start prefetch   readline-8.3p3 (net) on daemon
+[    1.0s] done  prefetch   libcacard-2.8.2 in 0.0s (expected 0.3s) [121/968]
+[    1.0s] start substitute util-linux-minimal-2.42.4-lib (net) on daemon
+[    1.0s] done  prefetch   SDL2_image-2.8.12 in 0.1s (expected 0.3s) [122/968]
+[    1.0s] start substitute zstd-1.5.7 (net) on daemon
+[    1.0s] done  substitute level-zero-1.34.0 in 0.1s (expected 0.4s) [123/968]
+[    1.0s] start substitute openvino-2026.4.0-lib (net) on daemon
+[    1.0s] done  substitute gnutls-3.8.13 in 0.8s (expected 0.4s) [124/968]
+[    1.0s] start import     libmicrohttpd-1.0.10 (0.5 cores) on daemon
+[    1.0s] start prefetch   curl-8.23.0 (net) on daemon
+[    1.0s] done  import     libmicrohttpd-1.0.10 in 0.0s (expected 0.1s) [125/968]
+[    1.0s] done  prefetch   qemu-10.2.4-ga in 0.0s (expected 0.3s) [126/968]
+[    1.0s] start substitute brotli-1.2.1-lib (net) on daemon
+[    1.0s] done  prefetch   spice-0.16.0 in 0.1s (expected 0.4s) [127/968]
+[    1.0s] start substitute libssh2-1.11.1 (net) on daemon
+[    1.0s] done  substitute zstd-1.5.7 in 0.0s (expected 0.3s) [128/968]
+[    1.0s] start prefetch   elfutils-0.195 (net) on daemon
+[    1.0s] done  prefetch   qemu-10.2.4-ga in 0.1s (expected 0.3s) [129/968]
+[    1.0s] start prefetch   systemd-minimal-libs-262.2 (net) on daemon
+[    1.1s] done  prefetch   readline-8.3p3 in 0.1s (expected 0.3s) [130/968]
+[    1.1s] start substitute openjdk-8u514-b01 (net) on daemon
+[    1.1s] done  prefetch   libadwaita-1.9.4 in 0.2s (expected 0.4s) [131/968]
+[    1.1s] start substitute compiler-rt-libc-22.0.0-rocm (net) on daemon
+[    1.1s] done  substitute tpm2-tss-4.2.1 in 1.1s (expected 0.4s) [132/968]
+[    1.1s] start substitute systemd-260.5 (net) on daemon
+[    1.1s] done  prefetch   curl-8.23.0 in 0.1s (expected 0.4s) [133/968]
+[    1.1s] start prefetch   cosmic-files-1.12.0 (net) on daemon
+[    1.1s] done  substitute libssh2-1.11.1 in 0.0s (expected 0.3s) [134/968]
+[    1.1s] start substitute llvm-binutils-wrapper-22.0.0-rocm (net) on daemon
+[    1.1s] done  prefetch   sdl3-3.4.10-lib in 0.2s (expected 0.5s) [135/968]
+[    1.1s] start substitute cosmic-randr-1.12.0 (net) on daemon
+[    1.1s] done  prefetch   vte-0.84.1 in 0.2s (expected 0.4s) [136/968]
+[    1.1s] start substitute cosmic-icons-1.12.0 (net) on daemon
+[    1.1s] done  substitute llvm-binutils-wrapper-22.0.0-rocm in 0.1s (expected 0.3s) [137/968]
+[    1.1s] start prefetch   rocm-comgr-22.0.0-rocm (net) on daemon
+[    1.1s] done  substitute libmysofa-1.3.4 in 0.4s (expected 0.4s) [138/968]
+[    1.1s] start prefetch   cosmic-applets-1.12.0 (net) on daemon
+[    1.1s] done  substitute ncurses-6.6 in 0.1s (expected 0.4s) [139/968]
+[    1.1s] start import     readline-8.3p3 (0.5 cores) on daemon
+[    1.1s] start prefetch   kmod-31 (net) on daemon
+[    1.1s] done  import     readline-8.3p3 in 0.0s (expected 0.1s) [140/968]
+[    1.2s] done  prefetch   elfutils-0.195 in 0.1s (expected 0.4s) [141/968]
+[    1.2s] start prefetch   kmod-31-lib (net) on daemon
+[    1.2s] done  substitute cosmic-icons-1.12.0 in 0.1s (expected 0.3s) [142/968]
+[    1.2s] start prefetch   util-linux-minimal-2.42.4-swap (net) on daemon
+[    1.2s] done  substitute brotli-1.2.1-lib in 0.2s (expected 0.3s) [143/968]
+[    1.2s] start import     curl-8.23.0 (0.5 cores) on daemon
+[    1.2s] start prefetch   util-linux-minimal-2.42.4-mount (net) on daemon
+[    1.2s] done  prefetch   kmod-31-lib in 0.0s (expected 0.3s) [144/968]
+[    1.2s] start substitute icu4c-78.3 (net) on daemon
+[    1.2s] start import     kmod-31-lib (0.5 cores) on daemon
+[    1.2s] done  prefetch   systemd-minimal-libs-262.2 in 0.1s (expected 0.4s) [145/968]
+[    1.2s] start import     systemd-minimal-libs-262.2 (0.5 cores) on daemon
+[    1.2s] start substitute pcre2-10.49 (net) on daemon
+[    1.2s] done  prefetch   zenity-4.2.2 in 0.3s (expected 0.6s) [146/968]
+[    1.2s] start prefetch   libselinux-3.11 (net) on daemon
+[    1.2s] done  import     kmod-31-lib in 0.0s (expected 0.1s) [147/968]
+[    1.2s] done  prefetch   util-linux-minimal-2.42.4-swap in 0.0s (expected 0.3s) [148/968]
+[    1.2s] start prefetch   cosmic-greeter-1.12.0 (net) on daemon
+[    1.2s] done  substitute cosmic-randr-1.12.0 in 0.1s (expected 0.4s) [149/968]
+[    1.2s] start substitute cosmic-settings-1.12.0 (net) on daemon
+[    1.2s] done  prefetch   kmod-31 in 0.1s (expected 0.3s) [150/968]
+[    1.2s] start import     kmod-31 (0.5 cores) on daemon
+[    1.2s] start prefetch   clr-7.2.4 (net) on daemon
+[    1.2s] done  import     curl-8.23.0 in 0.0s (expected 0.1s) [151/968]
+[    1.2s] start import     elfutils-0.195 (0.5 cores) on daemon
+[    1.2s] done  import     kmod-31 in 0.0s (expected 0.1s) [152/968]
+[    1.2s] done  prefetch   util-linux-minimal-2.42.4-mount in 0.0s (expected 0.3s) [153/968]
+[    1.2s] start prefetch   gtk+3-3.24.52 (net) on daemon
+[    1.2s] done  import     systemd-minimal-libs-262.2 in 0.0s (expected 0.1s) [154/968]
+[    1.2s] done  prefetch   libcamera-0.7.0 in 0.6s (expected 0.5s) [155/968]
+[    1.2s] start prefetch   cosmic-viewer-1.12.0 (net) on daemon
+[    1.2s] done  substitute pcre2-10.49 in 0.0s (expected 0.4s) [156/968]
+[    1.2s] start prefetch   xdg-desktop-portal-cosmic-1.12.0 (net) on daemon
+[    1.2s] done  prefetch   libselinux-3.11 in 0.0s (expected 0.3s) [157/968]
+[    1.2s] start import     libselinux-3.11 (0.5 cores) on daemon
+[    1.2s] start prefetch   freetype-2.14.3 (net) on daemon
+[    1.3s] done  import     elfutils-0.195 in 0.0s (expected 0.2s) [158/968]
+[    1.3s] done  import     libselinux-3.11 in 0.0s (expected 0.1s) [159/968]
+[    1.3s] done  substitute compiler-rt-libc-22.0.0-rocm in 0.2s (expected 0.6s) [160/968]
+[    1.3s] start substitute rocm-toolchain (net) on daemon
+[    1.3s] done  prefetch   freetype-2.14.3 in 0.1s (expected 0.4s) [161/968]
+[    1.3s] start prefetch   cosmic-edit-1.12.0 (net) on daemon
+[    1.3s] start import     freetype-2.14.3 (0.5 cores) on daemon
+[    1.3s] done  import     freetype-2.14.3 in 0.0s (expected 0.1s) [162/968]
+[    1.4s] done  substitute util-linux-minimal-2.42.4-lib in 0.4s (expected 0.4s) [163/968]
+[    1.4s] start substitute python3-3.14.10 (net) on daemon
+[    1.4s] start import     util-linux-minimal-2.42.4-mount (0.5 cores) on daemon
+[    1.4s] start import     util-linux-minimal-2.42.4-swap (0.5 cores) on daemon
+[    1.4s] done  import     util-linux-minimal-2.42.4-mount in 0.0s (expected 0.1s) [164/968]
+[    1.4s] done  import     util-linux-minimal-2.42.4-swap in 0.0s (expected 0.1s) [165/968]
+[    1.6s] done  substitute glib-2.88.3 in 1.6s (expected 0.7s) [166/968]
+[    1.6s] start import     dconf-0.49.0-lib (0.5 cores) on daemon
+[    1.6s] start import     harfbuzz-13.2.1 (0.5 cores) on daemon
+[    1.6s] start import     cairo-1.18.4 (0.5 cores) on daemon
+[    1.6s] start import     gstreamer-1.26.11 (0.5 cores) on daemon
+[    1.6s] start import     libsoup-3.8.0 (0.5 cores) on daemon
+[    1.6s] start import     json-glib-1.10.8 (0.5 cores) on daemon
+[    1.6s] start import     graphene-1.10.8 (0.5 cores) on daemon
+[    1.6s] start import     libical-3.0.20 (0.5 cores) on daemon
+[    1.6s] start import     glibmm-2.66.8 (0.5 cores) on daemon
+[    1.6s] start import     gdk-pixbuf-2.44.8 (0.5 cores) on daemon
+[    1.6s] start import     libgudev-238 (0.5 cores) on daemon
+[    1.6s] start import     libxmlb-0.3.25-lib (0.5 cores) on daemon
+[    1.6s] start import     qemu-10.2.4-ga (0.5 cores) on daemon
+[    1.6s] start import     libslirp-4.9.7 (0.5 cores) on daemon
+[    1.6s] start import     libcacard-2.8.2 (0.5 cores) on daemon
+[    1.6s] start import     usbredir-0.15.0 (0.5 cores) on daemon
+[    1.6s] start import     qemu-10.2.4-ga (0.5 cores) on daemon
+[    1.6s] start substitute systemd-minimal-262.2 (net) on daemon
+[    1.6s] done  import     dconf-0.49.0-lib in 0.0s (expected 0.1s) [167/968]
+[    1.6s] done  import     graphene-1.10.8 in 0.0s (expected 0.1s) [168/968]
+[    1.6s] done  import     cairo-1.18.4 in 0.0s (expected 0.1s) [169/968]
+[    1.6s] start import     gobject-introspection-1.86.0 (0.5 cores) on daemon
+[    1.6s] done  import     libsoup-3.8.0 in 0.0s (expected 0.1s) [170/968]
+[    1.6s] start import     gssdp-1.6.6 (0.5 cores) on daemon
+[    1.6s] done  import     gssdp-1.6.6 in 0.0s (expected 0.1s) [171/968]
+[    1.6s] start import     gupnp-1.6.10 (0.5 cores) on daemon
+[    1.6s] done  import     gupnp-1.6.10 in 0.0s (expected 0.1s) [172/968]
+[    1.6s] start import     gupnp-igd-1.6.0 (0.5 cores) on daemon
+[    1.6s] done  import     gobject-introspection-1.86.0 in 0.0s (expected 0.1s) [173/968]
+[    1.6s] done  import     gupnp-igd-1.6.0 in 0.0s (expected 0.1s) [174/968]
+[    1.6s] done  import     harfbuzz-13.2.1 in 0.1s (expected 0.2s) [175/968]
+[    1.6s] start import     libass-0.17.5 (0.5 cores) on daemon
+[    1.6s] start import     pango-1.57.1 (0.5 cores) on daemon
+[    1.6s] done  import     libass-0.17.5 in 0.0s (expected 0.1s) [176/968]
+[    1.6s] done  import     json-glib-1.10.8 in 0.1s (expected 0.1s) [177/968]
+[    1.6s] done  import     pango-1.57.1 in 0.0s (expected 0.1s) [178/968]
+[    1.7s] done  import     libgudev-238 in 0.1s (expected 0.1s) [179/968]
+[    1.7s] done  import     gstreamer-1.26.11 in 0.1s (expected 0.2s) [180/968]
+[    1.7s] start import     gst-plugins-base-1.26.11 (0.5 cores) on daemon
+[    1.7s] start import     libnice-0.1.22 (0.5 cores) on daemon
+[    1.7s] done  import     libnice-0.1.22 in 0.0s (expected 0.1s) [181/968]
+[    1.7s] done  import     qemu-10.2.4-ga in 0.1s (expected 0.1s) [182/968]
+[    1.7s] done  import     libslirp-4.9.7 in 0.1s (expected 0.1s) [183/968]
+[    1.7s] done  import     gdk-pixbuf-2.44.8 in 0.1s (expected 0.1s) [184/968]
+[    1.7s] start import     librsvg-2.62.4 (0.5 cores) on daemon
+[    1.7s] done  import     qemu-10.2.4-ga in 0.1s (expected 0.1s) [185/968]
+[    1.7s] done  import     libcacard-2.8.2 in 0.2s (expected 0.1s) [186/968]
+[    1.8s] done  import     glibmm-2.66.8 in 0.2s (expected 0.2s) [187/968]
+[    1.8s] start import     libxml++-3.2.5 (0.5 cores) on daemon
+[    1.8s] done  import     libxml++-3.2.5 in 0.0s (expected 0.1s) [188/968]
+[    1.8s] start import     ffado-2.4.9 (0.5 cores) on daemon
+[    1.8s] done  import     gst-plugins-base-1.26.11 in 0.1s (expected 0.2s) [189/968]
+[    1.8s] start import     libcamera-0.7.0 (0.5 cores) on daemon
+[    1.8s] start import     spice-0.16.0 (0.5 cores) on daemon
+[    1.8s] done  import     libxmlb-0.3.25-lib in 0.2s (expected 0.1s) [190/968]
+[    1.8s] done  import     libical-3.0.20 in 0.2s (expected 0.2s) [191/968]
+[    1.8s] done  import     usbredir-0.15.0 in 0.3s (expected 0.1s) [192/968]
+[    1.8s] done  import     spice-0.16.0 in 0.0s (expected 0.1s) [193/968]
+[    1.8s] done  import     ffado-2.4.9 in 0.1s (expected 0.2s) [194/968]
+[    1.8s] done  import     libcamera-0.7.0 in 0.1s (expected 0.2s) [195/968]
+[    1.9s] done  import     librsvg-2.62.4 in 0.2s (expected 0.4s) [196/968]
+[    2.1s] done  substitute icu4c-78.3 in 0.9s (expected 1.6s) [197/968]
+[    2.1s] start substitute glib-2.90.1 (net) on daemon
+[    2.3s] done  prefetch   gtk4-4.22.5 in 1.6s (expected 1.1s) [198/968]
+[    2.3s] start prefetch   unbound-1.26.2-lib (net) on daemon
+[    2.4s] done  prefetch   unbound-1.26.2-lib in 0.1s (expected 0.4s) [199/968]
+[    2.4s] start substitute libevent-2.1.13 (net) on daemon
+[    2.5s] done  substitute libevent-2.1.13 in 0.0s (expected 0.3s) [200/968]
+[    2.5s] start prefetch   gnutls-3.8.13 (net) on daemon
+[    2.5s] start import     unbound-1.26.2-lib (0.5 cores) on daemon
+[    2.5s] done  import     unbound-1.26.2-lib in 0.0s (expected 0.1s) [201/968]
+[    2.7s] done  substitute python3-3.14.10 in 1.3s (expected 2.0s) [202/968]
+[    2.7s] start substitute mesa-26.3.1 (net) on daemon
+[    2.7s] done  prefetch   gnutls-3.8.13 in 0.3s (expected 0.4s) [203/968]
+[    2.7s] start substitute samba-4.25.1 (net) on daemon
+[    2.7s] start import     gnutls-3.8.13 (0.5 cores) on daemon
+[    2.8s] done  import     gnutls-3.8.13 in 0.0s (expected 0.2s) [204/968]
+[    3.0s] done  substitute glib-2.90.1 in 0.9s (expected 0.7s) [205/968]
+[    3.0s] start prefetch   dbus-1.16.4-lib (net) on daemon
+[    3.1s] done  prefetch   dbus-1.16.4-lib in 0.1s (expected 0.3s) [206/968]
+[    3.1s] start substitute gobject-introspection-wrapped-1.86.0-dev (net) on daemon
+[    3.1s] done  prefetch   ffmpeg-headless-8.1.3-lib in 3.1s (expected 1.9s) [207/968]
+[    3.1s] start prefetch   cosmic-term-1.12.0 (net) on daemon
+[    3.1s] done  prefetch   gtk+3-3.24.52 in 1.9s (expected 1.3s) [208/968]
+[    3.1s] start prefetch   cosmic-initial-setup-1.12.0 (net) on daemon
+[    3.1s] done  substitute gobject-introspection-wrapped-1.86.0-dev in 0.1s (expected 0.3s) [209/968]
+[    3.1s] start prefetch   fontconfig-2.18.3-lib (net) on daemon
+[    3.2s] done  prefetch   fontconfig-2.18.3-lib in 0.1s (expected 0.3s) [210/968]
+[    3.2s] start prefetch   cairo-1.18.6 (net) on daemon
+[    3.2s] start import     fontconfig-2.18.3-lib (0.5 cores) on daemon
+[    3.2s] done  import     fontconfig-2.18.3-lib in 0.0s (expected 0.1s) [211/968]
+[    3.4s] done  prefetch   cairo-1.18.6 in 0.2s (expected 0.4s) [212/968]
+[    3.4s] start prefetch   avahi-0.8 (net) on daemon
+[    3.4s] start import     cairo-1.18.6 (0.5 cores) on daemon
+[    3.4s] done  import     cairo-1.18.6 in 0.0s (expected 0.1s) [213/968]
+[    3.5s] done  prefetch   avahi-0.8 in 0.1s (expected 0.3s) [214/968]
+[    3.5s] start prefetch   harfbuzz-14.5.1 (net) on daemon
+[    3.6s] done  prefetch   cosmic-edit-1.12.0 in 2.3s (expected 1.9s) [215/968]
+[    3.6s] start prefetch   cosmic-player-1.12.0 (net) on daemon
+[    3.6s] done  substitute systemd-minimal-260.5 in 3.3s (expected 1.0s) [216/968]
+[    3.6s] start import     dbus-1.16.2-lib (0.5 cores) on daemon
+[    3.6s] start prefetch   libsoup-3.8.1 (net) on daemon
+[    3.6s] done  import     dbus-1.16.2-lib in 0.0s (expected 0.1s) [217/968]
+[    3.6s] start import     libpulseaudio-17.0 (0.5 cores) on daemon
+[    3.6s] start import     libjack2-1.9.22 (0.5 cores) on daemon
+[    3.6s] start import     avahi-0.8 (0.5 cores) on daemon
+[    3.6s] start import     at-spi2-core-2.60.7 (0.5 cores) on daemon
+[    3.6s] start import     bluez-5.86 (0.5 cores) on daemon
+[    3.6s] done  import     libjack2-1.9.22 in 0.0s (expected 0.1s) [218/968]
+[    3.6s] done  import     avahi-0.8 in 0.0s (expected 0.1s) [219/968]
+[    3.6s] start import     tinysparql-3.11.1 (0.5 cores) on daemon
+[    3.6s] done  import     at-spi2-core-2.60.7 in 0.0s (expected 0.1s) [220/968]
+[    3.6s] done  substitute rocm-toolchain in 2.3s (expected 2.2s) [221/968]
+[    3.6s] start substitute cups-2.4.19-lib (net) on daemon
+[    3.7s] done  prefetch   libsoup-3.8.1 in 0.1s (expected 0.3s) [222/968]
+[    3.7s] start prefetch   gobject-introspection-1.86.0 (net) on daemon
+[    3.7s] start import     libsoup-3.8.1 (0.5 cores) on daemon
+[    3.7s] done  import     libpulseaudio-17.0 in 0.1s (expected 0.2s) [223/968]
+[    3.7s] start import     mpg123-1.33.7 (0.5 cores) on daemon
+[    3.7s] start import     libao-1.2.2 (0.5 cores) on daemon
+[    3.7s] start import     fluidsynth-2.5.6 (0.5 cores) on daemon
+[    3.7s] done  import     libao-1.2.2 in 0.0s (expected 0.1s) [224/968]
+[    3.7s] start import     sox-unstable-2021-05-09-lib (0.5 cores) on daemon
+[    3.7s] done  import     fluidsynth-2.5.6 in 0.0s (expected 0.1s) [225/968]
+[    3.7s] done  import     mpg123-1.33.7 in 0.0s (expected 0.1s) [226/968]
+[    3.7s] start import     libopenmpt-0.8.9 (0.5 cores) on daemon
+[    3.7s] done  import     tinysparql-3.11.1 in 0.1s (expected 0.2s) [227/968]
+[    3.7s] done  import     sox-unstable-2021-05-09-lib in 0.0s (expected 0.1s) [228/968]
+[    3.7s] start import     roc-toolkit-0.4.0 (0.5 cores) on daemon
+[    3.7s] done  import     libsoup-3.8.1 in 0.0s (expected 0.1s) [229/968]
+[    3.7s] done  import     bluez-5.86 in 0.1s (expected 0.3s) [230/968]
+[    3.7s] done  import     libopenmpt-0.8.9 in 0.0s (expected 0.1s) [231/968]
+[    3.7s] start import     ffmpeg-headless-8.1.3-lib (0.5 cores) on daemon
+[    3.7s] done  prefetch   gobject-introspection-1.86.0 in 0.1s (expected 0.3s) [232/968]
+[    3.7s] start substitute flite-2.2-lib (net) on daemon
+[    3.7s] start import     gobject-introspection-1.86.0 (0.5 cores) on daemon
+[    3.7s] done  import     gobject-introspection-1.86.0 in 0.0s (expected 0.1s) [233/968]
+[    3.8s] done  prefetch   harfbuzz-14.5.1 in 0.3s (expected 0.5s) [234/968]
+[    3.8s] start prefetch   tinysparql-3.12.0 (net) on daemon
+[    3.8s] start import     harfbuzz-14.5.1 (0.5 cores) on daemon
+[    3.8s] done  import     roc-toolkit-0.4.0 in 0.1s (expected 0.2s) [235/968]
+[    3.8s] done  import     harfbuzz-14.5.1 in 0.0s (expected 0.2s) [236/968]
+[    3.9s] done  prefetch   cosmic-applets-1.12.0 in 2.8s (expected 2.2s) [237/968]
+[    3.9s] start prefetch   json-glib-1.10.8 (net) on daemon
+[    3.9s] done  substitute cups-2.4.19-lib in 0.3s (expected 0.4s) [238/968]
+[    3.9s] start import     gtk+3-3.24.52 (0.5 cores) on daemon
+[    3.9s] start prefetch   dconf-51.0-lib (net) on daemon
+[    4.0s] done  prefetch   dconf-51.0-lib in 0.0s (expected 0.3s) [239/968]
+[    4.0s] start prefetch   libtiff-4.7.2 (net) on daemon
+[    4.0s] start import     dconf-51.0-lib (0.5 cores) on daemon
+[    4.0s] done  prefetch   json-glib-1.10.8 in 0.1s (expected 0.3s) [240/968]
+[    4.0s] start substitute python3.14-pygobject-3.58.1-dev (net) on daemon
+[    4.0s] start import     json-glib-1.10.8 (0.5 cores) on daemon
+[    4.0s] done  prefetch   xdg-desktop-portal-cosmic-1.12.0 in 2.8s (expected 1.9s) [241/968]
+[    4.0s] start substitute liblouis-3.39.0 (net) on daemon
+[    4.0s] done  import     dconf-51.0-lib in 0.0s (expected 0.1s) [242/968]
+[    4.0s] done  prefetch   tinysparql-3.12.0 in 0.3s (expected 0.4s) [243/968]
+[    4.0s] start prefetch   libxft-2.3.9 (net) on daemon
+[    4.0s] done  prefetch   libtiff-4.7.2 in 0.1s (expected 0.3s) [244/968]
+[    4.0s] start substitute xkeyboard-config-2.49 (net) on daemon
+[    4.0s] start import     libtiff-4.7.2 (0.5 cores) on daemon
+[    4.1s] done  prefetch   clr-7.2.4 in 2.8s (expected 1.6s) [245/968]
+[    4.1s] start prefetch   gdk-pixbuf-2.44.8 (net) on daemon
+[    4.1s] done  prefetch   libxft-2.3.9 in 0.0s (expected 0.3s) [246/968]
+[    4.1s] start prefetch   cosmic-app-library-1.12.0 (net) on daemon
+[    4.1s] start import     libxft-2.3.9 (0.5 cores) on daemon
+[    4.1s] done  import     ffmpeg-headless-8.1.3-lib in 0.3s (expected 0.7s) [247/968]
+[    4.1s] start import     chromaprint-1.6.0 (0.5 cores) on daemon
+[    4.1s] done  import     libtiff-4.7.2 in 0.0s (expected 0.1s) [248/968]
+[    4.1s] done  import     chromaprint-1.6.0 in 0.0s (expected 0.1s) [249/968]
+[    4.1s] done  substitute python3.14-pygobject-3.58.1-dev in 0.1s (expected 0.3s) [250/968]
+[    4.1s] start prefetch   at-spi2-core-2.62.1 (net) on daemon
+[    4.1s] done  import     libxft-2.3.9 in 0.0s (expected 0.1s) [251/968]
+[    4.1s] done  import     json-glib-1.10.8 in 0.1s (expected 0.1s) [252/968]
+[    4.2s] done  prefetch   at-spi2-core-2.62.1 in 0.1s (expected 0.4s) [253/968]
+[    4.2s] start prefetch   rocprofiler-register-7.2.4 (net) on daemon
+[    4.2s] done  substitute samba-4.25.1 in 1.4s (expected 2.1s) [254/968]
+[    4.2s] start prefetch   pango-1.58.2 (net) on daemon
+[    4.2s] done  prefetch   gdk-pixbuf-2.44.8 in 0.1s (expected 0.4s) [255/968]
+[    4.2s] start prefetch   libxkbcommon-1.13.2 (net) on daemon
+[    4.2s] start import     gdk-pixbuf-2.44.8 (0.5 cores) on daemon
+[    4.2s] done  prefetch   rocprofiler-register-7.2.4 in 0.0s (expected 0.3s) [256/968]
+[    4.2s] start prefetch   rocm-runtime-7.2.4 (net) on daemon
+[    4.2s] start import     rocprofiler-register-7.2.4 (0.5 cores) on daemon
+[    4.2s] done  import     rocprofiler-register-7.2.4 in 0.0s (expected 0.1s) [257/968]
+[    4.2s] done  substitute systemd-minimal-262.2 in 2.7s (expected 0.9s) [258/968]
+[    4.2s] start import     dbus-1.16.4-lib (0.5 cores) on daemon
+[    4.2s] start prefetch   cosmic-launcher-1.12.0 (net) on daemon
+[    4.2s] done  import     gdk-pixbuf-2.44.8 in 0.1s (expected 0.1s) [259/968]
+[    4.2s] done  prefetch   pango-1.58.2 in 0.1s (expected 0.3s) [260/968]
+[    4.2s] start prefetch   cosmic-fallback-themes (net) on daemon
+[    4.2s] start import     pango-1.58.2 (0.5 cores) on daemon
+[    4.2s] done  import     dbus-1.16.4-lib in 0.0s (expected 0.1s) [261/968]
+[    4.2s] start import     avahi-0.8 (0.5 cores) on daemon
+[    4.2s] start import     at-spi2-core-2.62.1 (0.5 cores) on daemon
+[    4.3s] done  prefetch   libxkbcommon-1.13.2 in 0.1s (expected 0.3s) [262/968]
+[    4.3s] start prefetch   cosmic-reader-0-unstable-2026-11-24 (net) on daemon
+[    4.3s] done  import     pango-1.58.2 in 0.0s (expected 0.1s) [263/968]
+[    4.3s] done  prefetch   cosmic-fallback-themes in 0.0s (expected 0.3s) [264/968]
+[    4.3s] start substitute gd-2.3.3 (net) on daemon
+[    4.3s] done  import     avahi-0.8 in 0.0s (expected 0.1s) [265/968]
+[    4.3s] start import     tinysparql-3.12.0 (0.5 cores) on daemon
+[    4.3s] done  import     at-spi2-core-2.62.1 in 0.0s (expected 0.1s) [266/968]
+[    4.3s] done  substitute xkeyboard-config-2.49 in 0.3s (expected 0.4s) [267/968]
+[    4.3s] start substitute cups-2.4.20-lib (net) on daemon
+[    4.3s] start import     libxkbcommon-1.13.2 (0.5 cores) on daemon
+[    4.3s] done  import     libxkbcommon-1.13.2 in 0.0s (expected 0.1s) [268/968]
+[    4.3s] done  substitute gd-2.3.3 in 0.0s (expected 0.3s) [269/968]
+[    4.3s] start substitute kconfig-6.32.0 (net) on daemon
+[    4.3s] done  import     tinysparql-3.12.0 in 0.0s (expected 0.2s) [270/968]
+[    4.3s] done  prefetch   rocm-runtime-7.2.4 in 0.1s (expected 0.4s) [271/968]
+[    4.3s] start substitute python3.14-pyxdg-0.28 (net) on daemon
+[    4.3s] start import     rocm-runtime-7.2.4 (0.5 cores) on daemon
+[    4.4s] done  import     gtk+3-3.24.52 in 0.4s (expected 0.8s) [272/968]
+[    4.4s] start import     libdecor-0.2.5 (0.5 cores) on daemon
+[    4.4s] done  import     libdecor-0.2.5 in 0.0s (expected 0.1s) [273/968]
+[    4.4s] done  substitute python3.14-pyxdg-0.28 in 0.0s (expected 0.3s) [274/968]
+[    4.4s] start substitute python3.14-dasbus-unstable-11-10-2022 (net) on daemon
+[    4.4s] done  import     rocm-runtime-7.2.4 in 0.0s (expected 0.2s) [275/968]
+[    4.4s] done  substitute python3.14-dasbus-unstable-11-10-2022 in 0.0s (expected 0.3s) [276/968]
+[    4.4s] start prefetch   kcolorscheme-6.32.0 (net) on daemon
+[    4.5s] done  prefetch   kcolorscheme-6.32.0 in 0.0s (expected 0.3s) [277/968]
+[    4.5s] start prefetch   cosmic-monitor-1.12.0 (net) on daemon
+[    4.5s] done  prefetch   cosmic-viewer-1.12.0 in 3.2s (expected 2.0s) [278/968]
+[    4.5s] start prefetch   cosmic-workspaces-epoch-1.12.0 (net) on daemon
+[    4.5s] done  substitute kconfig-6.32.0 in 0.2s (expected 0.4s) [279/968]
+[    4.5s] start substitute polkit-qt-1-0.201.1 (net) on daemon
+[    4.5s] start import     kcolorscheme-6.32.0 (0.5 cores) on daemon
+[    4.5s] done  substitute cups-2.4.20-lib in 0.2s (expected 0.4s) [280/968]
+[    4.5s] start substitute python3-3.14.10-env (net) on daemon
+[    4.5s] start import     gtk+3-3.24.52 (0.5 cores) on daemon
+[    4.5s] done  import     kcolorscheme-6.32.0 in 0.0s (expected 0.1s) [281/968]
+[    4.5s] done  substitute polkit-qt-1-0.201.1 in 0.0s (expected 0.3s) [282/968]
+[    4.5s] start prefetch   cosmic-osk-1.12.0 (net) on daemon
+[    4.6s] done  prefetch   onnxruntime-1.27.1 in 3.6s (expected 1.9s) [283/968]
+[    4.6s] start prefetch   kiconthemes-6.32.0 (net) on daemon
+[    4.6s] done  substitute python3-3.14.10-env in 0.1s (expected 0.3s) [284/968]
+[    4.6s] start prefetch   knotifications-6.32.0 (net) on daemon
+[    4.6s] done  prefetch   knotifications-6.32.0 in 0.0s (expected 0.3s) [285/968]
+[    4.6s] start prefetch   rocminfo-7.2.4 (net) on daemon
+[    4.6s] start import     knotifications-6.32.0 (0.5 cores) on daemon
+[    4.6s] done  import     knotifications-6.32.0 in 0.0s (expected 0.1s) [286/968]
+[    4.6s] done  prefetch   rocminfo-7.2.4 in 0.0s (expected 0.3s) [287/968]
+[    4.6s] start substitute spidermonkey-140.17.0 (net) on daemon
+[    4.6s] start import     rocminfo-7.2.4 (0.5 cores) on daemon
+[    4.6s] done  import     rocminfo-7.2.4 in 0.0s (expected 0.1s) [288/968]
+[    4.6s] done  prefetch   kiconthemes-6.32.0 in 0.1s (expected 0.3s) [289/968]
+[    4.6s] start prefetch   kwallet-6.32.0 (net) on daemon
+[    4.6s] start import     kiconthemes-6.32.0 (0.5 cores) on daemon
+[    4.7s] done  import     kiconthemes-6.32.0 in 0.0s (expected 0.1s) [290/968]
+[    4.8s] done  prefetch   kwallet-6.32.0 in 0.1s (expected 0.4s) [291/968]
+[    4.8s] start substitute libasyncns-0.8 (net) on daemon
+[    4.8s] start import     kwallet-6.32.0 (0.5 cores) on daemon
+[    4.8s] done  substitute libasyncns-0.8 in 0.0s (expected 0.3s) [292/968]
+[    4.8s] start prefetch   kservice-6.32.0 (net) on daemon
+[    4.8s] done  import     kwallet-6.32.0 in 0.0s (expected 0.1s) [293/968]
+[    4.8s] done  import     gtk+3-3.24.52 in 0.3s (expected 0.8s) [294/968]
+[    4.9s] done  prefetch   kservice-6.32.0 in 0.1s (expected 0.3s) [295/968]
+[    4.9s] start substitute hipClang (net) on daemon
+[    4.9s] start import     kservice-6.32.0 (0.5 cores) on daemon
+[    4.9s] done  import     kservice-6.32.0 in 0.0s (expected 0.1s) [296/968]
+[    4.9s] done  substitute hipClang in 0.0s (expected 0.3s) [297/968]
+[    4.9s] start prefetch   kjobwidgets-6.32.0 (net) on daemon
+[    5.0s] done  prefetch   rocm-comgr-22.0.0-rocm in 3.8s (expected 1.8s) [298/968]
+[    5.0s] start import     rocm-comgr-22.0.0-rocm (0.5 cores) on daemon
+[    5.0s] start substitute gnuplot-6.0.5 (net) on daemon
+[    5.0s] done  prefetch   kjobwidgets-6.32.0 in 0.1s (expected 0.3s) [299/968]
+[    5.0s] start prefetch   kbookmarks-6.32.0 (net) on daemon
+[    5.0s] start import     kjobwidgets-6.32.0 (0.5 cores) on daemon
+[    5.0s] done  import     kjobwidgets-6.32.0 in 0.0s (expected 0.1s) [300/968]
+[    5.0s] done  prefetch   kbookmarks-6.32.0 in 0.1s (expected 0.3s) [301/968]
+[    5.0s] start substitute perl5.42.3-HTTP-Cookies-6.10 (net) on daemon
+[    5.0s] start import     kbookmarks-6.32.0 (0.5 cores) on daemon
+[    5.0s] done  substitute gnuplot-6.0.5 in 0.1s (expected 0.4s) [302/968]
+[    5.0s] start prefetch   kcompletion-6.32.0 (net) on daemon
+[    5.0s] done  import     kbookmarks-6.32.0 in 0.0s (expected 0.1s) [303/968]
+[    5.0s] done  substitute perl5.42.3-HTTP-Cookies-6.10 in 0.0s (expected 0.3s) [304/968]
+[    5.0s] start substitute perl5.42.3-Test-Needs-0.002010 (net) on daemon
+[    5.1s] done  substitute liblouis-3.39.0 in 1.1s (expected 0.6s) [305/968]
+[    5.1s] start substitute orca-51.1 (net) on daemon
+[    5.1s] done  prefetch   kcompletion-6.32.0 in 0.0s (expected 0.3s) [306/968]
+[    5.1s] start prefetch   glu-9.0.3 (net) on daemon
+[    5.1s] start import     kcompletion-6.32.0 (0.5 cores) on daemon
+[    5.1s] done  import     kcompletion-6.32.0 in 0.0s (expected 0.1s) [307/968]
+[    5.1s] done  substitute perl5.42.3-Test-Needs-0.002010 in 0.1s (expected 0.3s) [308/968]
+[    5.1s] start prefetch   freeglut-3.8.0 (net) on daemon
+[    5.2s] done  prefetch   glu-9.0.3 in 0.1s (expected 0.3s) [309/968]
+[    5.2s] start substitute iniparser-4.2.6 (net) on daemon
+[    5.2s] start import     glu-9.0.3 (0.5 cores) on daemon
+[    5.2s] done  import     glu-9.0.3 in 0.0s (expected 0.1s) [310/968]
+[    5.2s] done  prefetch   freeglut-3.8.0 in 0.1s (expected 0.3s) [311/968]
+[    5.2s] start substitute kitemviews-6.32.0 (net) on daemon
+[    5.2s] start import     freeglut-3.8.0 (0.5 cores) on daemon
+[    5.2s] done  import     freeglut-3.8.0 in 0.0s (expected 0.1s) [312/968]
+[    5.4s] done  import     rocm-comgr-22.0.0-rocm in 0.4s (expected 1.0s) [313/968]
+[    5.4s] start import     clr-7.2.4 (0.5 cores) on daemon
+[    5.4s] done  substitute iniparser-4.2.6 in 0.2s (expected 0.3s) [314/968]
+[    5.4s] start substitute kauth-6.32.0 (net) on daemon
+[    5.5s] done  prefetch   cosmic-files-1.12.0 in 4.4s (expected 3.4s) [315/968]
+[    5.5s] start prefetch   cosmic-notifications-1.12.0 (net) on daemon
+[    5.5s] done  substitute kitemviews-6.32.0 in 0.3s (expected 0.3s) [316/968]
+[    5.5s] start substitute ibus-1.5.34 (net) on daemon
+[    5.5s] done  prefetch   samba-4.25.1 in 5.5s (expected 2.6s) [317/968]
+[    5.5s] start substitute libxv-1.0.13 (net) on daemon
+[    5.5s] done  substitute orca-51.1 in 0.4s (expected 0.9s) [318/968]
+[    5.5s] start substitute freefont-ttf-20120503 (net) on daemon
+[    5.5s] done  substitute kauth-6.32.0 in 0.1s (expected 0.3s) [319/968]
+[    5.5s] start substitute libcap-ng-0.9.6 (net) on daemon
+[    5.6s] done  prefetch   cosmic-greeter-1.12.0 in 4.4s (expected 2.3s) [320/968]
+[    5.6s] start prefetch   perl5.42.3-GD-2.86 (net) on daemon
+[    5.7s] done  prefetch   perl5.42.3-GD-2.86 in 0.1s (expected 0.3s) [321/968]
+[    5.7s] start prefetch   cosmic-osd-1.12.0 (net) on daemon
+[    5.7s] start import     perl5.42.3-GD-2.86 (0.5 cores) on daemon
+[    5.8s] done  prefetch   cosmic-initial-setup-1.12.0 in 2.7s (expected 1.8s) [322/968]
+[    5.8s] start substitute pulseaudio-17.0 (net) on daemon
+[    5.8s] done  prefetch   cosmic-term-1.12.0 in 2.7s (expected 1.8s) [323/968]
+[    5.8s] start substitute glibc-2.44-57-bin (net) on daemon
+[    5.8s] done  substitute libcap-ng-0.9.6 in 0.3s (expected 0.3s) [324/968]
+[    5.8s] start prefetch   mangohud-0.8.4 (net) on daemon
+[    5.9s] done  prefetch   cosmic-monitor-1.12.0 in 1.5s (expected 1.4s) [325/968]
+[    5.9s] start substitute cm-unicode-0.7.0 (net) on daemon
+[    6.0s] done  prefetch   cosmic-osk-1.12.0 in 1.4s (expected 1.4s) [326/968]
+[    6.0s] start prefetch   perl5.42.3-XML-Parser-2.46 (net) on daemon
+[    6.0s] done  import     perl5.42.3-GD-2.86 in 0.3s (expected 0.1s) [327/968]
+[    6.0s] done  prefetch   perl5.42.3-XML-Parser-2.46 in 0.1s (expected 0.3s) [328/968]
+[    6.0s] start substitute perl5.42.3-libwww-perl-6.83 (net) on daemon
+[    6.0s] done  prefetch   cosmic-app-library-1.12.0 in 2.0s (expected 1.6s) [329/968]
+[    6.0s] start substitute poppler-glib-26.11.0 (net) on daemon
+[    6.2s] done  prefetch   cosmic-player-1.12.0 in 2.6s (expected 1.7s) [330/968]
+[    6.2s] start substitute libgphoto2-2.5.34 (net) on daemon
+[    6.2s] done  prefetch   cosmic-workspaces-epoch-1.12.0 in 1.7s (expected 1.4s) [331/968]
+[    6.2s] start prefetch   ldconfig (net) on daemon
+[    6.2s] done  prefetch   ldconfig in 0.0s (expected 0.3s) [332/968]
+[    6.2s] start substitute libnvme-1.16.2 (net) on daemon
+[    6.3s] done  substitute pulseaudio-17.0 in 0.4s (expected 0.5s) [333/968]
+[    6.3s] start prefetch   libblockdev-3.5.0 (net) on daemon
+[    6.3s] done  prefetch   cosmic-reader-0-unstable-2026-11-24 in 2.1s (expected 1.6s) [334/968]
+[    6.3s] start substitute libndctl-83 (net) on daemon
+[    6.3s] done  prefetch   libblockdev-3.5.0 in 0.1s (expected 0.3s) [335/968]
+[    6.3s] start prefetch   perl5.42.3-XML-Twig-3.54 (net) on daemon
+[    6.4s] done  prefetch   perl5.42.3-XML-Twig-3.54 in 0.1s (expected 0.3s) [336/968]
+[    6.4s] start substitute fmt-12.2.0 (net) on daemon
+[    6.4s] done  substitute libxv-1.0.13 in 0.9s (expected 0.3s) [337/968]
+[    6.4s] start substitute libqalculate-5.13.2 (net) on daemon
+[    6.4s] done  prefetch   cosmic-launcher-1.12.0 in 2.2s (expected 1.5s) [338/968]
+[    6.4s] start substitute libx11-1.8.14-dev (net) on daemon
+[    6.5s] done  prefetch   mangohud-0.8.4 in 0.7s (expected 0.8s) [339/968]
+[    6.5s] start substitute kio-6.32.0 (net) on daemon
+[    6.7s] done  prefetch   cosmic-notifications-1.12.0 in 1.2s (expected 1.1s) [340/968]
+[    6.7s] start prefetch   libxrender-0.9.13-dev (net) on daemon
+[    6.7s] done  prefetch   cosmic-osd-1.12.0 in 1.1s (expected 1.1s) [341/968]
+[    6.7s] start substitute glibc-multi-2.44-57-bin (net) on daemon
+[    6.7s] done  prefetch   libxrender-0.9.13-dev in 0.0s (expected 0.3s) [342/968]
+[    6.7s] start substitute libudev0-shim-1 (net) on daemon
+[    7.1s] done  substitute libnvme-1.16.2 in 0.9s (expected 0.3s) [343/968]
+[    7.1s] start substitute nvidia-x11-580.196.07-lib32 (net) on daemon
+[    8.1s] done  substitute perl5.42.3-libwww-perl-6.83 in 2.1s (expected 0.3s) [344/968]
+[    8.1s] start prefetch   procps-4.0.7 (net) on daemon
+[    8.1s] start import     perl5.42.3-XML-Parser-2.46 (0.5 cores) on daemon
+[    8.1s] done  substitute cosmic-settings-1.12.0 in 6.9s (expected 2.3s) [345/968]
+[    8.2s] start import     cosmic-fallback-themes (0.5 cores) on daemon
+[    8.2s] start substitute gcr-4.4.1 (net) on daemon
+[    8.2s] done  import     cosmic-fallback-themes in 0.0s (expected 0.1s) [346/968]
+[    8.2s] start import     cosmic-files-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-applets-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-viewer-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     xdg-desktop-portal-cosmic-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-edit-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-term-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-initial-setup-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-greeter-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-player-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-app-library-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-launcher-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-workspaces-epoch-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-monitor-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-osk-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-notifications-1.12.0 (0.5 cores) on daemon
+[    8.2s] start import     cosmic-osd-1.12.0 (0.5 cores) on daemon
+[    8.2s] done  import     perl5.42.3-XML-Parser-2.46 in 0.0s (expected 0.1s) [347/968]
+[    8.2s] start import     perl5.42.3-XML-Twig-3.54 (0.5 cores) on daemon
+[    8.2s] done  import     clr-7.2.4 in 2.8s (expected 0.7s) [348/968]
+[    8.2s] done  substitute ibus-1.5.34 in 2.7s (expected 2.1s) [349/968]
+[    8.2s] start prefetch   cosmic-panel-1.12.0 (net) on daemon
+[    8.2s] done  import     perl5.42.3-XML-Twig-3.54 in 0.0s (expected 0.1s) [350/968]
+[    8.3s] done  prefetch   procps-4.0.7 in 0.1s (expected 0.4s) [351/968]
+[    8.3s] start prefetch   libnma-1.10.6 (net) on daemon
+[    8.3s] start import     procps-4.0.7 (0.5 cores) on daemon
+[    8.3s] done  substitute libudev0-shim-1 in 1.5s (expected 0.3s) [352/968]
+[    8.3s] start substitute bash-interactive-5.3p20 (net) on daemon
+[    8.3s] done  substitute glibc-multi-2.44-57-bin in 1.5s (expected 0.3s) [353/968]
+[    8.3s] start prefetch   gnugrep-3.12 (net) on daemon
+[    8.3s] done  substitute libqalculate-5.13.2 in 1.9s (expected 0.6s) [354/968]
+[    8.3s] start prefetch   glib-2.90.1-bin (net) on daemon
+[    8.3s] done  prefetch   libnma-1.10.6 in 0.0s (expected 0.3s) [355/968]
+[    8.3s] start prefetch   dbus-1.16.4 (net) on daemon
+[    8.3s] done  substitute libndctl-83 in 2.0s (expected 0.3s) [356/968]
+[    8.3s] start substitute audit-4.2.1-lib (net) on daemon
+[    8.3s] start import     libblockdev-3.5.0 (0.5 cores) on daemon
+[    8.3s] done  prefetch   gnugrep-3.12 in 0.0s (expected 0.3s) [357/968]
+[    8.3s] start prefetch   perl5.42.3-Net-DBus-1.2.0 (net) on daemon
+[    8.3s] start import     gnugrep-3.12 (0.5 cores) on daemon
+[    8.3s] done  prefetch   dbus-1.16.4 in 0.0s (expected 0.3s) [358/968]
+[    8.3s] start substitute shared-mime-info-2.5.1 (net) on daemon
+[    8.4s] done  substitute gcr-4.4.1 in 0.2s (expected 0.4s) [359/968]
+[    8.4s] start prefetch   cairo-1.18.6-dev (net) on daemon
+[    8.4s] done  prefetch   glib-2.90.1-bin in 0.1s (expected 0.3s) [360/968]
+[    8.4s] start prefetch   libdecor-0.2.5 (net) on daemon
+[    8.4s] done  prefetch   perl5.42.3-Net-DBus-1.2.0 in 0.0s (expected 0.3s) [361/968]
+[    8.4s] start prefetch   libxft-2.3.9-dev (net) on daemon
+[    8.4s] done  substitute fmt-12.2.0 in 2.0s (expected 0.3s) [362/968]
+[    8.4s] start substitute ubuntu-classic-0.83-6ubuntu2 (net) on daemon
+[    8.4s] done  prefetch   libxft-2.3.9-dev in 0.0s (expected 0.3s) [363/968]
+[    8.4s] start substitute f2fs-tools-1.16.0 (net) on daemon
+[    8.4s] done  prefetch   libdecor-0.2.5 in 0.1s (expected 0.3s) [364/968]
+[    8.4s] start substitute mesa-demos-9.0.0 (net) on daemon
+[    8.4s] done  substitute poppler-glib-26.11.0 in 2.4s (expected 0.5s) [365/968]
+[    8.4s] start prefetch   tesseract-5.5.4 (net) on daemon
+[    8.4s] done  substitute cm-unicode-0.7.0 in 2.5s (expected 0.8s) [366/968]
+[    8.4s] start prefetch   kconfigwidgets-6.32.0 (net) on daemon
+[    8.5s] done  substitute glibc-2.44-57-bin in 2.6s (expected 0.4s) [367/968]
+[    8.5s] start prefetch   glfw-3.4 (net) on daemon
+[    8.5s] done  substitute audit-4.2.1-lib in 0.2s (expected 0.3s) [368/968]
+[    8.5s] start prefetch   curl-8.23.0-bin (net) on daemon
+[    8.5s] done  import     procps-4.0.7 in 0.2s (expected 0.1s) [369/968]
+[    8.5s] start import     ldconfig (0.5 cores) on daemon
+[    8.5s] done  import     ldconfig in 0.0s (expected 0.1s) [370/968]
+[    8.5s] start import     libnma-1.10.6 (0.5 cores) on daemon
+[    8.5s] done  substitute f2fs-tools-1.16.0 in 0.1s (expected 0.3s) [371/968]
+[    8.5s] start prefetch   unifont-18.0.02-bin (net) on daemon
+[    8.5s] done  prefetch   cairo-1.18.6-dev in 0.2s (expected 0.3s) [372/968]
+[    8.5s] start prefetch   xdg-utils-1.2.1 (net) on daemon
+[    8.6s] done  prefetch   curl-8.23.0-bin in 0.1s (expected 0.3s) [373/968]
+[    8.6s] start substitute perl-5.42.3-env (net) on daemon
+[    8.6s] done  prefetch   kconfigwidgets-6.32.0 in 0.1s (expected 0.3s) [374/968]
+[    8.6s] start substitute hostname-hostname-debian-3.25 (net) on daemon
+[    8.6s] done  prefetch   glfw-3.4 in 0.1s (expected 0.3s) [375/968]
+[    8.6s] start prefetch   clr-7.2.4-icd (net) on daemon
+[    8.6s] done  prefetch   unifont-18.0.02-bin in 0.1s (expected 0.3s) [376/968]
+[    8.6s] start prefetch   ffmpeg-headless-9.0.2-lib (net) on daemon
+[    8.6s] done  import     libblockdev-3.5.0 in 0.3s (expected 0.1s) [377/968]
+[    8.6s] start import     glib-2.90.1-bin (0.5 cores) on daemon
+[    8.6s] done  prefetch   xdg-utils-1.2.1 in 0.0s (expected 0.3s) [378/968]
+[    8.6s] start prefetch   vips-8.18.8 (net) on daemon
+[    8.6s] done  prefetch   clr-7.2.4-icd in 0.0s (expected 0.3s) [379/968]
+[    8.6s] start prefetch   kxmlgui-6.32.0 (net) on daemon
+[    8.6s] done  import     libnma-1.10.6 in 0.1s (expected 0.1s) [380/968]
+[    8.6s] start import     dbus-1.16.4 (0.5 cores) on daemon
+[    8.6s] done  substitute libgphoto2-2.5.34 in 2.5s (expected 0.5s) [381/968]
+[    8.6s] start substitute libmpeg2-0.5.1 (net) on daemon
+[    8.6s] done  import     glib-2.90.1-bin in 0.1s (expected 0.1s) [382/968]
+[    8.6s] start import     perl5.42.3-Net-DBus-1.2.0 (0.5 cores) on daemon
+[    8.6s] done  substitute hostname-hostname-debian-3.25 in 0.1s (expected 0.3s) [383/968]
+[    8.6s] start substitute a52dec-0.8.0 (net) on daemon
+[    8.7s] done  import     dbus-1.16.4 in 0.1s (expected 0.1s) [384/968]
+[    8.7s] start import     libdecor-0.2.5 (0.5 cores) on daemon
+[    8.7s] done  import     gnugrep-3.12 in 0.3s (expected 0.1s) [385/968]
+[    8.7s] start import     kconfigwidgets-6.32.0 (0.5 cores) on daemon
+[    8.7s] done  import     libdecor-0.2.5 in 0.0s (expected 0.1s) [386/968]
+[    8.7s] start import     glfw-3.4 (0.5 cores) on daemon
+[    8.7s] done  import     perl5.42.3-Net-DBus-1.2.0 in 0.1s (expected 0.1s) [387/968]
+[    8.7s] start import     curl-8.23.0-bin (0.5 cores) on daemon
+[    8.7s] done  import     glfw-3.4 in 0.0s (expected 0.1s) [388/968]
+[    8.7s] start import     clr-7.2.4-icd (0.5 cores) on daemon
+[    8.7s] done  substitute spidermonkey-140.17.0 in 4.1s (expected 2.2s) [389/968]
+[    8.7s] start substitute nixfmt-1.5.0 (net) on daemon
+[    8.7s] done  import     clr-7.2.4-icd in 0.0s (expected 0.1s) [390/968]
+[    8.7s] done  substitute libmpeg2-0.5.1 in 0.1s (expected 0.3s) [391/968]
+[    8.7s] start substitute tomlplusplus-3.4.0 (net) on daemon
+[    8.7s] done  substitute perl-5.42.3-env in 0.2s (expected 0.3s) [392/968]
+[    8.7s] start substitute spdlog-1.17.0 (net) on daemon
+[    8.7s] start import     unifont-18.0.02-bin (0.5 cores) on daemon
+[    8.7s] done  substitute a52dec-0.8.0 in 0.1s (expected 0.3s) [393/968]
+[    8.7s] start substitute fira-4.301 (net) on daemon
+[    8.7s] done  substitute kio-6.32.0 in 2.2s (expected 0.8s) [394/968]
+[    8.7s] start substitute corefonts-1 (net) on daemon
+[    9.0s] done  prefetch   vips-8.18.8 in 0.4s (expected 0.5s) [395/968]
+[    9.0s] start substitute steam-run-1.0.0.87-fhsenv-rootfs (net) on daemon
+[    9.1s] done  prefetch   kxmlgui-6.32.0 in 0.5s (expected 0.4s) [396/968]
+[    9.1s] start prefetch   ktextwidgets-6.32.0 (net) on daemon
+[    9.1s] done  prefetch   cosmic-panel-1.12.0 in 0.9s (expected 1.0s) [397/968]
+[    9.1s] start prefetch   kcontacts-6.32.0 (net) on daemon
+[    9.2s] done  prefetch   ktextwidgets-6.32.0 in 0.1s (expected 0.3s) [398/968]
+[    9.2s] start substitute kirigami-addons-1.16.2 (net) on daemon
+[    9.2s] done  prefetch   tesseract-5.5.4 in 0.8s (expected 0.5s) [399/968]
+[    9.2s] start prefetch   mangohud-0.8.4 (net) on daemon
+[    9.2s] done  prefetch   kcontacts-6.32.0 in 0.1s (expected 0.3s) [400/968]
+[    9.2s] start substitute libxres-1.2.3 (net) on daemon
+[    9.5s] done  substitute mesa-26.3.1 in 6.8s (expected 6.1s) [401/968]
+[    9.5s] start substitute sane-backends-1.4.0 (net) on daemon
+[    9.7s] done  prefetch   mangohud-0.8.4 in 0.5s (expected 0.7s) [402/968]
+[    9.7s] start prefetch   gst-plugins-good-1.26.11 (net) on daemon
+[   10.0s] done  prefetch   ffmpeg-headless-9.0.2-lib in 1.4s (expected 1.5s) [403/968]
+[   10.0s] start substitute openslide-4.0.1 (net) on daemon
+[   10.1s] done  prefetch   gst-plugins-good-1.26.11 in 0.3s (expected 0.7s) [404/968]
+[   10.1s] start prefetch   gvfs-1.62.0 (net) on daemon
+[   10.4s] done  prefetch   gvfs-1.62.0 in 0.3s (expected 0.4s) [405/968]
+[   10.4s] start prefetch   kdeconnect-kde-26.08.3 (net) on daemon
+[   10.9s] done  prefetch   kdeconnect-kde-26.08.3 in 0.5s (expected 0.5s) [406/968]
+[   10.9s] start substitute qqc2-desktop-style-6.32.0 (net) on daemon
+[   14.3s] done  import     cosmic-osk-1.12.0 in 6.2s (expected 0.7s) [407/968]
+[   14.3s] start import     ktextwidgets-6.32.0 (0.5 cores) on daemon
+[   19.3s] start import     kcontacts-6.32.0 (0.5 cores) on daemon
+[   24.3s] start import     cosmic-panel-1.12.0 (0.5 cores) on daemon
+[   41.1s] done  import     cosmic-files-1.12.0 in 32.9s (expected 1.9s) [408/968]
+[   46.5s] done  import     kcontacts-6.32.0 in 27.2s (expected 0.1s) [409/968]
+[   51.0s] done  substitute openvino-2026.4.0-lib in 50.0s (expected 4.5s) [410/968]
+[   51.0s] start import     onnxruntime-1.27.1 (0.5 cores) on daemon
+[   51.0s] start prefetch   appstream-1.2.3 (net) on daemon
+[   52.0s] done  prefetch   appstream-1.2.3 in 0.9s (expected 0.4s) [411/968]
+[   52.0s] start substitute libsigc++-3.8.1 (net) on daemon
+[   57.4s] done  substitute all in 57.4s (expected 53.2s) [412/968]
+[   57.4s] start prefetch   libxi-1.8.4-dev (net) on daemon
+[   57.4s] start import     tesseract-5.5.4 (0.5 cores) on daemon
+[   57.7s] done  prefetch   libxi-1.8.4-dev in 0.4s (expected 0.3s) [413/968]
+[   57.7s] start prefetch   libxrandr-1.5.5-dev (net) on daemon
+[   58.1s] done  prefetch   libxrandr-1.5.5-dev in 0.4s (expected 0.3s) [414/968]
+[   58.1s] start substitute udisks-2.11.2 (net) on daemon
+[   64.0s] done  import     unifont-18.0.02-bin in 55.3s (expected 0.1s) [415/968]
+[   78.1s] done  substitute zed-editor-1.31.0 in 77.1s (expected 10.3s) [416/968]
+[   78.1s] start prefetch   kcmutils-6.32.0 (net) on daemon
+[   78.3s] done  prefetch   kcmutils-6.32.0 in 0.2s (expected 0.3s) [417/968]
+[   78.3s] start prefetch   kpeople-6.32.0 (net) on daemon
+[   78.4s] done  prefetch   kpeople-6.32.0 in 0.1s (expected 0.3s) [418/968]
+[   78.4s] start prefetch   pulseaudio-qt-1.9.0 (net) on daemon
+[   78.4s] start import     kpeople-6.32.0 (0.5 cores) on daemon
+[   78.9s] done  prefetch   pulseaudio-qt-1.9.0 in 0.6s (expected 0.3s) [419/968]
+[   78.9s] start substitute pv-1.12.7 (net) on daemon
+[   78.9s] start import     pulseaudio-qt-1.9.0 (0.5 cores) on daemon
+[   84.6s] done  import     cosmic-monitor-1.12.0 in 76.4s (expected 0.8s) [420/968]
+[   91.2s] done  substitute systemd-260.5 in 90.2s (expected 2.4s) [421/968]
+[   91.2s] start import     libcanberra-0.30 (0.5 cores) on daemon
+[   91.2s] start substitute libnfs-6.0.2 (net) on daemon
+[  103.2s] done  import     cosmic-term-1.12.0 in 95.1s (expected 1.0s) [422/968]
+[  103.2s] start import     samba-4.25.1 (0.5 cores) on daemon
+[  103.3s] done  substitute udisks-2.11.2 in 45.2s (expected 0.4s) [423/968]
+[  103.3s] start substitute network-manager-applet-1.36.0 (net) on daemon
+[  103.3s] done  substitute fira-4.301 in 94.6s (expected 0.3s) [424/968]
+[  103.3s] start prefetch   appimage-exec.sh (net) on daemon
+[  103.3s] done  substitute kirigami-addons-1.16.2 in 94.1s (expected 0.6s) [425/968]
+[  103.3s] start substitute qtconnectivity-6.12.0 (net) on daemon
+[  103.3s] done  substitute mesa-demos-9.0.0 in 94.9s (expected 1.3s) [426/968]
+[  103.3s] start prefetch   flatpak-1.18.6 (net) on daemon
+[  103.3s] done  import     tesseract-5.5.4 in 45.9s (expected 0.2s) [427/968]
+[  103.3s] start import     appstream-1.1.2 (0.5 cores) on daemon
+[  103.3s] done  substitute qqc2-desktop-style-6.32.0 in 92.5s (expected 0.4s) [428/968]
+[  103.3s] start substitute util-linux-2.42.4-lastlog (net) on daemon
+[  103.4s] done  prefetch   appimage-exec.sh in 0.1s (expected 0.3s) [429/968]
+[  103.4s] start substitute gst-plugins-ugly-1.28.9 (net) on daemon
+[  103.4s] done  import     onnxruntime-1.27.1 in 52.3s (expected 1.0s) [430/968]
+[  103.4s] start import     vte-0.84.1 (0.5 cores) on daemon
+[  103.4s] done  substitute freefont-ttf-20120503 in 97.9s (expected 0.9s) [431/968]
+[  103.4s] start substitute firefox-unwrapped-161.0.1 (net) on daemon
+[  103.4s] done  import     kconfigwidgets-6.32.0 in 94.7s (expected 0.1s) [432/968]
+[  103.4s] start import     kxmlgui-6.32.0 (0.5 cores) on daemon
+[  103.4s] done  import     appstream-1.1.2 in 0.1s (expected 0.2s) [433/968]
+[  103.4s] start import     cosmic-reader-0-unstable-2026-11-24 (0.5 cores) on daemon
+[  103.4s] done  substitute tomlplusplus-3.4.0 in 94.7s (expected 0.3s) [434/968]
+[  103.4s] start prefetch   cosmic-bg-1.12.0 (net) on daemon
+[  103.4s] done  substitute network-manager-applet-1.36.0 in 0.1s (expected 0.4s) [435/968]
+[  103.4s] start substitute libpng-apng-1.6.59-man (net) on daemon
+[  103.4s] done  import     libcanberra-0.30 in 12.2s (expected 0.1s) [436/968]
+[  103.4s] start import     pipewire-1.6.6 (0.5 cores) on daemon
+[  103.4s] done  substitute openslide-4.0.1 in 93.4s (expected 0.3s) [437/968]
+[  103.4s] start substitute geocode-glib-3.26.4 (net) on daemon
+[  103.4s] done  substitute util-linux-2.42.4-lastlog in 0.1s (expected 0.3s) [438/968]
+[  103.4s] start substitute libfakekey-0.3 (net) on daemon
+[  103.4s] done  substitute steam-run-1.0.0.87-fhsenv-rootfs in 94.4s (expected 0.3s) [439/968]
+[  103.4s] start substitute SDL2_ttf-2.24.0 (net) on daemon
+[  103.4s] done  substitute libnfs-6.0.2 in 12.2s (expected 0.3s) [440/968]
+[  103.4s] start substitute gdk-pixbuf-loaders.cache (net) on daemon
+[  103.4s] done  import     cosmic-panel-1.12.0 in 79.1s (expected 0.5s) [441/968]
+[  103.4s] start import     vips-8.18.8 (0.5 cores) on daemon
+[  103.4s] done  import     cosmic-initial-setup-1.12.0 in 95.3s (expected 1.0s) [442/968]
+[  103.4s] start import     gvfs-1.62.0 (0.5 cores) on daemon
+[  103.4s] done  import     vte-0.84.1 in 0.1s (expected 0.1s) [443/968]
+[  103.4s] done  substitute SDL2_ttf-2.24.0 in 0.0s (expected 0.3s) [444/968]
+[  103.4s] start substitute legends-of-runeterra-fhsenv-profile (net) on daemon
+[  103.4s] done  substitute qtconnectivity-6.12.0 in 0.1s (expected 0.4s) [445/968]
+[  103.4s] start substitute steam-run-1.0.0.87-bwrap (net) on daemon
+[  103.4s] done  import     kxmlgui-6.32.0 in 0.1s (expected 0.2s) [446/968]
+[  103.7s] done  prefetch   flatpak-1.18.6 in 0.4s (expected 0.5s) [447/968]
+[  103.7s] start substitute noctalia-5.7.0 (net) on daemon
+[  103.7s] done  substitute geocode-glib-3.26.4 in 0.3s (expected 0.3s) [448/968]
+[  103.7s] start prefetch   twolame-2017-09-27 (net) on daemon
+[  103.8s] done  prefetch   cosmic-bg-1.12.0 in 0.4s (expected 0.6s) [449/968]
+[  103.8s] start prefetch   evolution-data-server-3.62.1 (net) on daemon
+[  103.8s] start import     cosmic-bg-1.12.0 (0.5 cores) on daemon
+[  103.8s] done  prefetch   twolame-2017-09-27 in 0.1s (expected 0.3s) [450/968]
+[  103.8s] start prefetch   pop-launcher-1.12.0 (net) on daemon
+[  103.8s] start import     twolame-2017-09-27 (0.5 cores) on daemon
+[  103.8s] done  import     cosmic-notifications-1.12.0 in 95.7s (expected 0.7s) [451/968]
+[  103.8s] done  substitute libxres-1.2.3 in 94.6s (expected 0.3s) [452/968]
+[  103.8s] start substitute gamescope-3.17.0 (net) on daemon
+[  103.8s] done  import     twolame-2017-09-27 in 0.0s (expected 0.1s) [453/968]
+[  103.8s] start import     gst-plugins-good-1.26.11 (0.5 cores) on daemon
+[  103.8s] done  substitute shared-mime-info-2.5.1 in 95.5s (expected 0.4s) [454/968]
+[  103.8s] start prefetch   gnome-online-accounts-3.58.1 (net) on daemon
+[  103.8s] done  import     xdg-desktop-portal-cosmic-1.12.0 in 95.7s (expected 1.1s) [455/968]
+[  103.8s] done  import     samba-4.25.1 in 0.6s (expected 1.5s) [456/968]
+[  103.9s] done  import     curl-8.23.0-bin in 95.2s (expected 0.1s) [457/968]
+[  103.9s] done  substitute openjdk-8u514-b01 in 102.8s (expected 6.3s) [458/968]
+[  103.9s] start substitute libphonenumber-9.0.43 (net) on daemon
+[  103.9s] done  import     cosmic-edit-1.12.0 in 95.7s (expected 1.0s) [459/968]
+[  103.9s] done  import     cosmic-reader-0-unstable-2026-11-24 in 0.5s (expected 0.7s) [460/968]
+[  103.9s] done  import     pipewire-1.6.6 in 0.5s (expected 0.4s) [461/968]
+[  103.9s] start import     openal-soft-1.24.3 (0.5 cores) on daemon
+[  103.9s] done  import     cosmic-greeter-1.12.0 in 95.7s (expected 1.0s) [462/968]
+[  103.9s] done  import     cosmic-app-library-1.12.0 in 95.7s (expected 0.9s) [463/968]
+[  103.9s] done  substitute gst-plugins-ugly-1.28.9 in 0.5s (expected 0.3s) [464/968]
+[  103.9s] start prefetch   colord-1.4.8 (net) on daemon
+[  103.9s] done  substitute libfakekey-0.3 in 0.5s (expected 0.3s) [465/968]
+[  103.9s] start substitute speech-dispatcher-0.12.1 (net) on daemon
+[  103.9s] done  import     vips-8.18.8 in 0.5s (expected 0.2s) [466/968]
+[  103.9s] start import     appstream-1.2.3 (0.5 cores) on daemon
+[  103.9s] done  import     cosmic-bg-1.12.0 in 0.1s (expected 0.3s) [467/968]
+[  103.9s] done  import     cosmic-player-1.12.0 in 95.8s (expected 0.9s) [468/968]
+[  103.9s] done  substitute corefonts-1 in 95.2s (expected 0.3s) [469/968]
+[  103.9s] start substitute prismlauncher-unwrapped-12.0.0 (net) on daemon
+[  103.9s] done  import     openal-soft-1.24.3 in 0.0s (expected 0.1s) [470/968]
+[  103.9s] done  import     gst-plugins-good-1.26.11 in 0.1s (expected 0.2s) [471/968]
+[  103.9s] done  substitute pv-1.12.7 in 25.0s (expected 0.3s) [472/968]
+[  103.9s] start substitute spdlog-1.17.0 (net) on daemon
+[  103.9s] start import     appimage-exec.sh (0.5 cores) on daemon
+[  103.9s] done  import     appimage-exec.sh in 0.0s (expected 0.1s) [473/968]
+[  103.9s] done  substitute gdk-pixbuf-loaders.cache in 0.5s (expected 0.3s) [474/968]
+[  103.9s] start prefetch   firefox-161.0.1 (net) on daemon
+[  103.9s] done  substitute nvidia-x11-580.196.07-lib32 in 96.8s (expected 0.3s) [475/968]
+[  103.9s] start substitute steam-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  103.9s] done  substitute gamescope-3.17.0 in 0.1s (expected 0.6s) [476/968]
+[  103.9s] start substitute steam-run-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  103.9s] done  import     cosmic-workspaces-epoch-1.12.0 in 95.8s (expected 0.8s) [477/968]
+[  103.9s] done  substitute nixfmt-1.5.0 in 95.2s (expected 0.4s) [478/968]
+[  103.9s] start substitute nil-2026-07-23 (net) on daemon
+[  103.9s] done  import     gvfs-1.62.0 in 0.5s (expected 0.2s) [479/968]
+[  104.0s] done  substitute flite-2.2-lib in 100.2s (expected 3.4s) [480/968]
+[  104.0s] start import     gst-plugins-bad-1.26.11 (0.5 cores) on daemon
+[  104.0s] start prefetch   cosmic-idle-1.12.0 (net) on daemon
+[  104.0s] done  substitute sane-backends-1.4.0 in 94.5s (expected 0.7s) [481/968]
+[  104.0s] start prefetch   pangomm-2.58.0 (net) on daemon
+[  104.0s] done  import     cosmic-launcher-1.12.0 in 95.8s (expected 0.8s) [482/968]
+[  104.0s] done  import     appstream-1.2.3 in 0.1s (expected 0.2s) [483/968]
+[  104.0s] start import     flatpak-1.18.6 (0.5 cores) on daemon
+[  104.0s] done  import     cosmic-osd-1.12.0 in 95.8s (expected 0.6s) [484/968]
+[  104.0s] done  substitute libsigc++-3.8.1 in 52.0s (expected 0.3s) [485/968]
+[  104.0s] start substitute glibmm-2.90.0 (net) on daemon
+[  104.1s] done  prefetch   firefox-161.0.1 in 0.2s (expected 0.3s) [486/968]
+[  104.1s] start substitute cairomm-1.18.0 (net) on daemon
+[  104.1s] done  substitute libpng-apng-1.6.59-man in 0.8s (expected 0.3s) [487/968]
+[  104.1s] start prefetch   gnutls-3.8.13-bin (net) on daemon
+[  104.3s] done  prefetch   pangomm-2.58.0 in 0.4s (expected 0.3s) [488/968]
+[  104.3s] start prefetch   gnome-settings-daemon-51.1 (net) on daemon
+[  104.3s] done  prefetch   colord-1.4.8 in 0.4s (expected 0.4s) [489/968]
+[  104.3s] start prefetch   mutter-51.1 (net) on daemon
+[  104.3s] start import     colord-1.4.8 (0.5 cores) on daemon
+[  104.3s] done  prefetch   gnome-online-accounts-3.58.1 in 0.5s (expected 0.4s) [490/968]
+[  104.3s] start prefetch   polkit-127 (net) on daemon
+[  104.3s] start import     gnome-online-accounts-3.58.1 (0.5 cores) on daemon
+[  104.8s] done  prefetch   gnutls-3.8.13-bin in 0.6s (expected 0.3s) [491/968]
+[  104.8s] start prefetch   gvfs-1.62.0 (net) on daemon
+[  104.8s] start import     gnutls-3.8.13-bin (0.5 cores) on daemon
+[  104.8s] done  prefetch   cosmic-idle-1.12.0 in 0.8s (expected 0.5s) [492/968]
+[  104.8s] start prefetch   phodav-3.0-lib (net) on daemon
+[  104.8s] start import     cosmic-idle-1.12.0 (0.5 cores) on daemon
+[  104.8s] done  prefetch   pop-launcher-1.12.0 in 0.9s (expected 0.6s) [493/968]
+[  104.8s] start prefetch   fuse-2.9.9 (net) on daemon
+[  104.8s] start import     pop-launcher-1.12.0 (0.5 cores) on daemon
+[  104.8s] done  prefetch   evolution-data-server-3.62.1 in 0.9s (expected 0.8s) [494/968]
+[  104.8s] start substitute libglycin-2.2.3 (net) on daemon
+[  105.5s] done  prefetch   gnome-settings-daemon-51.1 in 1.2s (expected 0.4s) [495/968]
+[  105.5s] start prefetch   libpulseaudio-17.0 (net) on daemon
+[  105.5s] done  prefetch   mutter-51.1 in 1.2s (expected 0.6s) [496/968]
+[  105.5s] start prefetch   libmsgraph-0.3.5 (net) on daemon
+[  105.5s] done  prefetch   polkit-127 in 1.2s (expected 0.3s) [497/968]
+[  105.5s] start substitute util-linux-2.42.4-bin (net) on daemon
+[  105.5s] start import     polkit-127 (0.5 cores) on daemon
+[  106.1s] done  substitute nil-2026-07-23 in 2.1s (expected 0.5s) [498/968]
+[  106.1s] start substitute accountsservice-26.27.3 (net) on daemon
+[  106.1s] done  prefetch   fuse-2.9.9 in 1.3s (expected 0.3s) [499/968]
+[  106.1s] start prefetch   nautilus-51.1 (net) on daemon
+[  106.1s] start import     fuse-2.9.9 (0.5 cores) on daemon
+[  106.1s] done  prefetch   gvfs-1.62.0 in 1.3s (expected 0.4s) [500/968]
+[  106.1s] start prefetch   spice-gtk-0.42 (net) on daemon
+[  106.1s] done  substitute spdlog-1.17.0 in 2.2s (expected 0.3s) [501/968]
+[  106.1s] start substitute swaybg-1.2.2 (net) on daemon
+[  106.1s] done  prefetch   phodav-3.0-lib in 1.3s (expected 0.3s) [502/968]
+[  106.1s] start substitute libgweather-4.6.0 (net) on daemon
+[  106.1s] start import     phodav-3.0-lib (0.5 cores) on daemon
+[  106.2s] done  prefetch   libpulseaudio-17.0 in 0.7s (expected 0.4s) [503/968]
+[  106.2s] start prefetch   solaar-1.1.20 (net) on daemon
+[  106.2s] done  prefetch   libmsgraph-0.3.5 in 0.7s (expected 0.3s) [504/968]
+[  106.2s] start substitute firefox-policies.json (net) on daemon
+[  106.8s] done  import     ktextwidgets-6.32.0 in 92.4s (expected 0.1s) [505/968]
+[  106.8s] start import     kcmutils-6.32.0 (0.5 cores) on daemon
+[  106.8s] done  prefetch   spice-gtk-0.42 in 0.7s (expected 0.4s) [506/968]
+[  106.8s] start substitute moonlight-qt-6.2.0 (net) on daemon
+[  107.5s] done  substitute glibmm-2.90.0 in 3.5s (expected 0.4s) [507/968]
+[  107.5s] start substitute libdisplay-info-0.2.0 (net) on daemon
+[  107.7s] done  import     kpeople-6.32.0 in 29.3s (expected 0.1s) [508/968]
+[  107.7s] done  substitute prismlauncher-unwrapped-12.0.0 in 3.8s (expected 1.0s) [509/968]
+[  107.7s] start substitute stylix-palette.json (net) on daemon
+[  107.7s] done  prefetch   solaar-1.1.20 in 1.5s (expected 0.4s) [510/968]
+[  107.7s] start substitute rhystic-tracker-1.9.3 (net) on daemon
+[  107.7s] done  prefetch   nautilus-51.1 in 1.6s (expected 0.6s) [511/968]
+[  107.7s] start substitute fluxer-2026.1206.41017-fhsenv-rootfs (net) on daemon
+[  108.8s] done  import     cosmic-idle-1.12.0 in 4.0s (expected 0.2s) [512/968]
+[  108.8s] done  substitute accountsservice-26.27.3 in 2.7s (expected 0.3s) [513/968]
+[  108.8s] start substitute hm-session-vars.sh (net) on daemon
+[  108.8s] done  substitute libgweather-4.6.0 in 2.7s (expected 0.3s) [514/968]
+[  108.8s] start prefetch   localsearch-3.12.0 (net) on daemon
+[  108.8s] done  substitute steam-1.0.0.87-fhsenv-rootfs in 4.9s (expected 0.3s) [515/968]
+[  108.8s] start substitute steam-1.0.0.87-bwrap (net) on daemon
+[  108.8s] done  import     pulseaudio-qt-1.9.0 in 29.9s (expected 0.1s) [516/968]
+[  108.8s] done  substitute legends-of-runeterra-fhsenv-profile in 5.3s (expected 0.3s) [517/968]
+[  108.8s] start substitute legends-of-runeterra-fhsenv-rootfs (net) on daemon
+[  108.8s] done  substitute steam-1.0.0.87-bwrap in 0.0s (expected 0.3s) [518/968]
+[  108.8s] start substitute steam-1.0.0.87 (net) on daemon
+[  108.8s] done  substitute steam-1.0.0.87 in 0.0s (expected 0.3s) [519/968]
+[  108.8s] start prefetch   swtpm-0.10.1 (net) on daemon
+[  108.8s] done  import     gnome-online-accounts-3.58.1 in 4.5s (expected 0.1s) [520/968]
+[  108.8s] start import     libmsgraph-0.3.5 (0.5 cores) on daemon
+[  108.8s] done  import     libmsgraph-0.3.5 in 0.0s (expected 0.1s) [521/968]
+[  108.8s] start import     gvfs-1.62.0 (0.5 cores) on daemon
+[  108.8s] done  import     gnutls-3.8.13-bin in 4.0s (expected 0.1s) [522/968]
+[  108.8s] done  import     colord-1.4.8 in 4.5s (expected 0.2s) [523/968]
+[  108.8s] start import     gnome-settings-daemon-51.1 (0.5 cores) on daemon
+[  108.8s] done  substitute libx11-1.8.14-dev in 102.4s (expected 0.3s) [524/968]
+[  108.8s] start import     libxrender-0.9.13-dev (0.5 cores) on daemon
+[  108.8s] start import     libxi-1.8.4-dev (0.5 cores) on daemon
+[  108.8s] start substitute vscode-langservers-extracted-1.143.17232 (net) on daemon
+[  108.8s] done  substitute stylix-palette.json in 1.1s (expected 0.3s) [525/968]
+[  108.8s] start substitute uriparser-1.0.3 (net) on daemon
+[  108.8s] done  import     libxi-1.8.4-dev in 0.0s (expected 0.1s) [526/968]
+[  110.3s] done  substitute speech-dispatcher-0.12.1 in 6.4s (expected 0.8s) [527/968]
+[  110.3s] start substitute gobject-introspection-wrapped-1.86.0 (net) on daemon
+[  110.3s] done  prefetch   swtpm-0.10.1 in 1.5s (expected 0.3s) [528/968]
+[  110.3s] start prefetch   alsa-lib-1.2.16.1 (net) on daemon
+[  111.2s] done  substitute moonlight-qt-6.2.0 in 4.5s (expected 0.3s) [529/968]
+[  111.2s] start substitute jq-1.8.2 (net) on daemon
+[  111.2s] done  prefetch   localsearch-3.12.0 in 2.5s (expected 0.4s) [530/968]
+[  111.2s] start prefetch   xdg-desktop-portal-1.22.1 (net) on daemon
+[  111.2s] start import     localsearch-3.12.0 (0.5 cores) on daemon
+[  112.7s] done  prefetch   alsa-lib-1.2.16.1 in 2.4s (expected 0.4s) [531/968]
+[  112.7s] start substitute speexdsp-1.2.1 (net) on daemon
+[  113.1s] done  prefetch   xdg-desktop-portal-1.22.1 in 1.9s (expected 0.4s) [532/968]
+[  113.1s] start prefetch   jq-1.8.2-bin (net) on daemon
+[  113.8s] done  prefetch   jq-1.8.2-bin in 0.7s (expected 0.3s) [533/968]
+[  113.8s] start prefetch   gamemode-1.8.2-lib (net) on daemon
+[  113.9s] done  prefetch   gamemode-1.8.2-lib in 0.0s (expected 0.3s) [534/968]
+[  113.9s] start substitute python3.14-pyudev-0.24.4 (net) on daemon
+[  113.9s] start import     gamemode-1.8.2-lib (0.5 cores) on daemon
+[  114.8s] done  import     flatpak-1.18.6 in 10.8s (expected 0.3s) [535/968]
+[  114.8s] start import     xdg-desktop-portal-1.22.1 (0.5 cores) on daemon
+[  115.0s] done  import     cosmic-applets-1.12.0 in 106.8s (expected 1.7s) [536/968]
+[  115.0s] done  import     xdg-desktop-portal-1.22.1 in 0.2s (expected 0.2s) [537/968]
+[  115.0s] done  substitute speexdsp-1.2.1 in 2.3s (expected 0.3s) [538/968]
+[  115.0s] start substitute python3.14-dbus-python-1.4.0-dev (net) on daemon
+[  115.0s] start import     libpulseaudio-17.0 (0.5 cores) on daemon
+[  115.0s] done  import     polkit-127 in 9.5s (expected 0.1s) [539/968]
+[  115.0s] done  import     gst-plugins-bad-1.26.11 in 11.0s (expected 0.4s) [540/968]
+[  115.0s] start import     gtk4-4.22.5 (0.5 cores) on daemon
+[  115.0s] done  import     kcmutils-6.32.0 in 8.2s (expected 0.1s) [541/968]
+[  115.0s] start import     kdeconnect-kde-26.08.3 (0.5 cores) on daemon
+[  115.0s] done  substitute util-linux-2.42.4-bin in 9.5s (expected 0.5s) [542/968]
+[  115.0s] start substitute alsa-ucm-conf-1.2.16.1 (net) on daemon
+[  115.0s] done  substitute python3.14-dbus-python-1.4.0-dev in 0.0s (expected 0.3s) [543/968]
+[  115.0s] start prefetch   libglycin-gtk4-2.2.3 (net) on daemon
+[  115.0s] done  import     localsearch-3.12.0 in 3.8s (expected 0.2s) [544/968]
+[  115.0s] done  substitute gobject-introspection-wrapped-1.86.0 in 4.7s (expected 0.3s) [545/968]
+[  115.0s] start prefetch   libjack2-1.9.22 (net) on daemon
+[  115.0s] done  substitute firefox-unwrapped-161.0.1 in 11.7s (expected 11.9s) [546/968]
+[  115.0s] start substitute steam-run-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  115.0s] start import     firefox-161.0.1 (0.5 cores) on daemon
+[  115.1s] done  prefetch   libglycin-gtk4-2.2.3 in 0.1s (expected 0.3s) [547/968]
+[  115.1s] start prefetch   quickemu-4.9.9 (net) on daemon
+[  115.1s] done  prefetch   libjack2-1.9.22 in 0.1s (expected 0.3s) [548/968]
+[  115.1s] start prefetch   gamemode-1.8.2 (net) on daemon
+[  115.1s] start import     libjack2-1.9.22 (0.5 cores) on daemon
+[  115.5s] done  prefetch   quickemu-4.9.9 in 0.5s (expected 0.3s) [549/968]
+[  115.5s] start prefetch   steam-run-1.0.0.87-bwrap (net) on daemon
+[  116.8s] done  substitute rhystic-tracker-1.9.3 in 9.1s (expected 0.3s) [550/968]
+[  116.8s] start substitute xrandr-1.5.4 (net) on daemon
+[  116.8s] done  prefetch   gamemode-1.8.2 in 1.7s (expected 0.3s) [551/968]
+[  116.8s] start prefetch   mpg123-1.33.7 (net) on daemon
+[  118.7s] done  prefetch   steam-run-1.0.0.87-bwrap in 3.2s (expected 0.3s) [552/968]
+[  118.7s] start prefetch   gstreamer-1.28.9 (net) on daemon
+[  118.8s] done  prefetch   mpg123-1.33.7 in 2.0s (expected 0.3s) [553/968]
+[  118.8s] start substitute mergerfs-2.42.0 (net) on daemon
+[  119.0s] done  prefetch   gstreamer-1.28.9 in 0.3s (expected 0.5s) [554/968]
+[  119.0s] start prefetch   libopenmpt-0.8.10 (net) on daemon
+[  119.0s] start import     gstreamer-1.28.9 (0.5 cores) on daemon
+[  119.4s] done  prefetch   libopenmpt-0.8.10 in 0.5s (expected 0.4s) [555/968]
+[  119.4s] start substitute ntfsprogs-plus-1.0.0 (net) on daemon
+[  131.5s] done  substitute steam-run-1.0.0.87-fhsenv-rootfs in 16.5s (expected 0.3s) [556/968]
+[  131.5s] start substitute mbedtls-3.6.7 (net) on daemon
+[  131.5s] start import     steam-run-1.0.0.87-bwrap (0.5 cores) on daemon
+[  132.9s] done  substitute noctalia-5.7.0 in 29.2s (expected 0.3s) [557/968]
+[  132.9s] start substitute noctalia-bar-mode-toggle (net) on daemon
+[  132.9s] done  substitute libphonenumber-9.0.43 in 29.0s (expected 0.7s) [558/968]
+[  132.9s] start substitute cryptsetup-2.8.8-man (net) on daemon
+[  132.9s] start import     evolution-data-server-3.62.1 (0.5 cores) on daemon
+[  132.9s] done  substitute steam-run-1.0.0.87-bwrap in 29.5s (expected 0.3s) [559/968]
+[  132.9s] start substitute steam-run-1.0.0.87 (net) on daemon
+[  132.9s] done  substitute jq-1.8.2 in 21.7s (expected 0.3s) [560/968]
+[  132.9s] start prefetch   steam-run-1.0.0.87 (net) on daemon
+[  132.9s] start import     jq-1.8.2-bin (0.5 cores) on daemon
+[  132.9s] done  import     steam-run-1.0.0.87-bwrap in 1.4s (expected 0.1s) [561/968]
+[  132.9s] done  substitute steam-run-1.0.0.87 in 0.0s (expected 0.3s) [562/968]
+[  132.9s] start substitute wireguard-tools-1.0.20260223 (net) on daemon
+[  132.9s] done  import     jq-1.8.2-bin in 0.0s (expected 0.1s) [563/968]
+[  132.9s] done  substitute cryptsetup-2.8.8-man in 0.0s (expected 0.3s) [564/968]
+[  132.9s] start substitute xf86-input-libinput-1.5.0 (net) on daemon
+[  132.9s] done  substitute noctalia-bar-mode-toggle in 0.0s (expected 0.3s) [565/968]
+[  132.9s] start substitute xsetroot-1.1.4 (net) on daemon
+[  132.9s] done  substitute cairomm-1.18.0 in 28.8s (expected 0.3s) [566/968]
+[  132.9s] start import     pangomm-2.58.0 (0.5 cores) on daemon
+[  132.9s] start substitute xlsclients-1.1.6 (net) on daemon
+[  132.9s] done  import     gamemode-1.8.2-lib in 19.1s (expected 0.1s) [567/968]
+[  132.9s] start import     gamemode-1.8.2 (0.5 cores) on daemon
+[  132.9s] done  substitute xsetroot-1.1.4 in 0.0s (expected 0.3s) [568/968]
+[  132.9s] start substitute ntfsprogs-plus-1.0.0-doc (net) on daemon
+[  132.9s] done  import     gamemode-1.8.2 in 0.0s (expected 0.1s) [569/968]
+[  133.0s] done  prefetch   steam-run-1.0.0.87 in 0.1s (expected 0.3s) [570/968]
+[  133.0s] start substitute mangohud-0.8.4-man (net) on daemon
+[  133.0s] start import     steam-run-1.0.0.87 (0.5 cores) on daemon
+[  133.0s] done  import     gvfs-1.62.0 in 24.2s (expected 0.2s) [571/968]
+[  133.0s] done  substitute ntfsprogs-plus-1.0.0-doc in 0.0s (expected 0.3s) [572/968]
+[  133.0s] start substitute fallback-cursor-theme (net) on daemon
+[  133.0s] done  import     steam-run-1.0.0.87 in 0.0s (expected 0.1s) [573/968]
+[  133.0s] done  substitute wireguard-tools-1.0.20260223 in 0.1s (expected 0.3s) [574/968]
+[  133.0s] start substitute t3code-remotes.service (net) on daemon
+[  133.0s] done  import     libpulseaudio-17.0 in 18.0s (expected 0.2s) [575/968]
+[  133.0s] done  substitute mangohud-0.8.4-man in 0.0s (expected 0.3s) [576/968]
+[  133.0s] start substitute netwatch.service (net) on daemon
+[  133.0s] done  substitute hm-session-vars.sh in 24.2s (expected 0.3s) [577/968]
+[  133.0s] start substitute graphics-drivers-32bit (net) on daemon
+[  133.0s] done  import     pangomm-2.58.0 in 0.1s (expected 0.1s) [578/968]
+[  133.0s] done  substitute graphics-drivers-32bit in 0.0s (expected 0.3s) [579/968]
+[  133.0s] start substitute sponsorblock-6.1.7 (net) on daemon
+[  133.0s] done  substitute fallback-cursor-theme in 0.0s (expected 0.3s) [580/968]
+[  133.0s] start substitute gdm-51.2 (net) on daemon
+[  133.0s] done  substitute xlsclients-1.1.6 in 0.1s (expected 0.3s) [581/968]
+[  133.0s] start substitute niri-25.08-doc (net) on daemon
+[  133.0s] done  substitute python3.14-pyudev-0.24.4 in 19.1s (expected 0.3s) [582/968]
+[  133.0s] start substitute vesktop-themes-stylix (net) on daemon
+[  133.0s] done  substitute mbedtls-3.6.7 in 1.5s (expected 0.4s) [583/968]
+[  133.0s] start substitute hm_systemduserappcom.mitchellh.ghostty.service.doverrides.conf (net) on daemon
+[  133.0s] done  substitute libdisplay-info-0.2.0 in 25.5s (expected 0.3s) [584/968]
+[  133.0s] start substitute graphics-drivers-32bit (net) on daemon
+[  133.0s] done  substitute hm_systemduserappcom.mitchellh.ghostty.service.doverrides.conf in 0.0s (expected 0.3s) [585/968]
+[  133.0s] start substitute hm_.configzsh.zprofile (net) on daemon
+[  133.0s] done  substitute vesktop-themes-stylix in 0.0s (expected 0.3s) [586/968]
+[  133.0s] start substitute graphics-drivers (net) on daemon
+[  133.0s] done  substitute graphics-drivers-32bit in 0.0s (expected 0.3s) [587/968]
+[  133.0s] start substitute network-manager-applet.service (net) on daemon
+[  133.0s] done  substitute graphics-drivers in 0.0s (expected 0.3s) [588/968]
+[  133.0s] start substitute cosmic-comp-1.12.0 (net) on daemon
+[  133.0s] done  import     libjack2-1.9.22 in 17.9s (expected 0.1s) [589/968]
+[  133.0s] done  import     pop-launcher-1.12.0 in 28.3s (expected 0.2s) [590/968]
+[  133.0s] done  substitute xf86-input-libinput-1.5.0 in 0.1s (expected 0.3s) [591/968]
+[  133.0s] start substitute gamescope (net) on daemon
+[  133.0s] done  substitute alsa-ucm-conf-1.2.16.1 in 18.0s (expected 0.3s) [592/968]
+[  133.0s] start substitute steamcmd-20180104 (net) on daemon
+[  133.0s] start import     alsa-lib-1.2.16.1 (0.5 cores) on daemon
+[  133.0s] done  substitute uriparser-1.0.3 in 24.2s (expected 0.3s) [593/968]
+[  133.0s] start substitute zed-user-settings (net) on daemon
+[  133.0s] done  import     cosmic-viewer-1.12.0 in 124.9s (expected 1.1s) [594/968]
+[  133.0s] done  substitute libglycin-2.2.3 in 28.3s (expected 0.5s) [595/968]
+[  133.0s] start substitute moonlight-home (net) on daemon
+[  133.0s] start import     libglycin-gtk4-2.2.3 (0.5 cores) on daemon
+[  133.0s] done  import     libglycin-gtk4-2.2.3 in 0.0s (expected 0.1s) [596/968]
+[  133.0s] start import     nautilus-51.1 (0.5 cores) on daemon
+[  133.1s] done  substitute vscode-langservers-extracted-1.143.17232 in 24.2s (expected 0.6s) [597/968]
+[  133.1s] start substitute rhystic-tracker.service (net) on daemon
+[  133.1s] done  import     fuse-2.9.9 in 27.0s (expected 0.1s) [598/968]
+[  133.1s] start import     swtpm-0.10.1 (0.5 cores) on daemon
+[  133.1s] done  import     alsa-lib-1.2.16.1 in 0.0s (expected 0.1s) [599/968]
+[  133.1s] start import     mpg123-1.33.7 (0.5 cores) on daemon
+[  133.1s] done  substitute steam-run-1.0.0.87-fhsenv-rootfs in 29.1s (expected 0.3s) [600/968]
+[  133.1s] start substitute steam-run-1.0.0.87-bwrap (net) on daemon
+[  133.1s] done  import     mpg123-1.33.7 in 0.0s (expected 0.1s) [601/968]
+[  133.1s] start import     libopenmpt-0.8.10 (0.5 cores) on daemon
+[  133.1s] done  substitute spdlog-1.17.0 in 124.3s (expected 0.3s) [602/968]
+[  133.1s] start substitute hm_.configzsh.zshenv (net) on daemon
+[  133.1s] done  substitute xrandr-1.5.4 in 16.3s (expected 0.3s) [603/968]
+[  133.1s] start substitute niri-25.08 (net) on daemon
+[  133.1s] done  substitute fluxer-2026.1206.41017-fhsenv-rootfs in 25.4s (expected 0.3s) [604/968]
+[  133.1s] start substitute fluxer-2026.1206.41017-bwrap (net) on daemon
+[  133.1s] done  substitute steam-run-1.0.0.87-bwrap in 0.0s (expected 0.3s) [605/968]
+[  133.1s] start substitute steam-run-1.0.0.87 (net) on daemon
+[  133.1s] done  import     libxrender-0.9.13-dev in 24.3s (expected 0.1s) [606/968]
+[  133.1s] start import     cairo-1.18.6-dev (0.5 cores) on daemon
+[  133.1s] start import     libxft-2.3.9-dev (0.5 cores) on daemon
+[  133.1s] start import     libxrandr-1.5.5-dev (0.5 cores) on daemon
+[  133.1s] done  substitute steam-run-1.0.0.87 in 0.0s (expected 0.3s) [607/968]
+[  133.1s] start substitute noctalia.service (net) on daemon
+[  133.1s] done  import     libxrandr-1.5.5-dev in 0.0s (expected 0.1s) [608/968]
+[  133.1s] done  import     libxft-2.3.9-dev in 0.0s (expected 0.1s) [609/968]
+[  133.1s] done  import     cairo-1.18.6-dev in 0.0s (expected 0.1s) [610/968]
+[  133.1s] done  import     evolution-data-server-3.62.1 in 0.2s (expected 0.4s) [611/968]
+[  133.1s] done  import     libopenmpt-0.8.10 in 0.0s (expected 0.2s) [612/968]
+[  133.1s] done  import     swtpm-0.10.1 in 0.1s (expected 0.1s) [613/968]
+[  133.1s] done  substitute ntfsprogs-plus-1.0.0 in 13.7s (expected 0.3s) [614/968]
+[  133.1s] start substitute pango-1.58.2-dev (net) on daemon
+[  133.1s] done  substitute legends-of-runeterra-fhsenv-rootfs in 24.3s (expected 0.3s) [615/968]
+[  133.1s] start substitute legends-of-runeterra-bwrap (net) on daemon
+[  133.1s] done  substitute legends-of-runeterra-bwrap in 0.0s (expected 0.3s) [616/968]
+[  133.1s] start substitute steam-home (net) on daemon
+[  133.1s] done  substitute pango-1.58.2-dev in 0.0s (expected 0.3s) [617/968]
+[  133.1s] start substitute gtk+3-3.24.52-dev (net) on daemon
+[  133.2s] done  import     gnome-settings-daemon-51.1 in 24.4s (expected 0.2s) [618/968]
+[  133.2s] start import     mutter-51.1 (0.5 cores) on daemon
+[  133.2s] done  import     nautilus-51.1 in 0.1s (expected 0.3s) [619/968]
+[  133.2s] done  import     gtk4-4.22.5 in 18.2s (expected 0.6s) [620/968]
+[  133.2s] start import     libadwaita-1.9.4 (0.5 cores) on daemon
+[  133.2s] done  substitute swaybg-1.2.2 in 27.1s (expected 0.3s) [621/968]
+[  133.2s] start substitute config.kdl (net) on daemon
+[  133.2s] done  substitute firefox-policies.json in 26.9s (expected 0.3s) [622/968]
+[  133.2s] start substitute config.kdl (net) on daemon
+[  133.2s] done  import     gstreamer-1.28.9 in 14.2s (expected 0.2s) [623/968]
+[  133.2s] done  substitute mergerfs-2.42.0 in 14.4s (expected 0.4s) [624/968]
+[  133.2s] start substitute zen-beta-bin-unwrapped-1.25.1b (net) on daemon
+[  133.2s] done  import     libadwaita-1.9.4 in 0.0s (expected 0.2s) [625/968]
+[  133.2s] start import     zenity-4.2.2 (0.5 cores) on daemon
+[  133.2s] done  substitute ubuntu-classic-0.83-6ubuntu2 in 124.8s (expected 0.5s) [626/968]
+[  133.2s] start substitute steam-run-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  133.3s] done  import     phodav-3.0-lib in 27.2s (expected 0.1s) [627/968]
+[  133.3s] start import     spice-gtk-0.42 (0.5 cores) on daemon
+[  133.3s] done  import     kdeconnect-kde-26.08.3 in 18.3s (expected 0.3s) [628/968]
+[  133.3s] done  import     mutter-51.1 in 0.1s (expected 0.4s) [629/968]
+[  133.3s] done  import     zenity-4.2.2 in 0.1s (expected 0.2s) [630/968]
+[  133.3s] start import     sdl3-3.4.10-lib (0.5 cores) on daemon
+[  133.3s] done  import     spice-gtk-0.42 in 0.0s (expected 0.1s) [631/968]
+[  133.3s] done  substitute gtk+3-3.24.52-dev in 0.1s (expected 0.5s) [632/968]
+[  133.3s] start substitute steam-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  133.3s] start import     solaar-1.1.20 (0.5 cores) on daemon
+[  133.3s] done  import     firefox-161.0.1 in 18.3s (expected 0.1s) [633/968]
+[  133.3s] done  import     sdl3-3.4.10-lib in 0.0s (expected 0.2s) [634/968]
+[  133.3s] start import     sdl2-compat-2.32.68 (0.5 cores) on daemon
+[  133.3s] done  substitute bash-interactive-5.3p20 in 125.1s (expected 0.4s) [635/968]
+[  133.3s] start import     xdg-utils-1.2.1 (0.5 cores) on daemon
+[  133.3s] start substitute steam-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  133.3s] done  import     sdl2-compat-2.32.68 in 0.0s (expected 0.1s) [636/968]
+[  133.3s] start import     SDL2_image-2.8.12 (0.5 cores) on daemon
+[  133.3s] done  import     xdg-utils-1.2.1 in 0.0s (expected 0.1s) [637/968]
+[  133.3s] start import     mangohud-0.8.4 (0.5 cores) on daemon
+[  133.3s] done  import     SDL2_image-2.8.12 in 0.0s (expected 0.1s) [638/968]
+[  133.3s] done  import     solaar-1.1.20 in 0.1s (expected 0.2s) [639/968]
+[  133.4s] done  substitute network-manager-applet.service in 0.4s (expected 0.3s) [640/968]
+[  133.4s] start substitute qemu-10.2.4 (net) on daemon
+[  134.1s] done  substitute netwatch.service in 1.1s (expected 0.3s) [641/968]
+[  134.1s] start substitute qemu-10.2.4 (net) on daemon
+[  134.1s] done  substitute t3code-remotes.service in 1.1s (expected 0.3s) [642/968]
+[  134.1s] start substitute steam-run-1.0.0.87-fhsenv-rootfs (net) on daemon
+[  134.1s] done  substitute niri-25.08-doc in 1.1s (expected 0.3s) [643/968]
+[  134.1s] start substitute web-app-youtube (net) on daemon
+[  134.1s] done  substitute gamescope in 1.1s (expected 0.3s) [644/968]
+[  134.1s] start substitute kdeconnect-app-home (net) on daemon
+[  134.1s] done  substitute sponsorblock-6.1.7 in 1.1s (expected 0.3s) [645/968]
+[  134.1s] start substitute web-app-nebula (net) on daemon
+[  134.1s] done  substitute hm_.configzsh.zprofile in 1.1s (expected 0.3s) [646/968]
+[  134.1s] start substitute hm_environment.d10homemanager.conf (net) on daemon
+[  134.2s] done  import     mangohud-0.8.4 in 0.8s (expected 0.5s) [647/968]
+[  134.2s] start import     mangohud-0.8.4 (0.5 cores) on daemon
+[  135.7s] done  substitute gdm-51.2 in 2.7s (expected 0.3s) [648/968]
+[  135.7s] start substitute gtkmm-4.24.0 (net) on daemon
+[  135.7s] done  substitute moonlight-home in 2.7s (expected 0.3s) [649/968]
+[  135.7s] start prefetch   gst-plugins-base-1.28.9 (net) on daemon
+[  135.7s] done  substitute steam-home in 2.6s (expected 0.3s) [650/968]
+[  135.7s] start prefetch   libwebp-1.6.0 (net) on daemon
+[  135.7s] done  substitute web-app-youtube in 1.6s (expected 0.3s) [651/968]
+[  135.7s] start substitute freerdp-3.33.1 (net) on daemon
+[  135.7s] done  substitute hm_.configzsh.zshenv in 2.7s (expected 0.3s) [652/968]
+[  135.7s] start prefetch   openjpeg-2.5.4 (net) on daemon
+[  135.7s] done  substitute fluxer-2026.1206.41017-bwrap in 2.7s (expected 0.3s) [653/968]
+[  135.7s] start substitute gnome-clocks-51.0 (net) on daemon
+[  135.7s] done  substitute rhystic-tracker.service in 2.7s (expected 0.3s) [654/968]
+[  135.7s] start prefetch   steam-run-bash (net) on daemon
+[  135.8s] done  substitute noctalia.service in 2.7s (expected 0.3s) [655/968]
+[  135.8s] start prefetch   libbluray-1.4.1 (net) on daemon
+[  135.8s] done  substitute zed-user-settings in 2.7s (expected 0.3s) [656/968]
+[  135.8s] start substitute lcms2-2.19.1 (net) on daemon
+[  136.9s] done  substitute config.kdl in 3.7s (expected 0.3s) [657/968]
+[  136.9s] start prefetch   gjs-1.90.1 (net) on daemon
+[  136.9s] done  prefetch   steam-run-bash in 1.1s (expected 0.3s) [658/968]
+[  136.9s] start prefetch   v4l-utils-1.32.0 (net) on daemon
+[  136.9s] start import     steam-run-bash (0.5 cores) on daemon
+[  136.9s] done  prefetch   libwebp-1.6.0 in 1.2s (expected 0.4s) [659/968]
+[  136.9s] start substitute vesktop-1.7.2 (net) on daemon
+[  136.9s] start import     libwebp-1.6.0 (0.5 cores) on daemon
+[  136.9s] done  prefetch   openjpeg-2.5.4 in 1.2s (expected 0.3s) [660/968]
+[  136.9s] start prefetch   librist-0.2.11 (net) on daemon
+[  145.1s] done  prefetch   libbluray-1.4.1 in 9.4s (expected 0.3s) [661/968]
+[  145.1s] start prefetch   libass-0.17.5 (net) on daemon
+[  145.1s] start import     libbluray-1.4.1 (0.5 cores) on daemon
+[  145.1s] done  prefetch   librist-0.2.11 in 8.2s (expected 0.3s) [662/968]
+[  145.1s] start prefetch   libnma-1.10.6 (net) on daemon
+[  145.1s] start import     librist-0.2.11 (0.5 cores) on daemon
+[  145.1s] done  prefetch   v4l-utils-1.32.0 in 8.3s (expected 0.3s) [663/968]
+[  145.1s] start prefetch   pavucontrol-6.2 (net) on daemon
+[  145.1s] start import     v4l-utils-1.32.0 (0.5 cores) on daemon
+[  145.1s] done  prefetch   gjs-1.90.1 in 8.3s (expected 0.4s) [664/968]
+[  145.1s] start prefetch   protontricks-1.15.2 (net) on daemon
+[  145.1s] start import     gjs-1.90.1 (0.5 cores) on daemon
+[  145.1s] done  prefetch   gst-plugins-base-1.28.9 in 9.4s (expected 0.6s) [665/968]
+[  145.1s] start substitute glfw-minecraft-3.4 (net) on daemon
+[  145.1s] done  substitute kdeconnect-app-home in 11.0s (expected 0.3s) [666/968]
+[  145.1s] start prefetch   libao-1.2.2 (net) on daemon
+[  151.8s] done  prefetch   libao-1.2.2 in 6.6s (expected 0.3s) [667/968]
+[  151.8s] start prefetch   prismlauncher-12.0.0 (net) on daemon
+[  151.8s] start import     libao-1.2.2 (0.5 cores) on daemon
+[  151.8s] done  prefetch   libnma-1.10.6 in 6.6s (expected 0.3s) [668/968]
+[  151.8s] start prefetch   graphene-1.10.8 (net) on daemon
+[  151.8s] start import     libnma-1.10.6 (0.5 cores) on daemon
+[  151.8s] done  prefetch   pavucontrol-6.2 in 6.6s (expected 0.3s) [669/968]
+[  151.8s] start prefetch   sox-14.4.2-unstable-2021-05-09-lib (net) on daemon
+[  151.8s] done  prefetch   protontricks-1.15.2 in 6.6s (expected 0.3s) [670/968]
+[  151.8s] start prefetch   bluez-5.87 (net) on daemon
+[  151.8s] done  prefetch   libass-0.17.5 in 6.6s (expected 0.3s) [671/968]
+[  151.8s] start substitute opusfile-0.12 (net) on daemon
+[  151.8s] start import     libass-0.17.5 (0.5 cores) on daemon
+[  151.8s] done  substitute gnome-clocks-51.0 in 16.0s (expected 0.5s) [672/968]
+[  151.8s] start substitute steam-home-entry (net) on daemon
+[  152.0s] done  prefetch   prismlauncher-12.0.0 in 0.2s (expected 0.3s) [673/968]
+[  152.0s] start substitute tack-2.0.0 (net) on daemon
+[  153.6s] done  prefetch   graphene-1.10.8 in 1.9s (expected 0.3s) [674/968]
+[  153.6s] start substitute legends-of-runeterra (net) on daemon
+[  153.6s] start import     graphene-1.10.8 (0.5 cores) on daemon
+[  153.7s] done  prefetch   sox-14.4.2-unstable-2021-05-09-lib in 1.9s (expected 0.3s) [675/968]
+[  153.7s] start substitute 51-hdmi-default-sink.conf (net) on daemon
+[  153.8s] done  prefetch   bluez-5.87 in 2.0s (expected 0.6s) [676/968]
+[  153.8s] start substitute bluetooth-codec.conf (net) on daemon
+[  155.4s] done  import     libao-1.2.2 in 3.7s (expected 0.1s) [677/968]
+[  168.9s] done  substitute lcms2-2.19.1 in 33.2s (expected 0.3s) [678/968]
+[  168.9s] start substitute ngrok-3.39.13 (net) on daemon
+[  168.9s] start import     openjpeg-2.5.4 (0.5 cores) on daemon
+[  240.3s] done  substitute steam-1.0.0.87-fhsenv-rootfs in 107.0s (expected 0.3s) [679/968]
+[  240.3s] start substitute steam-1.0.0.87-bwrap (net) on daemon
+[  240.3s] done  substitute 51-hdmi-default-sink.conf in 86.6s (expected 0.3s) [680/968]
+[  240.3s] start substitute nixos-tmpfiles.d (net) on daemon
+[  242.1s] done  import     librist-0.2.11 in 97.0s (expected 0.1s) [681/968]
+[  243.5s] done  import     libbluray-1.4.1 in 98.3s (expected 0.1s) [682/968]
+[  250.0s] done  substitute qemu-10.2.4 in 115.9s (expected 16.7s) [683/968]
+[  250.0s] start substitute keep-awake (net) on daemon
+[  257.4s] done  import     mangohud-0.8.4 in 123.3s (expected 0.4s) [684/968]
+[  258.3s] done  import     graphene-1.10.8 in 104.7s (expected 0.1s) [685/968]
+[  258.3s] start import     gst-plugins-base-1.28.9 (0.5 cores) on daemon
+[  267.3s] done  substitute glfw-minecraft-3.4 in 122.1s (expected 0.3s) [686/968]
+[  267.3s] start substitute bs-sync (net) on daemon
+[  267.3s] start import     prismlauncher-12.0.0 (0.5 cores) on daemon
+[  267.3s] done  import     v4l-utils-1.32.0 in 122.1s (expected 0.1s) [687/968]
+[  267.3s] done  import     prismlauncher-12.0.0 in 0.1s (expected 0.1s) [688/968]
+[  267.3s] done  substitute bluetooth-codec.conf in 113.5s (expected 0.3s) [689/968]
+[  267.3s] start substitute zen-extension-buttons-default.json (net) on daemon
+[  267.3s] done  substitute config.kdl in 134.2s (expected 0.3s) [690/968]
+[  267.3s] start substitute system-path (net) on daemon
+[  267.3s] done  import     gst-plugins-base-1.28.9 in 9.0s (expected 0.3s) [691/968]
+[  267.3s] done  substitute steam-1.0.0.87-bwrap in 27.0s (expected 0.3s) [692/968]
+[  267.3s] start substitute steam-1.0.0.87 (net) on daemon
+[  267.3s] done  substitute steam-run-1.0.0.87-fhsenv-rootfs in 134.1s (expected 0.3s) [693/968]
+[  267.3s] start substitute steam-run-1.0.0.87-bwrap (net) on daemon
+[  267.3s] done  substitute steam-1.0.0.87 in 0.0s (expected 0.3s) [694/968]
+[  267.3s] start substitute moonlight-home-entry (net) on daemon
+[  267.4s] done  substitute vesktop-1.7.2 in 130.4s (expected 0.5s) [695/968]
+[  267.4s] start substitute graphics-driver.conf (net) on daemon
+[  267.4s] done  substitute cosmic-comp-1.12.0 in 134.3s (expected 0.3s) [696/968]
+[  267.4s] start substitute fluxer-2026.1206.41017 (net) on daemon
+[  267.4s] done  substitute fluxer-2026.1206.41017 in 0.0s (expected 0.3s) [697/968]
+[  267.4s] start substitute kdeconnect-home-entry (net) on daemon
+[  267.4s] done  substitute hm_environment.d10homemanager.conf in 133.2s (expected 0.3s) [698/968]
+[  267.4s] start substitute home-manager-files (net) on daemon
+[  267.4s] done  substitute steamcmd-20180104 in 134.3s (expected 0.3s) [699/968]
+[  267.4s] start substitute home-manager-files (net) on daemon
+[  267.4s] done  substitute home-manager-files in 0.0s (expected 0.3s) [700/968]
+[  267.4s] start substitute web-app-youtube-entry (net) on daemon
+[  267.4s] done  substitute home-manager-files in 0.0s (expected 0.3s) [701/968]
+[  267.4s] start substitute steam-game (net) on daemon
+[  267.4s] done  import     libwebp-1.6.0 in 130.5s (expected 0.1s) [702/968]
+[  267.4s] done  import     libnma-1.10.6 in 115.6s (expected 0.1s) [703/968]
+[  267.4s] done  substitute ngrok-3.39.13 in 98.5s (expected 0.3s) [704/968]
+[  267.4s] start substitute graphics-driver.conf (net) on daemon
+[  267.6s] done  substitute nixos-tmpfiles.d in 27.3s (expected 0.3s) [705/968]
+[  267.6s] start substitute graphics-driver.conf (net) on daemon
+[  267.6s] done  substitute tack-2.0.0 in 115.6s (expected 0.3s) [706/968]
+[  267.6s] start substitute helix-wrapped-25.07.1 (net) on daemon
+[  267.6s] done  substitute helix-wrapped-25.07.1 in 0.0s (expected 0.3s) [707/968]
+[  267.6s] start prefetch   gnome-color-manager-3.36.2 (net) on daemon
+[  267.6s] done  substitute steam-1.0.0.87-fhsenv-rootfs in 134.3s (expected 0.3s) [708/968]
+[  267.6s] start substitute steam-1.0.0.87-bwrap (net) on daemon
+[  267.6s] done  substitute steam-1.0.0.87-bwrap in 0.0s (expected 0.3s) [709/968]
+[  267.6s] start substitute steam-1.0.0.87 (net) on daemon
+[  267.6s] done  substitute qemu-10.2.4 in 134.2s (expected 16.7s) [710/968]
+[  267.6s] start import     quickemu-4.9.9 (0.5 cores) on daemon
+[  267.6s] start prefetch   libical-3.0.20 (net) on daemon
+[  267.6s] done  substitute steam-1.0.0.87 in 0.0s (expected 0.3s) [711/968]
+[  267.6s] start prefetch   gnome-remote-desktop-51.0 (net) on daemon
+[  267.6s] done  import     quickemu-4.9.9 in 0.0s (expected 0.1s) [712/968]
+[  267.6s] done  substitute freerdp-3.33.1 in 131.9s (expected 0.7s) [713/968]
+[  267.6s] start prefetch   libcamera-0.8.0 (net) on daemon
+[  267.7s] done  substitute keep-awake in 17.7s (expected 0.3s) [714/968]
+[  267.7s] start prefetch   pipewire-1.6.11 (net) on daemon
+[  267.7s] done  import     steam-run-bash in 130.8s (expected 0.1s) [715/968]
+[  267.7s] start import     protontricks-1.15.2 (0.5 cores) on daemon
+[  267.7s] done  import     gjs-1.90.1 in 122.5s (expected 0.1s) [716/968]
+[  267.7s] done  substitute gtkmm-4.24.0 in 132.0s (expected 0.5s) [717/968]
+[  267.7s] start import     pavucontrol-6.2 (0.5 cores) on daemon
+[  267.7s] start prefetch   colord-gtk-0.3.1 (net) on daemon
+[  267.7s] done  import     protontricks-1.15.2 in 0.0s (expected 0.1s) [718/968]
+[  267.7s] done  substitute steam-run-1.0.0.87-fhsenv-rootfs in 133.6s (expected 0.3s) [719/968]
+[  267.7s] start substitute steam-run-1.0.0.87-bwrap (net) on daemon
+[  267.7s] done  import     pavucontrol-6.2 in 0.0s (expected 0.1s) [720/968]
+[  267.8s] done  substitute zen-extension-buttons-default.json in 0.5s (expected 0.3s) [721/968]
+[  267.8s] start prefetch   sord-0.16.22 (net) on daemon
+[  267.8s] done  prefetch   libical-3.0.20 in 0.2s (expected 0.4s) [722/968]
+[  267.8s] start substitute check-link-targets.sh (net) on daemon
+[  267.8s] start import     libical-3.0.20 (0.5 cores) on daemon
+[  267.8s] done  prefetch   gnome-color-manager-3.36.2 in 0.2s (expected 0.4s) [723/968]
+[  267.8s] start substitute hm-putter.json (net) on daemon
+[  267.8s] start import     gnome-color-manager-3.36.2 (0.5 cores) on daemon
+[  267.8s] done  prefetch   colord-gtk-0.3.1 in 0.1s (expected 0.3s) [724/968]
+[  267.8s] start substitute udev-rules (net) on daemon
+[  267.8s] start import     colord-gtk-0.3.1 (0.5 cores) on daemon
+[  267.8s] done  substitute steam-run-1.0.0.87-bwrap in 0.5s (expected 0.3s) [725/968]
+[  267.8s] start substitute steam-run-1.0.0.87 (net) on daemon
+[  267.8s] done  substitute steam-run-1.0.0.87 in 0.0s (expected 0.3s) [726/968]
+[  267.8s] start substitute prismlauncher-memory (net) on daemon
+[  267.8s] done  import     colord-gtk-0.3.1 in 0.0s (expected 0.1s) [727/968]
+[  267.9s] done  prefetch   sord-0.16.22 in 0.1s (expected 0.3s) [728/968]
+[  267.9s] start substitute nixos.conf (net) on daemon
+[  267.9s] start import     sord-0.16.22 (0.5 cores) on daemon
+[  267.9s] done  substitute steam-home-entry in 116.1s (expected 0.3s) [729/968]
+[  267.9s] start substitute hm-dconf.ini (net) on daemon
+[  267.9s] done  prefetch   gnome-remote-desktop-51.0 in 0.3s (expected 0.4s) [730/968]
+[  267.9s] start substitute moonlight-game-quit (net) on daemon
+[  267.9s] start import     gnome-remote-desktop-51.0 (0.5 cores) on daemon
+[  267.9s] done  import     sord-0.16.22 in 0.0s (expected 0.1s) [731/968]
+[  267.9s] done  substitute bs-sync in 0.7s (expected 0.3s) [732/968]
+[  267.9s] start substitute dconf-keys.json (net) on daemon
+[  267.9s] done  substitute kdeconnect-home-entry in 0.6s (expected 0.3s) [733/968]
+[  267.9s] start substitute security-wrapper-1Password-BrowserSupport-x86_64-unknown-linux-musl (net) on daemon
+[  267.9s] done  import     libical-3.0.20 in 0.1s (expected 0.2s) [734/968]
+[  267.9s] start import     bluez-5.87 (0.5 cores) on daemon
+[  267.9s] done  import     gnome-color-manager-3.36.2 in 0.1s (expected 0.2s) [735/968]
+[  267.9s] done  substitute legends-of-runeterra in 114.3s (expected 0.3s) [736/968]
+[  267.9s] start substitute prometheus.yml (net) on daemon
+[  267.9s] done  import     gnome-remote-desktop-51.0 in 0.0s (expected 0.2s) [737/968]
+[  268.0s] done  prefetch   libcamera-0.8.0 in 0.4s (expected 0.5s) [738/968]
+[  268.0s] start substitute Caddyfile-formatted (net) on daemon
+[  268.0s] start import     libcamera-0.8.0 (0.5 cores) on daemon
+[  268.1s] done  substitute web-app-nebula in 133.9s (expected 0.3s) [739/968]
+[  268.1s] start substitute web-app-nebula-entry (net) on daemon
+[  268.1s] done  import     bluez-5.87 in 0.1s (expected 0.3s) [740/968]
+[  268.1s] done  import     libass-0.17.5 in 116.3s (expected 0.1s) [741/968]
+[  268.1s] done  substitute opusfile-0.12 in 116.3s (expected 0.3s) [742/968]
+[  268.1s] start import     sox-14.4.2-unstable-2021-05-09-lib (0.5 cores) on daemon
+[  268.1s] start substitute wireplumber-extra-config (net) on daemon
+[  268.1s] done  substitute wireplumber-extra-config in 0.0s (expected 0.3s) [743/968]
+[  268.1s] start substitute hm-putter.json (net) on daemon
+[  268.1s] done  import     openjpeg-2.5.4 in 99.2s (expected 0.1s) [744/968]
+[  268.1s] start import     ffmpeg-headless-9.0.2-lib (0.5 cores) on daemon
+[  268.1s] done  import     libcamera-0.8.0 in 0.1s (expected 0.2s) [745/968]
+[  268.1s] done  import     sox-14.4.2-unstable-2021-05-09-lib in 0.0s (expected 0.1s) [746/968]
+[  268.2s] done  prefetch   pipewire-1.6.11 in 0.6s (expected 0.7s) [747/968]
+[  268.2s] start substitute zen-extension-buttons-update-default (net) on daemon
+[  268.2s] done  substitute zen-beta-bin-unwrapped-1.25.1b in 135.0s (expected 0.3s) [748/968]
+[  268.2s] start substitute zen-beta-1.25.1b (net) on daemon
+[  268.2s] done  substitute moonlight-home-entry in 0.9s (expected 0.3s) [749/968]
+[  268.2s] start substitute home-manager-path (net) on daemon
+[  268.3s] done  substitute graphics-driver.conf in 0.9s (expected 0.3s) [750/968]
+[  268.3s] start substitute home-manager-path (net) on daemon
+[  268.3s] done  substitute niri-25.08 in 135.2s (expected 0.3s) [751/968]
+[  268.3s] start substitute system-path (net) on daemon
+[  268.3s] done  import     ffmpeg-headless-9.0.2-lib in 0.2s (expected 0.6s) [752/968]
+[  268.3s] done  substitute web-app-youtube-entry in 1.0s (expected 0.3s) [753/968]
+[  268.3s] start substitute sunshine-stream-display (net) on daemon
+[  268.4s] done  substitute steam-game in 1.0s (expected 0.3s) [754/968]
+[  268.4s] start substitute apps.json (net) on daemon
+[  268.4s] done  substitute steam-run-1.0.0.87-bwrap in 0.7s (expected 0.3s) [755/968]
+[  268.4s] start substitute steam-run-1.0.0.87 (net) on daemon
+[  268.4s] done  substitute steam-run-1.0.0.87 in 0.0s (expected 0.3s) [756/968]
+[  268.4s] start substitute system-path (net) on daemon
+[  268.5s] done  substitute check-link-targets.sh in 0.7s (expected 0.3s) [757/968]
+[  268.5s] start substitute security-wrapper-gamemoded-x86_64-unknown-linux-musl (net) on daemon
+[  268.5s] done  substitute prismlauncher-memory in 0.7s (expected 0.3s) [758/968]
+[  268.5s] start substitute wireplumber-extra-config (net) on daemon
+[  268.5s] done  substitute wireplumber-extra-config in 0.0s (expected 0.3s) [759/968]
+[  268.5s] start substitute tmpfiles.d (net) on daemon
+[  268.5s] done  substitute tmpfiles.d in 0.0s (expected 0.3s) [760/968]
+[  268.5s] start substitute configurations.json (net) on daemon
+[  268.7s] done  substitute graphics-driver.conf in 1.3s (expected 0.3s) [761/968]
+[  268.7s] start substitute tmpfiles.d (net) on daemon
+[  268.7s] done  substitute tmpfiles.d in 0.0s (expected 0.3s) [762/968]
+[  268.7s] start substitute tmpfiles.d (net) on daemon
+[  268.7s] done  substitute tmpfiles.d in 0.0s (expected 0.3s) [763/968]
+[  268.7s] start substitute fc-cache (net) on daemon
+[  269.2s] done  substitute moonlight-game-quit in 1.3s (expected 0.3s) [764/968]
+[  269.2s] start substitute gnome-shell-51.1 (net) on daemon
+[  269.3s] done  substitute hm-dconf.ini in 1.4s (expected 0.3s) [765/968]
+[  269.3s] start substitute moonlight-game (net) on daemon
+[  269.3s] done  substitute moonlight-game in 0.0s (expected 0.3s) [766/968]
+[  269.3s] start prefetch   sratom-0.6.22 (net) on daemon
+[  269.3s] done  substitute graphics-driver.conf in 1.7s (expected 0.3s) [767/968]
+[  269.3s] start substitute tmpfiles.d (net) on daemon
+[  269.3s] done  substitute tmpfiles.d in 0.0s (expected 0.3s) [768/968]
+[  269.3s] start prefetch   spandsp-0.0.6 (net) on daemon
+[  269.3s] done  prefetch   sratom-0.6.22 in 0.1s (expected 0.3s) [769/968]
+[  269.3s] start prefetch   lilv-0.28.0 (net) on daemon
+[  269.3s] start import     sratom-0.6.22 (0.5 cores) on daemon
+[  269.3s] done  import     sratom-0.6.22 in 0.0s (expected 0.1s) [770/968]
+[  269.3s] done  substitute nixos.conf in 1.5s (expected 0.3s) [771/968]
+[  269.3s] start substitute roc-toolkit-0.4.0 (net) on daemon
+[  269.4s] done  prefetch   lilv-0.28.0 in 0.1s (expected 0.3s) [772/968]
+[  269.4s] start prefetch   libcanberra-0.30 (net) on daemon
+[  269.4s] start import     lilv-0.28.0 (0.5 cores) on daemon
+[  269.4s] done  prefetch   spandsp-0.0.6 in 0.1s (expected 0.3s) [773/968]
+[  269.4s] start prefetch   libusb-1.0.30 (net) on daemon
+[  269.4s] start import     spandsp-0.0.6 (0.5 cores) on daemon
+[  269.4s] done  import     lilv-0.28.0 in 0.0s (expected 0.1s) [774/968]
+[  269.4s] done  prefetch   libcanberra-0.30 in 0.0s (expected 0.3s) [775/968]
+[  269.4s] start substitute ffado-2.5.0 (net) on daemon
+[  269.4s] start import     libcanberra-0.30 (0.5 cores) on daemon
+[  269.4s] done  prefetch   libusb-1.0.30 in 0.0s (expected 0.3s) [776/968]
+[  269.4s] start prefetch   polkit-kde-agent-1-6.8.4 (net) on daemon
+[  269.4s] start import     libusb-1.0.30 (0.5 cores) on daemon
+[  269.4s] done  import     spandsp-0.0.6 in 0.0s (expected 0.1s) [777/968]
+[  269.4s] done  import     libusb-1.0.30 in 0.0s (expected 0.1s) [778/968]
+[  269.4s] done  substitute dconf-keys.json in 1.5s (expected 0.3s) [779/968]
+[  269.4s] start substitute libxxf86dga-1.1.7 (net) on daemon
+[  269.4s] done  prefetch   polkit-kde-agent-1-6.8.4 in 0.0s (expected 0.3s) [780/968]
+[  269.4s] start prefetch   xdpyinfo-1.4.0 (net) on daemon
+[  269.4s] start import     polkit-kde-agent-1-6.8.4 (0.5 cores) on daemon
+[  269.4s] done  import     libcanberra-0.30 in 0.0s (expected 0.1s) [781/968]
+[  269.5s] done  prefetch   xdpyinfo-1.4.0 in 0.0s (expected 0.3s) [782/968]
+[  269.5s] start substitute etc-geoclue-geoclue.conf (net) on daemon
+[  269.5s] done  import     polkit-kde-agent-1-6.8.4 in 0.0s (expected 0.1s) [783/968]
+[  269.5s] done  substitute libxxf86dga-1.1.7 in 0.1s (expected 0.3s) [784/968]
+[  269.5s] start prefetch   X-Restart-Triggers-geoclue (net) on daemon
+[  269.5s] start import     xdpyinfo-1.4.0 (0.5 cores) on daemon
+[  269.5s] done  substitute roc-toolkit-0.4.0 in 0.1s (expected 0.4s) [785/968]
+[  269.5s] start substitute sbc-2.2 (net) on daemon
+[  269.5s] done  import     xdpyinfo-1.4.0 in 0.0s (expected 0.1s) [786/968]
+[  269.5s] done  prefetch   X-Restart-Triggers-geoclue in 0.0s (expected 0.3s) [787/968]
+[  269.5s] start substitute libfreeaptx-0.2.2 (net) on daemon
+[  269.5s] done  substitute sbc-2.2 in 0.0s (expected 0.3s) [788/968]
+[  269.5s] start substitute unit-script-display-manager-pre-start (net) on daemon
+[  269.5s] done  substitute unit-script-display-manager-pre-start in 0.0s (expected 0.3s) [789/968]
+[  269.5s] start substitute prometheus.yml-checkconfig-checked (net) on daemon
+[  269.5s] done  substitute libfreeaptx-0.2.2 in 0.0s (expected 0.3s) [790/968]
+[  269.5s] start substitute t3code-tailnet.json (net) on daemon
+[  269.5s] done  substitute prometheus.yml-checkconfig-checked in 0.0s (expected 0.3s) [791/968]
+[  269.5s] start substitute tv-steam-controller-attach (net) on daemon
+[  269.5s] done  substitute etc-geoclue-geoclue.conf in 0.1s (expected 0.3s) [792/968]
+[  269.5s] start substitute unit-script-wg-quick-vxn-start (net) on daemon
+[  269.5s] start import     X-Restart-Triggers-geoclue (0.5 cores) on daemon
+[  269.5s] done  import     X-Restart-Triggers-geoclue in 0.0s (expected 0.1s) [793/968]
+[  269.6s] done  substitute ffado-2.5.0 in 0.2s (expected 0.4s) [794/968]
+[  269.6s] start substitute X-Restart-Triggers-systemd-modules-load (net) on daemon
+[  269.6s] start import     pipewire-1.6.11 (0.5 cores) on daemon
+[  269.6s] done  substitute X-Restart-Triggers-systemd-modules-load in 0.0s (expected 0.3s) [795/968]
+[  269.6s] start substitute config.yaml (net) on daemon
+[  269.7s] done  substitute prometheus.yml in 1.8s (expected 0.3s) [796/968]
+[  269.7s] start substitute X-Reload-Triggers-caddy (net) on daemon
+[  269.7s] done  substitute X-Reload-Triggers-caddy in 0.0s (expected 0.3s) [797/968]
+[  269.8s] start substitute emrakul.toml (net) on daemon
+[  269.8s] done  import     pipewire-1.6.11 in 0.1s (expected 0.4s) [798/968]
+[  269.8s] done  substitute zen-extension-buttons-update-default in 1.6s (expected 0.3s) [799/968]
+[  269.8s] start substitute X-Restart-Triggers-systemd-tmpfiles-resetup (net) on daemon
+[  269.8s] done  substitute X-Restart-Triggers-systemd-tmpfiles-resetup in 0.0s (expected 0.3s) [800/968]
+[  269.8s] start substitute prometheus.yml-checkconfig-checked (net) on daemon
+[  269.8s] done  substitute prometheus.yml-checkconfig-checked in 0.0s (expected 0.3s) [801/968]
+[  269.8s] start substitute check-dconf-db (net) on daemon
+[  269.9s] done  substitute hm-putter.json in 1.8s (expected 0.3s) [802/968]
+[  269.9s] start substitute xserver.conf (net) on daemon
+[  270.1s] done  substitute security-wrapper-1Password-BrowserSupport-x86_64-unknown-linux-musl in 2.2s (expected 0.3s) [803/968]
+[  270.1s] start substitute X-Restart-Triggers-systemd-modules-load (net) on daemon
+[  270.1s] done  substitute X-Restart-Triggers-systemd-modules-load in 0.0s (expected 0.3s) [804/968]
+[  270.1s] start substitute prometheus.yml-checkconfig-checked (net) on daemon
+[  270.1s] done  substitute prometheus.yml-checkconfig-checked in 0.0s (expected 0.3s) [805/968]
+[  270.1s] start substitute xserver.conf (net) on daemon
+[  270.3s] done  substitute udev-rules in 2.5s (expected 0.3s) [806/968]
+[  270.3s] start substitute X-Restart-Triggers-systemd-udevd (net) on daemon
+[  270.3s] done  substitute X-Restart-Triggers-systemd-udevd in 0.0s (expected 0.3s) [807/968]
+[  270.3s] start substitute gnome-control-center-51.1 (net) on daemon
+[  270.5s] done  substitute system-path in 3.2s (expected 0.3s) [808/968]
+[  270.5s] start substitute dbus-1 (net) on daemon
+[  270.5s] done  substitute dbus-1 in 0.0s (expected 0.3s) [809/968]
+[  270.5s] start substitute X-Restart-Triggers-polkit (net) on daemon
+[  277.3s] done  substitute Caddyfile-formatted in 9.3s (expected 0.3s) [810/968]
+[  277.3s] start substitute X-Reload-Triggers-caddy (net) on daemon
+[  277.4s] done  substitute X-Reload-Triggers-caddy in 0.0s (expected 0.3s) [811/968]
+[  277.4s] start substitute X-Restart-Triggers-dbus-broker (net) on daemon
+[  277.4s] done  substitute hm-putter.json in 9.6s (expected 0.3s) [812/968]
+[  277.4s] start substitute X-Restart-Triggers-systemd-tmpfiles-resetup (net) on daemon
+[  277.4s] done  substitute X-Restart-Triggers-systemd-tmpfiles-resetup in 0.0s (expected 0.3s) [813/968]
+[  277.4s] start substitute wireplumber-configs (net) on daemon
+[  277.4s] done  substitute wireplumber-configs in 0.0s (expected 0.3s) [814/968]
+[  277.4s] start substitute X-Restart-Triggers-systemd-tmpfiles-resetup (net) on daemon
+[  277.4s] done  substitute X-Restart-Triggers-systemd-tmpfiles-resetup in 0.0s (expected 0.3s) [815/968]
+[  277.4s] start substitute emrakul-games-discover (net) on daemon
+[  277.6s] done  substitute zen-beta-1.25.1b in 9.3s (expected 0.3s) [816/968]
+[  277.6s] start substitute home-manager-path (net) on daemon
+[  278.1s] done  substitute web-app-nebula-entry in 10.0s (expected 0.3s) [817/968]
+[  278.1s] start substitute home-apps (net) on daemon
+[  278.1s] done  substitute home-apps in 0.0s (expected 0.3s) [818/968]
+[  278.1s] start substitute home-manager-path (net) on daemon
+[  278.2s] done  substitute sunshine-stream-display in 9.8s (expected 0.3s) [819/968]
+[  278.2s] start substitute emrakul (net) on daemon
+[  278.3s] done  substitute apps.json in 9.9s (expected 0.3s) [820/968]
+[  278.3s] start substitute sunshine.conf (net) on daemon
+[  280.5s] done  substitute configurations.json in 12.0s (expected 0.3s) [821/968]
+[  280.5s] start substitute wireplumber-configs (net) on daemon
+[  280.5s] done  substitute wireplumber-configs in 0.0s (expected 0.3s) [822/968]
+[  280.5s] start substitute unit-script-display-manager-start (net) on daemon
+[  280.9s] done  substitute security-wrapper-gamemoded-x86_64-unknown-linux-musl in 12.4s (expected 0.3s) [823/968]
+[  280.9s] start substitute unit-script-suid-sgid-wrappers-start (net) on daemon
+[  281.3s] done  substitute tv-steam-controller-attach in 11.8s (expected 0.3s) [824/968]
+[  281.3s] start substitute unit-script-suid-sgid-wrappers-start (net) on daemon
+[  281.4s] done  substitute fc-cache in 12.7s (expected 0.3s) [825/968]
+[  281.4s] start substitute fc-00-nixos-cache.conf (net) on daemon
+[  281.4s] done  substitute fc-00-nixos-cache.conf in 0.0s (expected 0.3s) [826/968]
+[  281.4s] start substitute X-Restart-Triggers-systemd-tmpfiles-resetup (net) on daemon
+[  281.4s] done  substitute X-Restart-Triggers-systemd-tmpfiles-resetup in 0.0s (expected 0.3s) [827/968]
+[  281.4s] start substitute desktops (net) on daemon
+[  281.4s] done  substitute desktops in 0.0s (expected 0.3s) [828/968]
+[  281.4s] start substitute X-Restart-Triggers-gamemoded (net) on daemon
+[  281.4s] done  substitute X-Restart-Triggers-gamemoded in 0.0s (expected 0.3s) [829/968]
+[  281.4s] start substitute user (net) on daemon
+[  281.6s] done  substitute system-path in 13.1s (expected 0.3s) [830/968]
+[  281.6s] start substitute dbus-1 (net) on daemon
+[  281.6s] done  substitute dbus-1 in 0.0s (expected 0.3s) [831/968]
+[  281.6s] start substitute X-Restart-Triggers-dbus-broker (net) on daemon
+[  281.6s] done  substitute home-manager-path in 13.3s (expected 0.3s) [832/968]
+[  281.6s] start substitute X-Restart-Triggers-polkit (net) on daemon
+[  282.1s] done  substitute xserver.conf in 12.2s (expected 0.3s) [833/968]
+[  282.1s] start substitute home-manager-generation (net) on daemon
+[  282.3s] done  substitute check-dconf-db in 12.5s (expected 0.3s) [834/968]
+[  282.3s] start substitute unit-speech-dispatcher.socket (net) on daemon
+[  282.4s] done  substitute home-manager-path in 14.1s (expected 0.3s) [835/968]
+[  282.4s] start substitute home-manager-generation (net) on daemon
+[  282.6s] done  substitute system-path in 14.3s (expected 0.3s) [836/968]
+[  282.6s] start substitute dbus-1 (net) on daemon
+[  282.6s] done  substitute dbus-1 in 0.0s (expected 0.3s) [837/968]
+[  282.6s] start substitute X-Restart-Triggers-polkit (net) on daemon
+[  282.6s] done  substitute X-Restart-Triggers-polkit in 0.0s (expected 0.3s) [838/968]
+[  282.6s] start substitute X-Restart-Triggers-dbus-broker (net) on daemon
+[  282.6s] done  substitute X-Restart-Triggers-dbus-broker in 0.0s (expected 0.3s) [839/968]
+[  282.6s] start substitute unit-autovt-tty1.service-disabled (net) on daemon
+[  282.7s] done  substitute emrakul.toml in 12.9s (expected 0.3s) [840/968]
+[  282.7s] start substitute unit-docker.service (net) on daemon
+[  282.7s] done  substitute user in 1.3s (expected 0.3s) [841/968]
+[  282.7s] start substitute gdm (net) on daemon
+[  282.8s] done  substitute unit-speech-dispatcher.socket in 0.4s (expected 0.3s) [842/968]
+[  282.8s] start substitute unit-systemd-udevd.service (net) on daemon
+[  282.8s] done  substitute unit-systemd-udevd.service in 0.0s (expected 0.3s) [843/968]
+[  282.8s] start substitute unit-op-secrets.service (net) on daemon
+[  282.8s] done  substitute unit-op-secrets.service in 0.0s (expected 0.3s) [844/968]
+[  282.8s] start substitute unit-systemd-modules-load.service (net) on daemon
+[  282.8s] done  substitute unit-script-wg-quick-vxn-start in 13.2s (expected 0.3s) [845/968]
+[  282.8s] start substitute unit-firewall.service (net) on daemon
+[  282.8s] done  substitute unit-systemd-modules-load.service in 0.0s (expected 0.3s) [846/968]
+[  282.8s] start substitute unit-suid-sgid-wrappers.service (net) on daemon
+[  282.8s] done  substitute unit-suid-sgid-wrappers.service in 0.0s (expected 0.3s) [847/968]
+[  282.8s] start substitute unit-geoclue-agent.service (net) on daemon
+[  282.8s] done  substitute unit-geoclue-agent.service in 0.0s (expected 0.3s) [848/968]
+[  282.8s] start substitute unit-rasdaemon.service (net) on daemon
+[  282.8s] done  substitute unit-autovt-tty1.service-disabled in 0.2s (expected 0.3s) [849/968]
+[  282.8s] start substitute unit-systemd-tmpfiles-resetup.service (net) on daemon
+[  282.8s] done  substitute unit-systemd-tmpfiles-resetup.service in 0.0s (expected 0.3s) [850/968]
+[  282.8s] start substitute unit-niri-flake-polkit.service (net) on daemon
+[  282.9s] done  substitute t3code-tailnet.json in 13.4s (expected 0.3s) [851/968]
+[  282.9s] start substitute unit-steam_background.service (net) on daemon
+[  282.9s] done  substitute unit-steam_background.service in 0.0s (expected 0.3s) [852/968]
+[  282.9s] start substitute unit-systemd-fsck-.service (net) on daemon
+[  283.0s] done  substitute xserver.conf in 12.9s (expected 0.3s) [853/968]
+[  283.0s] start substitute unit-caddy.service (net) on daemon
+[  283.0s] done  substitute gnome-shell-51.1 in 13.8s (expected 0.3s) [854/968]
+[  283.0s] start substitute gnome-session-51.0 (net) on daemon
+[  283.5s] done  substitute config.yaml in 13.9s (expected 0.3s) [855/968]
+[  283.5s] start substitute unit-gamemoded.service (net) on daemon
+[  283.5s] done  substitute X-Restart-Triggers-polkit in 12.9s (expected 0.3s) [856/968]
+[  283.5s] start substitute unit-polkit.service (net) on daemon
+[  283.5s] done  substitute unit-gamemoded.service in 0.0s (expected 0.3s) [857/968]
+[  283.5s] start substitute unit-prometheus.service (net) on daemon
+[  283.5s] done  substitute unit-polkit.service in 0.0s (expected 0.3s) [858/968]
+[  283.5s] start substitute unit-systemd-tmpfiles-resetup.service (net) on daemon
+[  283.5s] done  substitute unit-prometheus.service in 0.0s (expected 0.3s) [859/968]
+[  283.5s] start substitute unit-prometheus.service (net) on daemon
+[  283.5s] done  substitute unit-systemd-tmpfiles-resetup.service in 0.0s (expected 0.3s) [860/968]
+[  283.5s] start substitute unit-tv-steam-controller.service (net) on daemon
+[  283.5s] done  substitute unit-prometheus.service in 0.0s (expected 0.3s) [861/968]
+[  283.5s] start substitute fontconfig-conf (net) on daemon
+[  283.5s] done  substitute fontconfig-conf in 0.0s (expected 0.3s) [862/968]
+[  283.5s] start substitute unit-systemd-udevd.service (net) on daemon
+[  283.5s] done  substitute unit-systemd-udevd.service in 0.0s (expected 0.3s) [863/968]
+[  283.5s] start substitute unit-kdeconnectd.service (net) on daemon
+[  283.6s] done  substitute X-Restart-Triggers-dbus-broker in 6.2s (expected 0.3s) [864/968]
+[  283.6s] start substitute unit-dbus-broker.service (net) on daemon
+[  283.6s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [865/968]
+[  283.6s] start substitute unit-dbus-broker.service (net) on daemon
+[  283.6s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [866/968]
+[  283.6s] start substitute unit-opentelemetry-collector.service (net) on daemon
+[  283.6s] done  substitute unit-opentelemetry-collector.service in 0.0s (expected 0.3s) [867/968]
+[  283.6s] start substitute set-environment (net) on daemon
+[  283.9s] done  substitute home-manager-path in 6.4s (expected 0.3s) [868/968]
+[  283.9s] start substitute home-manager-generation (net) on daemon
+[  290.7s] done  substitute unit-script-display-manager-start in 10.2s (expected 0.3s) [869/968]
+[  290.7s] start substitute unit-systemd-modules-load.service (net) on daemon
+[  290.8s] done  substitute unit-systemd-modules-load.service in 0.0s (expected 0.3s) [870/968]
+[  290.8s] start substitute unit-wg-quick-vxn.service (net) on daemon
+[  290.9s] done  substitute sunshine.conf in 12.6s (expected 0.3s) [871/968]
+[  290.9s] start substitute unit-systemd-makefs-.service (net) on daemon
+[  290.9s] done  substitute emrakul in 12.7s (expected 0.3s) [872/968]
+[  290.9s] start substitute unit-emrakul.service (net) on daemon
+[  291.0s] done  substitute X-Restart-Triggers-dbus-broker in 9.4s (expected 0.3s) [873/968]
+[  291.0s] start substitute unit-dbus-broker.service (net) on daemon
+[  291.0s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [874/968]
+[  291.0s] start substitute unit-dbus-broker.service (net) on daemon
+[  291.0s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [875/968]
+[  291.0s] start substitute unit-steam_background.service (net) on daemon
+[  291.0s] done  substitute unit-steam_background.service in 0.0s (expected 0.3s) [876/968]
+[  291.0s] start substitute unit-wireplumber.service (net) on daemon
+[  291.2s] done  substitute emrakul-games-discover in 13.9s (expected 0.3s) [877/968]
+[  291.2s] start substitute unit-emrakul-games.service (net) on daemon
+[  291.3s] done  substitute unit-script-suid-sgid-wrappers-start in 10.4s (expected 0.3s) [878/968]
+[  291.3s] start substitute unit-wireplumber.service (net) on daemon
+[  291.4s] done  substitute X-Restart-Triggers-polkit in 9.8s (expected 0.3s) [879/968]
+[  291.4s] start substitute unit-sunshine.service (net) on daemon
+[  291.4s] done  substitute unit-sunshine.service in 0.0s (expected 0.3s) [880/968]
+[  291.4s] start substitute unit-dbus-broker.service (net) on daemon
+[  291.4s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [881/968]
+[  291.4s] start substitute unit-caddy.service (net) on daemon
+[  291.5s] done  substitute unit-script-suid-sgid-wrappers-start in 10.2s (expected 0.3s) [882/968]
+[  291.5s] start substitute unit-t3code.service (net) on daemon
+[  291.5s] done  substitute home-manager-path in 13.5s (expected 0.3s) [883/968]
+[  291.5s] start substitute home-manager-generation (net) on daemon
+[  291.9s] done  substitute gdm in 9.2s (expected 0.3s) [884/968]
+[  291.9s] start substitute unit-systemd-tmpfiles-resetup.service (net) on daemon
+[  291.9s] done  substitute unit-systemd-tmpfiles-resetup.service in 0.0s (expected 0.3s) [885/968]
+[  291.9s] start substitute unit-suid-sgid-wrappers.service (net) on daemon
+[  291.9s] done  substitute unit-suid-sgid-wrappers.service in 0.0s (expected 0.3s) [886/968]
+[  291.9s] start substitute unit-systemd-modules-load.service (net) on daemon
+[  291.9s] done  substitute unit-systemd-modules-load.service in 0.0s (expected 0.3s) [887/968]
+[  291.9s] start substitute unit-polkit.service (net) on daemon
+[  291.9s] done  substitute unit-polkit.service in 0.0s (expected 0.3s) [888/968]
+[  291.9s] start substitute unit-accounts-daemon.service (net) on daemon
+[  292.1s] done  substitute unit-niri-flake-polkit.service in 9.3s (expected 0.3s) [889/968]
+[  292.1s] start substitute unit-prometheus.service (net) on daemon
+[  292.1s] done  substitute unit-prometheus.service in 0.0s (expected 0.3s) [890/968]
+[  292.1s] start substitute unit-accounts-daemon.service (net) on daemon
+[  292.1s] done  substitute home-manager-generation in 9.8s (expected 0.3s) [891/968]
+[  292.1s] start substitute unit-home-manager-cramt.service (net) on daemon
+[  292.3s] done  substitute unit-rasdaemon.service in 9.5s (expected 0.3s) [892/968]
+[  292.3s] start substitute unit-suid-sgid-wrappers.service (net) on daemon
+[  292.3s] done  substitute unit-suid-sgid-wrappers.service in 0.0s (expected 0.3s) [893/968]
+[  292.3s] start substitute unit-systemd-tmpfiles-resetup.service (net) on daemon
+[  292.3s] done  substitute unit-systemd-tmpfiles-resetup.service in 0.0s (expected 0.3s) [894/968]
+[  292.4s] start substitute unit-geoclue.service (net) on daemon
+[  292.4s] done  substitute gnome-session-51.0 in 9.3s (expected 0.3s) [895/968]
+[  292.4s] start substitute unit-dbus-broker.service (net) on daemon
+[  292.4s] done  substitute unit-dbus-broker.service in 0.0s (expected 0.3s) [896/968]
+[  292.4s] start substitute unit-solaar.service (net) on daemon
+[  292.4s] done  substitute unit-firewall.service in 9.6s (expected 0.3s) [897/968]
+[  292.4s] start substitute unit-polkit.service (net) on daemon
+[  292.4s] done  substitute unit-polkit.service in 0.0s (expected 0.3s) [898/968]
+[  292.4s] start substitute udisks2.conf (net) on daemon
+[  292.4s] done  substitute set-environment in 8.8s (expected 0.3s) [899/968]
+[  292.4s] start substitute scx_loader.toml (net) on daemon
+[  292.6s] done  substitute unit-docker.service in 9.9s (expected 0.3s) [900/968]
+[  292.6s] start substitute etc-ssh-ssh_known_hosts (net) on daemon
+[  292.6s] done  substitute gnome-control-center-51.1 in 22.3s (expected 0.3s) [901/968]
+[  292.6s] start substitute gdm-launch-environment-env-conf (net) on daemon
+[  292.7s] done  substitute unit-kdeconnectd.service in 9.2s (expected 0.3s) [902/968]
+[  292.7s] start substitute unit-display-manager.service (net) on daemon
+[  292.8s] done  substitute unit-systemd-fsck-.service in 9.8s (expected 0.3s) [903/968]
+[  292.8s] start substitute unit-display-manager.service (net) on daemon
+[  293.1s] done  substitute unit-caddy.service in 10.0s (expected 0.3s) [904/968]
+[  293.1s] start substitute etc-modprobe.d-nixos.conf (net) on daemon
+[  293.1s] done  substitute unit-wireplumber.service in 2.1s (expected 0.3s) [905/968]
+[  293.1s] start substitute etc-brave-policies-managed-extra.json (net) on daemon
+[  293.1s] done  substitute unit-wg-quick-vxn.service in 2.4s (expected 0.3s) [906/968]
+[  293.1s] start substitute system-generators (net) on daemon
+[  293.1s] done  substitute system-generators in 0.0s (expected 0.3s) [907/968]
+[  293.1s] start substitute user-generators (net) on daemon
+[  293.1s] done  substitute user-generators in 0.0s (expected 0.3s) [908/968]
+[  293.1s] start substitute dconf-system-config (net) on daemon
+[  293.1s] done  substitute dconf-system-config in 0.0s (expected 0.3s) [909/968]
+[  293.1s] start substitute etc-modprobe.d-nixos.conf (net) on daemon
+[  293.1s] done  substitute etc-modprobe.d-nixos.conf in 0.0s (expected 0.3s) [910/968]
+[  293.1s] start substitute etc-modprobe.d-nixos.conf (net) on daemon
+[  293.1s] done  substitute unit-emrakul-games.service in 1.9s (expected 0.3s) [911/968]
+[  293.1s] start substitute etc-opt-chrome-policies-managed-extra.json (net) on daemon
+[  293.3s] done  substitute unit-tv-steam-controller.service in 9.8s (expected 0.3s) [912/968]
+[  293.3s] start substitute system-shutdown (net) on daemon
+[  293.3s] done  substitute system-shutdown in 0.0s (expected 0.3s) [913/968]
+[  293.3s] start substitute root-authorized_keys (net) on daemon
+[  293.8s] done  substitute unit-caddy.service in 2.4s (expected 0.3s) [914/968]
+[  293.8s] start substitute hosts (net) on daemon
+[  294.1s] done  substitute unit-t3code.service in 2.6s (expected 0.3s) [915/968]
+[  294.1s] start substitute user-units (net) on daemon
+[  294.1s] done  substitute user-units in 0.0s (expected 0.3s) [916/968]
+[  294.1s] start substitute etc-profile (net) on daemon
+[  294.1s] done  substitute etc-profile in 0.0s (expected 0.3s) [917/968]
+[  294.1s] start substitute etc-alsa-conf.d-49-pipewire-modules.conf (net) on daemon
+[  294.1s] done  substitute unit-emrakul.service in 3.2s (expected 0.3s) [918/968]
+[  294.1s] start substitute etc-zshenv (net) on daemon
+[  294.1s] done  substitute etc-zshenv in 0.0s (expected 0.3s) [919/968]
+[  294.1s] start substitute user-units (net) on daemon
+[  294.1s] done  substitute user-units in 0.0s (expected 0.3s) [920/968]
+[  294.1s] start substitute fontconfig-etc (net) on daemon
+[  294.1s] done  substitute fontconfig-etc in 0.0s (expected 0.3s) [921/968]
+[  294.1s] start substitute systemd-generator-environment.json (net) on daemon
+[  294.2s] done  substitute home-manager-generation in 2.7s (expected 0.3s) [922/968]
+[  294.2s] start substitute unit-home-manager-cramt.service (net) on daemon
+[  294.2s] done  substitute unit-home-manager-cramt.service in 0.0s (expected 0.3s) [923/968]
+[  294.2s] start substitute etc-pam-environment (net) on daemon
+[  294.2s] done  substitute unit-systemd-makefs-.service in 3.3s (expected 0.3s) [924/968]
+[  294.2s] start substitute etc-systemd-system.conf (net) on daemon
+[  294.3s] done  substitute unit-accounts-daemon.service in 2.4s (expected 0.3s) [925/968]
+[  294.3s] start substitute initrd-linux-7.3.8 (net) on daemon
+[  294.3s] done  substitute unit-wireplumber.service in 3.0s (expected 0.3s) [926/968]
+[  294.6s] done  substitute home-manager-generation in 10.6s (expected 0.3s) [927/968]
+[  294.6s] start substitute unit-home-manager-cramt.service (net) on daemon
+[  294.6s] done  substitute unit-home-manager-cramt.service in 0.0s (expected 0.3s) [928/968]
+[  294.7s] done  substitute unit-accounts-daemon.service in 2.6s (expected 0.3s) [929/968]
+[  294.8s] done  substitute unit-home-manager-cramt.service in 2.7s (expected 0.3s) [930/968]
+[  294.8s] start substitute system-units (net) on daemon
+[  294.8s] done  substitute system-units in 0.0s (expected 0.3s) [931/968]
+[  294.8s] start substitute etc (net) on daemon
+[  295.0s] done  substitute unit-display-manager.service in 2.3s (expected 0.3s) [932/968]
+[  295.2s] done  substitute unit-geoclue.service in 2.9s (expected 0.3s) [933/968]
+[  295.2s] start substitute system-units (net) on daemon
+[  295.2s] done  substitute gdm-launch-environment-env-conf in 2.6s (expected 0.3s) [934/968]
+[  295.2s] start substitute pam.d (net) on daemon
+[  295.2s] done  substitute system-units in 0.0s (expected 0.3s) [935/968]
+[  295.4s] done  substitute etc-modprobe.d-nixos.conf in 2.2s (expected 0.3s) [936/968]
+[  295.4s] done  substitute etc-brave-policies-managed-extra.json in 2.3s (expected 0.3s) [937/968]
+[  295.4s] done  substitute etc-opt-chrome-policies-managed-extra.json in 2.3s (expected 0.3s) [938/968]
+[  295.5s] done  substitute etc-pam-environment in 1.2s (expected 0.3s) [939/968]
+[  295.5s] done  substitute unit-solaar.service in 3.1s (expected 0.3s) [940/968]
+[  295.5s] start substitute user-units (net) on daemon
+[  295.5s] done  substitute user-units in 0.0s (expected 0.3s) [941/968]
+[  295.5s] done  substitute systemd-generator-environment.json in 1.4s (expected 0.3s) [942/968]
+[  295.5s] done  substitute home-manager-generation in 13.4s (expected 0.3s) [943/968]
+[  295.5s] start substitute unit-home-manager-cramt.service (net) on daemon
+[  295.5s] done  substitute unit-home-manager-cramt.service in 0.0s (expected 0.3s) [944/968]
+[  295.5s] start substitute system-units (net) on daemon
+[  295.5s] start substitute system-units (net) on daemon
+[  295.6s] done  substitute system-units in 0.0s (expected 0.3s) [945/968]
+[  295.6s] done  substitute system-units in 0.0s (expected 0.3s) [946/968]
+[  295.8s] done  substitute etc-alsa-conf.d-49-pipewire-modules.conf in 1.7s (expected 0.3s) [947/968]
+[  295.9s] done  substitute etc-systemd-system.conf in 1.6s (expected 0.3s) [948/968]
+[  295.9s] done  substitute unit-display-manager.service in 3.1s (expected 0.3s) [949/968]
+[  295.9s] start substitute system-units (net) on daemon
+[  295.9s] done  substitute system-units in 0.0s (expected 0.3s) [950/968]
+[  296.1s] done  substitute hosts in 2.3s (expected 0.3s) [951/968]
+[  296.2s] done  substitute root-authorized_keys in 2.8s (expected 0.3s) [952/968]
+[  296.2s] start substitute etc (net) on daemon
+[  296.2s] done  substitute etc in 0.0s (expected 0.3s) [953/968]
+[  296.7s] done  substitute etc in 1.9s (expected 0.3s) [954/968]
+[  296.7s] start substitute nixos-system-luna-27.05.20261206.f13cc22 (net) on daemon
+[  296.7s] done  substitute scx_loader.toml in 4.3s (expected 0.3s) [955/968]
+[  296.7s] done  substitute udisks2.conf in 4.3s (expected 0.3s) [956/968]
+[  296.7s] done  substitute etc-ssh-ssh_known_hosts in 4.1s (expected 0.3s) [957/968]
+[  296.7s] done  substitute etc-modprobe.d-nixos.conf in 3.6s (expected 0.3s) [958/968]
+[  296.7s] start substitute etc (net) on daemon
+[  296.7s] done  substitute etc in 0.0s (expected 0.3s) [959/968]
+[  296.7s] start substitute nixos-system-callisto-27.05.20261206.f13cc22 (net) on daemon
+[  296.9s] done  substitute pam.d in 1.7s (expected 0.3s) [960/968]
+[  296.9s] start substitute etc (net) on daemon
+[  296.9s] start substitute etc (net) on daemon
+[  297.7s] done  substitute nixos-system-luna-27.05.20261206.f13cc22 in 1.0s (expected 0.3s) [961/968]
+[  297.7s] done  substitute nixos-system-callisto-27.05.20261206.f13cc22 in 1.0s (expected 0.3s) [962/968]
+[  297.7s] done  substitute etc in 0.8s (expected 0.3s) [963/968]
+[  297.7s] start substitute nixos-system-saturn-27.05.20261206.f13cc22 (net) on daemon
+[  297.8s] done  substitute etc in 0.9s (expected 0.3s) [964/968]
+[  297.8s] start substitute nixos-system-mars-27.05.20261206.f13cc22 (net) on daemon
+[  298.0s] done  substitute nixos-system-saturn-27.05.20261206.f13cc22 in 0.3s (expected 0.3s) [965/968]
+[  300.4s] done  substitute nixos-system-mars-27.05.20261206.f13cc22 in 2.7s (expected 0.3s) [966/968]
+[  303.0s] done  substitute initrd-linux-7.3.8 in 8.7s (expected 0.3s) [967/968]
+[  303.0s] start substitute nixos-system-ganymede-27.05.20261206.f13cc22 (net) on daemon
+[  303.6s] done  substitute nixos-system-ganymede-27.05.20261206.f13cc22 in 0.6s (expected 0.3s) [968/968]
+968 jobs in 303.6s, 0 failed, 0 skipped
+/nix/store/1896s3drqk6xmk47sizpn3j29nr71gdy-nixos-system-callisto-27.05.20261206.f13cc22
+/nix/store/7nl96h8qnsqvmjyzzqajgbxg0bz007ya-nixos-system-mars-27.05.20261206.f13cc22
+/nix/store/ackcp2g6shnn75f9yi574z8dfcxix2pg-nixos-system-luna-27.05.20261206.f13cc22
+/nix/store/w3d2r1kkmqrgkmhkvsxirr27iqxq7g51-nixos-system-ganymede-27.05.20261206.f13cc22
+/nix/store/ggyj93vq5wfxx3zhv677msha111ahi3m-nixos-system-saturn-27.05.20261206.f13cc22
