@@ -180,7 +180,7 @@ impl Executor {
             }
         }
         let mut c = match opts {
-            Some(o) if self.host != "local" => self.open(&self.transport.with_cores(o.cores))?,
+            Some(o) if self.host != "local" => self.open(&self.transport.with_options(o))?,
             _ => self.open(&self.transport)?,
         };
         if let Some(o) = opts {

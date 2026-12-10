@@ -796,6 +796,16 @@ impl Driver<'_> {
                     };
                     let mut opts = Options {
                         cores: u64::from(cores),
+                        // The plan already asked the caches, and a build or
+                        // fetch is here because none has it; its inputs
+                        // were staged on their own connections. Left on,
+                        // the daemon asks every substituter again, one after
+                        // another, before it builds: 1.1-1.4 s a build in
+                        // the traces of luna, saturn and Callisto (9
+                        // substituters), against 10 ms for `nix build`,
+                        // whose own query up front leaves the daemon's
+                        // cache warm (docs/research/build-overheads.md).
+                        substitute: !matches!(n.class, Class::Build { .. } | Class::Fetch { .. }),
                         ..Options::default()
                     };
                     if let (
