@@ -1,0 +1,95 @@
+executor daemon: 8 threads on 4 cores at speed 0.54, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 threads on 4 cores at speed 0.68, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+narinfo: 200 rounds, 0 paths remembered, 27 asked in 243 requests (3.02s), 0 left to the daemon
+planned 778 derivations against daemon in 3.26s (0.03s reading them, 3.23s asking the store)
+prefetching 0 of 0 substitutes (0 worth it, 0 with a signed narinfo; 25.0 MB/s down, 150.0 MB/s unpack; 0.00s)
+place zstd-1.5.7: local=wait 0.0+ship 0.0+run 33.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 41.7
+place ncurses-6.6: *local=wait 0.0+ship 0.0+run 73.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 101.0+harm 4.2 (slack 2)
+place libxml2-2.15.4: *local=wait 0.0+ship 0.0+run 48.4+harm 28.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 38.1 (slack 3)
+place xz-5.8.4: local=wait 0.0+ship 0.0+run 52.5+harm 15.8 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 35.8 (slack 5)
+place pcre2-10.49: *local=wait 0.0+ship 0.0+run 109.5+harm 85.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 82.2+harm 48.8 (slack 23)
+place gmp-with-cxx-6.3.0: local=wait 73.1+ship 0.0+run 190.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 89.3+harm 25.1 (slack 31)
+place diffutils-3.12: local=wait 48.4+ship 0.0+run 165.3 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 110.1+harm 14.6 (slack 45)
+place jq-1.8.2: local=wait 48.4+ship 0.0+run 108.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 83.5+harm 12.3 (slack 64)
+place nettle-3.10.2: local=wait 48.4+ship 0.0+run 68.4 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 60.0+harm 10.6 (slack 77)
+place file-5.48: local=wait 48.4+ship 0.0+run 59.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 58.5+harm 9.3 (slack 80)
+place expat-2.10.0: local=wait 48.4+ship 0.0+run 50.8 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 55.3+harm 8.3 (slack 83)
+place bzip2-1.0.8: local=wait 48.4+ship 0.0+run 39.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 47.6+harm 7.5 (slack 87)
+[    0.0s] start build      zstd-1.5.7 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      ncurses-6.6 (3.4 cores) on daemon
+[    0.0s] start build      libxml2-2.15.4 (3.0 cores) on daemon
+[    0.0s] start build      xz-5.8.4 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      pcre2-10.49 (4.5 cores) on daemon
+[    0.0s] start build      gmp-with-cxx-6.3.0 (3.3 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      diffutils-3.12 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      jq-1.8.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      nettle-3.10.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      file-5.48 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      expat-2.10.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[    0.0s] start build      bzip2-1.0.8 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   39.9s] done  build      bzip2-1.0.8 in 39.9s (expected 24.7s, staged in 0.6s: 1 copied in 0.1s, 0 substituted in 0.0s) [1/27]
+place libffi-3.8.0: local=wait 0.0+ship 0.0+run 35.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 42.0+harm 0.2 (slack 88)
+[   40.0s] start build      libffi-3.8.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.1s] done  build      libxml2-2.15.4 in 42.1s (expected 56.1s) [2/27]
+place findutils-4.11.0: *local=wait 0.0+ship 0.0+run 162.2+harm 6.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 276.9 (slack 32)
+place gnused-4.10: *local=wait 0.0+ship 0.0+run 172.7+harm 3.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 246.2 (slack 34)
+place patch-2.8.1: *local=wait 0.0+ship 0.0+run 171.7+harm 3.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 232.6 (slack 40)
+[   42.1s] start build      findutils-4.11.0 (1.5 cores) on daemon
+[   42.1s] start build      gnused-4.10 (1.0 cores) on daemon
+[   42.1s] start build      patch-2.8.1 (1.0 cores) on daemon
+[   45.7s] done  build      expat-2.10.0 in 45.7s (expected 31.4s, staged in 0.5s: 1 copied in 0.1s, 0 substituted in 0.0s) [3/27]
+place libxslt-1.1.45: local=wait 0.0+ship 0.0+run 96.4 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.3+run 110.4 (slack 69)
+[   45.7s] start build      libxslt-1.1.45 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.2s] done  build      pcre2-10.49 in 48.2s (expected 74.3s) [4/27]
+place gnugrep-3.12: *local=wait 0.0+ship 0.0+run 80.7+harm 6.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.3+run 152.7 (slack 63)
+place libpng-apng-1.6.59: *local=wait 0.0+ship 0.0+run 82.4+harm 2.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 131.0 (slack 66)
+place lz4-1.10.0: *local=wait 0.0+ship 0.0+run 48.0+harm 10.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 67.1 (slack 86)
+[   48.2s] start build      gnugrep-3.12 (1.8 cores) on daemon
+[   48.2s] start build      libpng-apng-1.6.59 (1.0 cores) on daemon
+[   48.2s] start build      lz4-1.10.0 (1.0 cores) on daemon
+[   51.9s] done  build      file-5.48 in 51.9s (expected 36.8s, staged in 0.3s: 1 copied in 0.0s, 0 substituted in 0.0s) [5/27]
+[   56.1s] done  build      nettle-3.10.2 in 56.1s (expected 42.3s, staged in 0.3s: 1 copied in 0.0s, 0 substituted in 0.0s) [6/27]
+[   69.8s] done  build      libffi-3.8.0 in 29.9s (expected 21.7s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [7/27]
+[   70.6s] done  build      xz-5.8.4 in 70.6s (expected 52.3s, staged in 0.3s: 1 copied in 0.0s, 0 substituted in 0.0s) [8/27]
+[   78.5s] done  build      zstd-1.5.7 in 78.4s (expected 61.0s, staged in 0.1s: 1 copied in 0.1s, 0 substituted in 0.0s) [9/27]
+place libarchive-3.8.10: local=wait 0.0+ship 4.4+run 196.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 154.0 (slack 32)
+[   78.5s] start build      libarchive-3.8.10 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   80.7s] done  build      lz4-1.10.0 in 32.5s (expected 25.4s) [10/27]
+place zlib-1.4: *local=wait 0.0+ship 0.0+run 12.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 13.4 (slack 95)
+[   80.7s] start build      zlib-1.4 (1.0 cores) on daemon
+[   84.9s] done  build      jq-1.8.2 in 84.8s (expected 66.9s, staged in 0.4s: 1 copied in 0.1s, 0 substituted in 0.0s) [11/27]
+[   87.1s] done  build      libxslt-1.1.45 in 41.4s (expected 57.2s, staged in 0.4s: 5 copied in 0.2s, 0 substituted in 0.0s) [12/27]
+[   90.1s] done  build      zlib-1.4 in 9.4s (expected 6.2s) [13/27]
+[  107.7s] done  build      libpng-apng-1.6.59 in 59.5s (expected 62.8s) [14/27]
+[  107.9s] done  build      gmp-with-cxx-6.3.0 in 107.9s (expected 98.7s, staged in 0.4s: 1 copied in 0.1s, 0 substituted in 0.0s) [15/27]
+place mpfr-4.2.2: local=wait 0.0+ship 2.2+run 30.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 15.6 (slack 83)
+[  107.9s] start build      mpfr-4.2.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[  114.1s] done  build      ncurses-6.6 in 114.1s (expected 135.3s) [16/27]
+place readline-8.3p3: *local=wait 0.0+ship 0.0+run 27.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.3+run 22.6+harm 2.5 (slack 43)
+[  114.1s] hedge findutils-4.11.0 on ssh-ng://callisto.tailaf2719.ts.net: its best run needs ~124s more, here ~98s
+[  114.1s] hedge libarchive-3.8.10 on daemon: its best run needs ~118s more, here ~135s
+[  114.1s] start build      readline-8.3p3 (1.4 cores) on daemon
+[  114.1s] start race       findutils-4.11.0 (1.5 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[  114.1s] start race       libarchive-3.8.10 (1.0 cores) on daemon
+[  117.7s] done  build      diffutils-3.12 in 117.7s (expected 102.3s, staged in 0.5s: 1 copied in 0.2s, 0 substituted in 0.0s) [17/27]
+[  130.4s] done  build      patch-2.8.1 in 88.3s (expected 110.8s) [18/27]
+[  133.6s] done  build      gnugrep-3.12 in 85.4s (expected 68.5s) [19/27]
+[  134.7s] done  build      mpfr-4.2.2 in 26.8s (expected 22.8s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [20/27]
+place libmpc-1.4.1: local=wait 0.0+ship 4.4+run 5.0+harm 1.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 4.2 (slack 65)
+[  134.7s] start build      libmpc-1.4.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[  140.8s] done  build      gnused-4.10 in 98.7s (expected 122.9s) [21/27]
+[  143.3s] done  build      readline-8.3p3 in 29.2s (expected 29.9s) [22/27]
+place lua-5.4.9: *local=wait 0.0+ship 0.0+run 9.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.3+run 13.4+harm 3.6 (slack 59)
+[  143.3s] start build      lua-5.4.9 (1.0 cores) on daemon
+[  144.3s] done  build      libmpc-1.4.1 in 9.7s (expected 6.1s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [23/27]
+[  148.6s] stop  findutils-4.11.0 on ssh-ng://callisto.tailaf2719.ts.net: it finished first on daemon
+[  148.6s] done  build      findutils-4.11.0 in 106.5s (expected 127.1s) [24/27]
+[  154.6s] done  build      lua-5.4.9 in 11.3s (expected 17.6s) [25/27]
+[  155.3s] stop  libarchive-3.8.10 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[  155.3s] done  build      libarchive-3.8.10 in 76.8s (expected 123.5s, staged in 0.0s: 1 copied in 0.0s, 0 substituted in 0.0s) [26/27]
+place triskaidekaphile-wide: *local=wait 0.0+ship 2.2+run 0.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 34.7+run 0.1
+[  155.3s] start build      triskaidekaphile-wide (0.8 cores) on daemon
+[  155.6s] done  build      triskaidekaphile-wide in 0.3s (expected 0.2s, staged in 0.1s: 2 copied in 0.1s, 0 substituted in 0.0s) [27/27]
+29 jobs in 155.6s, 0 failed, 0 skipped
+2 extra run(s) raced on other machines; 0 finished first
+/nix/store/m6bfr0066jh3raflbzsgsd65irp1p86j-triskaidekaphile-wide

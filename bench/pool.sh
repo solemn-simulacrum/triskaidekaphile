@@ -16,9 +16,9 @@
 #   nix-pool-ram    nix-pool with home's build dir in RAM (TRISKAIDEKAPHILE_BENCH_RAM_DIR)
 #   nix-pool-full   nix-pool with every machine at max-jobs = its threads
 #   triskaidekaphile-local  triskaidekaphile build --store daemon
-#   triskaidekaphile-pool-grpc  the same over grpc://H:50051 (nix-grpc-store)
 #   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
 #                   same machines
+#   triskaidekaphile-pool-grpc  the same over grpc://H:50051 (nix-grpc-store)
 #
 # Both pool variants get the same machines, read again before every run:
 # set 2 gave Nix saturn (14 of its 27 builds) and triskaidekaphile only Callisto,

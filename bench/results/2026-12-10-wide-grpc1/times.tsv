@@ -1,0 +1,9 @@
+warmup	triskaidekaphile-pool-grpc	193.7	ok	callisto.tailaf2719.ts.net
+r1	triskaidekaphile-pool	160.8	ok	callisto.tailaf2719.ts.net
+r1	triskaidekaphile-pool-grpc	173.8	ok	callisto.tailaf2719.ts.net
+r2	triskaidekaphile-pool-grpc	172.9	ok	callisto.tailaf2719.ts.net
+r2	triskaidekaphile-pool	159.6	ok	callisto.tailaf2719.ts.net
+r3	triskaidekaphile-pool	176.1	ok	callisto.tailaf2719.ts.net
+r3	triskaidekaphile-pool-grpc	177.6	ok	callisto.tailaf2719.ts.net
+r4	triskaidekaphile-pool-grpc	163.8	ok	callisto.tailaf2719.ts.net
+r4	triskaidekaphile-pool	192.7	ok	callisto.tailaf2719.ts.net
