@@ -444,6 +444,7 @@ fn real_main(args: Args) -> Result<ExitCode, String> {
     if let Err(e) = caches.save() {
         eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
     }
+    eprintln!("{}", narinfo_line(&caches));
     eprintln!(
         "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
         drvs.len(),
@@ -668,6 +669,7 @@ fn stream_dry(
 ) -> ExitCode {
     let fed = std::thread::scope(|s| {
         let home = &executors[0];
+        let caches_for_line = caches;
         let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, caches, t0, tx));
         let mut plan = Plan::default();
         let mut first_run: Option<f64> = None;
@@ -694,6 +696,7 @@ fn stream_dry(
                     wanted_runs,
                     first_run.unwrap_or_default()
                 );
+                eprintln!("{}", narinfo_line(caches_for_line));
                 for (at, name) in &runs_known {
                     println!("{at:.3} {name}");
                 }
@@ -706,6 +709,20 @@ fn stream_dry(
         eprintln!("failed: {why}");
     }
     if fed.failures.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+/// What asking the caches cost so far.
+fn narinfo_line(caches: &triskaidekaphile::prefetch::Caches<'_>) -> String {
+    let st = caches.stats();
+    format!(
+        "narinfo: {} rounds, {} paths remembered, {} asked in {} requests ({:.2}s), {} left to the daemon",
+        st.rounds,
+        st.remembered,
+        st.asked,
+        st.requests,
+        st.took.as_secs_f64(),
+        st.unknown
+    )
 }
 
 /// Saves what the run learned and says how it went.

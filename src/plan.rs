@@ -527,6 +527,9 @@ pub(crate) mod tests {
         pub substitutable: BTreeSet<StorePath>,
         pub references: BTreeMap<StorePath, Vec<StorePath>>,
         pub asked_substitutable: Vec<StorePath>,
+        /// Paths whose answer was heard before a run, as a narinfo cache
+        /// remembers them (`crate::stream::Lookup`).
+        pub remembered: BTreeSet<StorePath>,
     }
 
     impl StoreQuery for FakeStore {

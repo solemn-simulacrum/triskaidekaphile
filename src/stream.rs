@@ -180,6 +180,11 @@ pub struct Planner {
     sub_node: BTreeMap<StorePath, NodeId>,
     /// The nodes the roots need directly.
     roots: Vec<NodeId>,
+    /// Derivations no cache can have: one asked about and missed, or one
+    /// over such an input (`resolve`).
+    new: BTreeSet<DrvPath>,
+    /// Each derivation's place in the order it came, inputs first.
+    order: BTreeMap<DrvPath, usize>,
     /// How much of `plan` `take` handed out.
     sent_nodes: usize,
     sent_roots: usize,
@@ -187,6 +192,28 @@ pub struct Planner {
 }
 
 type Planned<T, E> = std::result::Result<T, PlanError<E>>;
+
+/// The most bottom-up questions in one round of `Planner::resolve`: one per
+/// thread `prefetch::ask_all` asks with.
+const BOTTOM_PER_ROUND: usize = 64;
+
+/// The share of a batch's missing outputs the caches must have been heard
+/// about before for `Planner::fresh` to take the rest for new.
+const WARM_SHARE: f64 = 0.9;
+
+/// A store query that also knows what the caches said before, without
+/// asking them again.
+pub trait Lookup: StoreQuery {
+    /// For each of `paths` heard about before: `Some(info)` a cache has it,
+    /// `None` none has. A path not heard about is left out.
+    fn remembered(&mut self, paths: &[StorePath]) -> BTreeMap<StorePath, Option<Substitutable>>;
+}
+
+impl Lookup for FastQuery<'_, '_> {
+    fn remembered(&mut self, paths: &[StorePath]) -> BTreeMap<StorePath, Option<Substitutable>> {
+        self.caches.remembered(paths)
+    }
+}
 
 impl Planner {
     pub fn known(&self) -> &BTreeMap<DrvPath, Derivation> {
@@ -223,7 +250,7 @@ impl Planner {
     /// (`store::load_more`); every input is in `new` or added before. Only
     /// the home store is asked, which is cheap; what Nix would never
     /// substitute is run now.
-    pub fn add<Q: StoreQuery>(&mut self, new: Vec<(DrvPath, Derivation)>, q: &mut Q) -> Planned<(), Q::Error> {
+    pub fn add<Q: Lookup>(&mut self, new: Vec<(DrvPath, Derivation)>, q: &mut Q) -> Planned<(), Q::Error> {
         if new.is_empty() {
             return Ok(());
         }
@@ -240,7 +267,9 @@ impl Planner {
         let valid = q.valid(&outs).map_err(PlanError::Query)?;
         self.valid.extend(valid);
         let mut now = Vec::new();
+        let mut batch = Vec::with_capacity(new.len());
         for (p, d) in new {
+            batch.push(p.clone());
             self.new_drvs.push((p.clone(), d.clone()));
             let status = if self.missing(&d).next().is_none() {
                 Status::Valid
@@ -251,8 +280,10 @@ impl Planner {
                 Status::Unknown
             };
             self.drvs.insert(p.clone(), d);
+            self.order.insert(p.clone(), self.order.len());
             self.status.insert(p, status);
         }
+        now.extend(self.fresh(&batch, q)?);
         self.resolve(now.clone(), q)?;
         for p in &now {
             if self.status[p] == Status::Held {
@@ -262,8 +293,85 @@ impl Planner {
         Ok(())
     }
 
+    /// The derivations of `batch` that no cache can have, found without
+    /// waiting for a root, so they build while the evaluation goes on: one
+    /// over an input already known new, one the caches were heard to miss,
+    /// and, when the caches are warm, one never heard of whose inputs are
+    /// all known. That last kind is what a change makes: on a NixOS system
+    /// over a salted libcap, everything but libcap and what is built from
+    /// it had been heard of before. It is asked about at once, a bounded
+    /// number per batch; with the caches cold, every derivation looks like
+    /// that, and asking would only slow the feed down.
+    fn fresh<Q: Lookup>(&mut self, batch: &[DrvPath], q: &mut Q) -> Planned<Vec<DrvPath>, Q::Error> {
+        let unknown: Vec<DrvPath> = batch
+            .iter()
+            .filter(|d| self.status[*d] == Status::Unknown)
+            .cloned()
+            .collect();
+        let paths: Vec<StorePath> = unknown
+            .iter()
+            .flat_map(|d| self.missing(&self.drvs[d]).cloned().collect::<Vec<_>>())
+            .collect();
+        if paths.is_empty() {
+            return Ok(Vec::new());
+        }
+        let heard = q.remembered(&paths);
+        let warm = heard.len() as f64 >= WARM_SHARE * paths.len() as f64;
+        let mut ask = Vec::new();
+        for d in &unknown {
+            let drv = &self.drvs[d];
+            if !drv.is_fixed_output() && drv.input_drvs.keys().any(|i| self.new.contains(i)) {
+                self.decide_missed(d);
+                continue;
+            }
+            let missing: Vec<StorePath> = self.missing(drv).cloned().collect();
+            if missing.iter().all(|p| matches!(heard.get(p), Some(Some(_)))) {
+                for p in &missing {
+                    if let Some(Some(info)) = heard.get(p) {
+                        self.cached.insert(p.clone(), info.clone());
+                    }
+                }
+                self.status.insert(d.clone(), Status::Cached);
+            } else if missing.iter().any(|p| matches!(heard.get(p), Some(None))) {
+                self.decide_missed(d);
+            } else if warm
+                && ask.len() < BOTTOM_PER_ROUND
+                && !drv.input_drvs.is_empty()
+                && drv.input_drvs.keys().all(|i| self.status[i] != Status::Unknown)
+            {
+                ask.push(d.clone());
+            }
+        }
+        if !ask.is_empty() {
+            let paths: Vec<StorePath> = ask
+                .iter()
+                .flat_map(|d| self.missing(&self.drvs[d]).cloned().collect::<Vec<_>>())
+                .collect();
+            let found = q.substitutable(&paths).map_err(PlanError::Query)?;
+            self.cached.extend(found);
+            for d in &ask {
+                if self.missing(&self.drvs[d]).all(|p| self.cached.contains_key(p)) {
+                    self.status.insert(d.clone(), Status::Cached);
+                } else {
+                    self.decide_missed(d);
+                }
+            }
+            // what in the batch is built over what was just found new
+            for d in &unknown {
+                let drv = &self.drvs[d];
+                if self.status[d] == Status::Unknown
+                    && !drv.is_fixed_output()
+                    && drv.input_drvs.keys().any(|i| self.new.contains(i))
+                {
+                    self.decide_missed(d);
+                }
+            }
+        }
+        Ok(unknown.into_iter().filter(|d| self.new.contains(d)).collect())
+    }
+
     /// A root: its outputs are to end up home. `d` was added.
-    pub fn want<Q: StoreQuery>(&mut self, d: &DrvPath, wanted: &Wanted, q: &mut Q) -> Planned<(), Q::Error> {
+    pub fn want<Q: Lookup>(&mut self, d: &DrvPath, wanted: &Wanted, q: &mut Q) -> Planned<(), Q::Error> {
         let outs = match wanted {
             Wanted::All => self.drvs[d].outputs.names(),
             Wanted::These(o) => o.clone(),
@@ -281,43 +389,129 @@ impl Planner {
         Ok(())
     }
 
-    /// Decides every `Unknown` derivation that `targets` will need: the
-    /// targets, and the inputs of each that is to run, down. One cache
-    /// query per level, and then the missing references of what the caches
-    /// have, also a level at a time.
-    fn resolve<Q: StoreQuery>(&mut self, targets: Vec<DrvPath>, q: &mut Q) -> Planned<(), Q::Error> {
-        let mut seen: BTreeSet<DrvPath> = BTreeSet::new();
-        let mut frontier = targets;
-        while !frontier.is_empty() {
-            let wave: Vec<DrvPath> = frontier.drain(..).filter(|d| seen.insert(d.clone())).collect();
-            let ask: Vec<StorePath> = wave
+    /// Decides every `Unknown` derivation that `targets` may need: the
+    /// targets, and the inputs of each that is to run or not decided yet.
+    ///
+    /// Each round first decides what it can without asking: what the caches
+    /// were heard to say before (`Lookup::remembered`), and that a
+    /// derivation is new when one of its inputs is, since an input-addressed
+    /// output path hashes in its inputs' and no cache can have it unless
+    /// someone built it from the new input. Then it asks, in one query, about
+    /// what is still unknown at either end: at the top, what nothing
+    /// unknown consumes (as a top-down walk would), and at the bottom, what
+    /// has every input decided. Asking only from the top cost a round per
+    /// level of new derivations: a NixOS system over a changed libcap took
+    /// 12 rounds of about 0.27 s, each new path a miss on all nine caches.
+    /// From the bottom, libcap is asked about once and everything above it
+    /// follows.
+    fn resolve<Q: Lookup>(&mut self, targets: Vec<DrvPath>, q: &mut Q) -> Planned<(), Q::Error> {
+        loop {
+            let region = self.region(&targets);
+            let paths: Vec<StorePath> = region
                 .iter()
                 .filter(|d| self.status[*d] == Status::Unknown)
                 .flat_map(|d| self.missing(&self.drvs[d]).cloned().collect::<Vec<_>>())
                 .collect();
-            if !ask.is_empty() {
-                let found = q.substitutable(&ask).map_err(PlanError::Query)?;
-                self.cached.extend(found);
+            if paths.is_empty() {
+                break;
             }
-            for d in wave {
-                if self.status[&d] == Status::Unknown {
-                    let cached = self.missing(&self.drvs[&d]).all(|p| self.cached.contains_key(p));
-                    self.status
-                        .insert(d.clone(), if cached { Status::Cached } else { Status::Held });
+            let heard = q.remembered(&paths);
+            for d in &region {
+                if self.status[d] != Status::Unknown {
+                    continue;
                 }
-                if self.status[&d] == Status::Held {
-                    frontier.extend(self.drvs[&d].input_drvs.keys().cloned());
+                let drv = &self.drvs[d];
+                if !drv.is_fixed_output() && drv.input_drvs.keys().any(|i| self.new.contains(i)) {
+                    self.status.insert(d.clone(), Status::Held);
+                    self.new.insert(d.clone());
+                    continue;
+                }
+                let missing: Vec<StorePath> = self.missing(drv).cloned().collect();
+                let hit = |p: &StorePath| self.cached.contains_key(p) || matches!(heard.get(p), Some(Some(_)));
+                if missing.iter().all(hit) {
+                    for p in &missing {
+                        if let Some(Some(info)) = heard.get(p) {
+                            self.cached.insert(p.clone(), info.clone());
+                        }
+                    }
+                    self.status.insert(d.clone(), Status::Cached);
+                } else if missing.iter().any(|p| matches!(heard.get(p), Some(None))) {
+                    self.decide_missed(d);
+                }
+            }
+            let region = self.region(&targets);
+            let unknown: BTreeSet<&DrvPath> = region
+                .iter()
+                .filter(|d| self.status[*d] == Status::Unknown)
+                .collect();
+            if unknown.is_empty() {
+                break;
+            }
+            let consumed: BTreeSet<&DrvPath> = unknown
+                .iter()
+                .flat_map(|d| self.drvs[*d].input_drvs.keys())
+                .filter(|i| unknown.contains(i))
+                .collect();
+            let top = unknown.iter().filter(|d| !consumed.contains(*d));
+            // with nothing heard before, every derivation over a valid one
+            // is a bottom: capped, so a cold run's rounds stay one wait long
+            let bottom = unknown
+                .iter()
+                .filter(|d| {
+                    let ins = &self.drvs[**d].input_drvs;
+                    !ins.is_empty() && ins.keys().all(|i| self.status[i] != Status::Unknown)
+                })
+                .take(BOTTOM_PER_ROUND);
+            let ask_drvs: BTreeSet<DrvPath> = top.chain(bottom).map(|d| (*d).clone()).collect();
+            let ask: Vec<StorePath> = ask_drvs
+                .iter()
+                .flat_map(|d| self.missing(&self.drvs[d]).cloned().collect::<Vec<_>>())
+                .collect();
+            let found = q.substitutable(&ask).map_err(PlanError::Query)?;
+            self.cached.extend(found);
+            for d in &ask_drvs {
+                if self.missing(&self.drvs[d]).all(|p| self.cached.contains_key(p)) {
+                    self.status.insert(d.clone(), Status::Cached);
+                } else {
+                    self.decide_missed(d);
                 }
             }
         }
         self.close_references(q)
     }
 
+    /// `d` has an output no cache has: it runs once wanted, and if it is
+    /// input-addressed, everything built from it is new too.
+    fn decide_missed(&mut self, d: &DrvPath) {
+        self.status.insert(d.clone(), Status::Held);
+        if !self.drvs[d].is_fixed_output() {
+            self.new.insert(d.clone());
+        }
+    }
+
+    /// What `targets` may need as far as is known: each target, and the
+    /// inputs of each that is to run or not decided yet; inputs first.
+    fn region(&self, targets: &[DrvPath]) -> Vec<DrvPath> {
+        let mut seen: BTreeSet<DrvPath> = BTreeSet::new();
+        let mut todo = targets.to_vec();
+        while let Some(d) = todo.pop() {
+            if !seen.insert(d.clone()) {
+                continue;
+            }
+            if matches!(self.status[&d], Status::Unknown | Status::Held) {
+                todo.extend(self.drvs[&d].input_drvs.keys().cloned());
+            }
+        }
+        let mut region: Vec<DrvPath> = seen.into_iter().collect();
+        region.sort_by_key(|d| self.order[d]);
+        region
+    }
+
     /// Asks about the references of cached paths that are neither valid nor
     /// known to a cache, until there are none, so `substitute` has every
     /// path's closure at hand. A reference a cache lacks is left for
     /// `substitute` to report.
-    fn close_references<Q: StoreQuery>(&mut self, q: &mut Q) -> Planned<(), Q::Error> {
+    fn close_references<Q: Lookup>(&mut self, q: &mut Q) -> Planned<(), Q::Error> {
         let mut asked: BTreeSet<StorePath> = BTreeSet::new();
         loop {
             let ask: Vec<StorePath> = self
@@ -343,7 +537,7 @@ impl Planner {
 
     /// The jobs `outs` of `d` need, made now if they were not. `d` was
     /// resolved.
-    fn want_outputs<Q: StoreQuery>(
+    fn want_outputs<Q: Lookup>(
         &mut self,
         d: &DrvPath,
         outs: &BTreeSet<OutputName>,
@@ -382,7 +576,7 @@ impl Planner {
 
     /// A fetch or build of `d`, after whatever its inputs need. `d` and its
     /// inputs were resolved.
-    fn run<Q: StoreQuery>(&mut self, d: &DrvPath, q: &mut Q) -> Planned<NodeId, Q::Error> {
+    fn run<Q: Lookup>(&mut self, d: &DrvPath, q: &mut Q) -> Planned<NodeId, Q::Error> {
         let inputs: Vec<(DrvPath, BTreeSet<OutputName>)> = self.drvs[d]
             .input_drvs
             .iter()
@@ -414,7 +608,7 @@ impl Planner {
 
     /// The substitute of `p`, after those of its references the store
     /// lacks, as `plan::plan` closes them. `resolve` asked about them.
-    fn substitute<Q: StoreQuery>(&mut self, p: &StorePath, _q: &mut Q) -> Planned<NodeId, Q::Error> {
+    fn substitute<Q: Lookup>(&mut self, p: &StorePath, _q: &mut Q) -> Planned<NodeId, Q::Error> {
         if let Some(&id) = self.sub_node.get(p) {
             return Ok(id);
         }
@@ -637,7 +831,7 @@ fn read_batch(input: &mut BufReader<impl Read>) -> std::io::Result<(Vec<Msg>, Op
     }
 }
 
-fn plan_batch<Q: StoreQuery>(
+fn plan_batch<Q: Lookup>(
     batch: &[Msg],
     planner: &mut Planner,
     q: &mut Q,
@@ -736,6 +930,113 @@ mod tests {
     /// A derivation Nix never substitutes (`writeText` and friends).
     fn local_only(g: &mut Graph, d: &DrvPath) {
         g.drvs.get_mut(d).unwrap().allow_substitutes = false;
+    }
+
+    /// The fake's memory: what it would answer for `remembered` paths.
+    impl Lookup for FakeStore {
+        fn remembered(&mut self, paths: &[StorePath]) -> BTreeMap<StorePath, Option<Substitutable>> {
+            let heard: Vec<StorePath> = paths.iter().filter(|p| self.remembered.contains(*p)).cloned().collect();
+            let mut out: BTreeMap<StorePath, Option<Substitutable>> =
+                heard.iter().map(|p| (p.clone(), None)).collect();
+            let asked = self.asked_substitutable.len();
+            for (p, info) in self.substitutable(&heard).unwrap() {
+                out.insert(p, Some(info));
+            }
+            // remembering is not asking
+            self.asked_substitutable.truncate(asked);
+            out
+        }
+    }
+
+    #[test]
+    fn what_is_built_from_a_new_library_is_new_without_asking() {
+        // lib (salted) under two apps and a system; cc is cached and the
+        // caches were heard about it before
+        let mut g = Graph::default();
+        let cc = g.add("cc", false, &[]);
+        let lib = g.add("lib", false, &[&cc]);
+        let app1 = g.add("app1", false, &[&lib, &cc]);
+        let app2 = g.add("app2", false, &[&lib]);
+        let sys = g.add("system", false, &[&app1, &app2]);
+        let mut s = FakeStore::default();
+        s.substitutable.insert(g.out(&cc));
+        s.remembered.insert(g.out(&cc));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&cc, &lib, &app1, &app2, &sys]), &mut s).unwrap();
+        p.want(&sys, &Wanted::All, &mut s).unwrap();
+        let asked: BTreeSet<&str> = s.asked_substitutable.iter().map(|p| p.name()).collect();
+        // the top and the bottom of the unknown in one round; the apps follow
+        assert_eq!(asked, BTreeSet::from(["lib", "system"]));
+        assert_eq!(p.counts().run, 4);
+        assert_eq!(label(p.plan(), "cc"), Some("substitute"));
+    }
+
+    #[test]
+    fn a_new_library_builds_while_the_evaluation_goes_on() {
+        // ten dependencies the caches were heard to have, a library over
+        // them nobody has heard of, and later an app over the library
+        let mut g = Graph::default();
+        let deps: Vec<DrvPath> = (0..10).map(|i| g.add(&format!("dep{i}"), false, &[])).collect();
+        let lib = g.add("lib", false, &deps.iter().collect::<Vec<_>>());
+        let app = g.add("app", false, &[&lib]);
+        let mut s = FakeStore::default();
+        for d in &deps {
+            s.substitutable.insert(g.out(d));
+            s.remembered.insert(g.out(d));
+        }
+        let mut p = Planner::default();
+        let mut first: Vec<&DrvPath> = deps.iter().collect();
+        first.push(&lib);
+        p.add(in_order(&g, &first), &mut s).unwrap();
+        assert_eq!(label(p.plan(), "lib"), Some("build"), "asked about at once, and built");
+        assert_eq!(label(p.plan(), "dep0"), Some("substitute"));
+        p.add(in_order(&g, &[&app]), &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("build"), "new over a new input");
+        assert!(!s.asked_substitutable.iter().any(|x| x.name() == "app"), "without asking");
+    }
+
+    #[test]
+    fn with_the_caches_cold_nothing_is_taken_for_new() {
+        let mut g = Graph::default();
+        let dep = g.add("dep", false, &[]);
+        let lib = g.add("lib", false, &[&dep]);
+        let mut s = FakeStore::default();
+        s.valid.insert(g.out(&dep));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&dep, &lib]), &mut s).unwrap();
+        assert!(p.plan().nodes.is_empty());
+        assert!(s.asked_substitutable.is_empty());
+    }
+
+    #[test]
+    fn a_cached_answer_heard_before_is_not_asked_again() {
+        let mut g = Graph::default();
+        let cc = g.add("cc", false, &[]);
+        let app = g.add("app", false, &[&cc]);
+        let mut s = FakeStore::default();
+        s.substitutable.insert(g.out(&app));
+        s.remembered.insert(g.out(&app));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&cc, &app]), &mut s).unwrap();
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert!(s.asked_substitutable.is_empty());
+        assert_eq!(label(p.plan(), "app"), Some("substitute"));
+    }
+
+    #[test]
+    fn a_new_fetch_does_not_make_its_consumer_new() {
+        // a source tarball at a new URL: its output path is its hash, so
+        // the build over it may still be cached
+        let mut g = Graph::default();
+        let src = g.add("src.tar.gz", true, &[]);
+        let app = g.add("app", false, &[&src]);
+        let mut s = FakeStore::default();
+        s.substitutable.insert(g.out(&app));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&src, &app]), &mut s).unwrap();
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("substitute"));
+        assert_eq!(label(p.plan(), "src.tar.gz"), None);
     }
 
     #[test]
@@ -932,7 +1233,7 @@ mod tests {
         s.references.insert(g.out(&gcc), vec![g.out(&glibc)]);
         let mut p = Planner::default();
         // a cache with gcc but not glibc, which gcc refers to
-        p.add(in_order(&g, &[&gcc, &app]), &mut s).unwrap();
+        p.add(in_order(&g, &[&glibc, &gcc, &app]), &mut s).unwrap();
         let e = p.want(&app, &Wanted::All, &mut s);
         assert!(matches!(e, Err(PlanError::BrokenClosure { .. })), "{:?}", e.err().map(|e| e.to_string()));
     }
