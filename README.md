@@ -61,26 +61,29 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across three machines, triskaidekaphile is 25% faster than
-`nix build` with the same build pool, and across two, 11%. On one machine it
-is about even: 3.6% slower on the same builds (`local1`), 12% on the
-precompile bench.**
+**Short version: across three machines, triskaidekaphile is 41% faster than
+`nix build` with the same build pool (Nix takes 1.69x as long), and across
+two, 11%. On one machine it is about even: 3.6% slower on the same builds
+(`local1`), 12% on the precompile bench.**
 
-**Wide, three machines** (set `three1` at `f5e1666`): the same bench with
-saturn (i7-10700K, 16 threads, NVMe, a desktop at its login screen) added
-to luna and Callisto, for both.
+**Wide, three machines** (set `three3` at `31fa3ec`): the same bench with
+saturn (i7-10700K, 8 cores, 16 threads, NVMe, a desktop at its login
+screen) added to luna and Callisto, for both.
 
 | | r1 | r2 | r3 | r4 | r5 | mean |
 |---|---|---|---|---|---|---|
-| `nix build`, build pool | 181.6 | 159.1 | 193.4 | 174.9 | 177.2 | 177.2 |
-| triskaidekaphile | 129.8 | 209.3 | 109.7 | 108.7 | 110.4 | **133.6** |
+| `nix build`, build pool | 176.9 | 183.0 | 190.6 | 181.1 | 175.8 | 181.5 |
+| triskaidekaphile | 109.0 | 110.4 | 106.6 | 108.4 | 102.1 | **107.3** |
 
 Nix's pool lists saturn at 4 jobs and lowers that as saturn's load rises,
-so it got 8-14 of the 27 builds. triskaidekaphile reads how much of saturn
-is free, and once it had history put 22-23 builds there. r2 was a bad
-estimate for luna, from comparing machines by one ratio when small builds
-run as fast on luna as on saturn and big ones half as fast (see the set's
-NOTES.md); fixed in 703e548.
+so it got 8-13 of the 27 builds. triskaidekaphile reads how much of saturn
+is free and put 19-22 builds there. The two sets before it found what was
+in the way: comparing machines by one ratio, when small builds run as fast
+on luna as on saturn and big ones half as fast (`three1`, fixed in
+703e548), and about 20 ssh connections to saturn at t=0 tripping sshd's
+`MaxStartups`, which took saturn out of 3 of 5 runs (`three2`, fixed in
+31fa3ec). `three1` had 133.6 s against 177.2 s, `three2` 137.5 against
+180.6.
 
 **Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `roots1` at
 `41eb923`): 27 salted nixpkgs builds in chains and leaves, into luna's

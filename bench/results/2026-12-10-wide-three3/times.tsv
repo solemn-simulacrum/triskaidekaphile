@@ -1,0 +1,12 @@
+warmup	nix-pool	156.9	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+warmup	triskaidekaphile-pool	117.3	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r1	nix-pool	176.9	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r1	triskaidekaphile-pool	109.0	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r2	triskaidekaphile-pool	110.4	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r2	nix-pool	183.0	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r3	nix-pool	190.6	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r3	triskaidekaphile-pool	106.6	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r4	triskaidekaphile-pool	108.4	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r4	nix-pool	181.1	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r5	nix-pool	175.8	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
+r5	triskaidekaphile-pool	102.1	ok	callisto.tailaf2719.ts.net saturn.tailaf2719.ts.net
