@@ -14,6 +14,7 @@
 #   nix-pool        nix build with the deployed build pool's machines that
 #                   answer now
 #   nix-pool-ram    nix-pool with home's build dir in RAM (TRISKAIDEKAPHILE_BENCH_RAM_DIR)
+#   nix-pool-full   nix-pool with every machine at max-jobs = its threads
 #   triskaidekaphile-local  triskaidekaphile build --store daemon
 #   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
 #                   same machines
@@ -126,6 +127,17 @@ quiet_machines() {
   echo "warning: builds still running on$busy after 10 minutes; running anyway" >&2
 }
 
+# The pool's lines with each machine's max-jobs at its thread count. nixconf
+# lists saturn at 4 (it is a desktop) and the probe lowers that under load,
+# which left Nix 8-14 of 27 builds there; this is Nix given all of it, to
+# see how much of the gap is that setting.
+full_builders() {
+  local host line
+  while IFS=$'\t' read -r host line; do
+    awk -v n="$(ssh -n "$host" nproc)" '{ $4 = n; print }' <<<"$line"
+  done <<<"$pool" | paste -sd';'
+}
+
 run() {
   local variant=$1 tag=$2
   local salt="$tag-$variant-$(date +%s)"
@@ -144,6 +156,7 @@ run() {
     triskaidekaphile-local) cmd=("$triskaidekaphile" build --quiet --history "$history" --trace "$out/$tag-$variant.json" --store daemon "$drv") ;;
     triskaidekaphile-pool) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     nix-pool-ram) cmd=(nix build --no-link --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
+    nix-pool-full) cmd=(nix build --no-link --builders "$(full_builders)" "$drv^*") ;;
     triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_HOME_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
   esac
