@@ -121,9 +121,12 @@ whole_pool() {
 # 1-2 min at the same idle priority, and its timer is Persistent, so a
 # machine that slept through 03:45 runs it on waking (saturn, 09:07 on
 # 2026-12-10, in the middle of a set).
+#
+# Every cgroup under the unit, not only its own: with use-cgroups each build
+# runs in a cgroup of its own below nix-daemon.service.
 builds_on() {
-  local procs='/sys/fs/cgroup/system.slice/nix-daemon.service/cgroup.procs'
-  local cmd="n=\$(ps -o comm= -p \$(paste -sd, $procs) | grep -vc '^nix-daemon\$'); \
+  local cg='/sys/fs/cgroup/system.slice/nix-daemon.service'
+  local cmd="n=\$(ps -o comm= -p \$(find $cg -name cgroup.procs -exec cat {} + | paste -sd,) | grep -vc '^nix-daemon\$'); \
     m=\$(systemctl is-active nix-optimise.service nix-gc.service fstrim.service | grep -c '^activ'); \
     echo \$((n + m))"
   if [ "$1" = home ]; then sh -c "$cmd"; else ssh -n "$1" "$cmd"; fi

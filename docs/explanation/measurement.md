@@ -142,10 +142,19 @@ that washes out.
 ## CPU time without a cgroup
 
 The daemon reached over its socket runs builds as root in its own cgroup,
-and over ssh the daemon is on another machine. The daemon reports a build's
-CPU time (worker protocol 1.37) only with `use-cgroups`, which needs the
-`cgroups` experimental feature. Most machines run without it, luna among
-them.
+and over ssh the daemon is on another machine. The protocol has a field for
+a build's CPU time (worker protocol 1.37), filled only with `use-cgroups`,
+which needs the `cgroups` experimental feature. In practice it does not
+arrive, even with cgroups on. On Determinate Nix 3.24.5 (saturn and
+Callisto, 2026-12-10, nixconf 218ac0c3), builds did run in a cgroup each
+(`nix-daemon.service/nix-build-uid-*`), and the builder's `killSandbox`
+stored the CPU time in its goal's `BuildResult`. But the result returned to
+the client is another one, without CPU or start and stop times: `nix build
+--json` on the machine itself prints `null` for all four. The goal also
+logs its full result as a `nix.build.result` metadata result, which the
+daemon does not forward over the protocol (only int and string fields
+come through, `TRISKAIDEKAPHILE_LOG=1` shows them). Remote CPU needs a fix
+in Nix.
 
 The fallback reads the daemon worker from outside. The worker is the process
 that reaps the builder. When a process is reaped, the kernel adds its CPU

@@ -63,7 +63,7 @@ cg=/sys/fs/cgroup/system.slice/nix-daemon.service
 rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}; nah_file=$rt/triskaidekaphile-nah
 export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$rt/bus}
 nah() { u=$(cat "$nah_file" 2>/dev/null) && [ "${u:-0}" -gt "$(date +%s)" ] 2>/dev/null && echo 1 || echo 0; }
-builds() { ps -o comm= -p "$(paste -sd, $cg/cgroup.procs 2>/dev/null)" 2>/dev/null | grep -vc '^nix-daemon$'; }
+builds() { ps -o comm= -p "$(find $cg -name cgroup.procs -exec cat {} + 2>/dev/null | paste -sd,)" 2>/dev/null | grep -vc '^nix-daemon$'; }
 told=0; quiet=0
 tell() {
   command -v notify-send >/dev/null || return 0

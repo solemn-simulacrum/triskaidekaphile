@@ -637,8 +637,22 @@ impl Connection {
                 }
                 STDERR_RESULT => {
                     read_u64(&mut self.from)?; // activity
-                    read_u64(&mut self.from)?; // type
-                    self.skip_fields()?;
+                    let ty = read_u64(&mut self.from)?;
+                    if log_daemon() {
+                        let n = read_u64(&mut self.from)?;
+                        for _ in 0..n {
+                            match read_u64(&mut self.from)? {
+                                0 => eprintln!("daemon result {ty}: {}", read_u64(&mut self.from)?),
+                                1 => eprintln!(
+                                    "daemon result {ty}: {}",
+                                    String::from_utf8_lossy(&read_bytes(&mut self.from)?)
+                                ),
+                                t => return Err(Error::Protocol(format!("field type {t}"))),
+                            }
+                        }
+                    } else {
+                        self.skip_fields()?;
+                    }
                 }
                 STDERR_ERROR => return Err(self.read_error()?),
                 STDERR_READ | STDERR_WRITE => {
