@@ -1,8 +1,9 @@
 //! A client of the Nix worker protocol (libstore/worker-protocol.hh).
 //!
-//! One `Connection` type over two transports: the daemon's unix socket, or
-//! the stdio of a child that runs `nix-daemon --stdio`. ssh-ng is the second
-//! one with `ssh HOST` in front, and so is a chroot store served by a local
+//! One `Connection` type over three transports: the daemon's unix socket,
+//! the stdio of a child that runs `nix-daemon --stdio`, or a stream of
+//! nix-grpc-store's `Connect` tunnel (`grpc`). ssh-ng is the second one with
+//! `ssh HOST` in front, and so is a chroot store served by a local
 //! `nix-daemon --stdio --store DIR`.
 //!
 //! A connection is serial: one op, then the daemon's `STDERR_*` stream, then
@@ -11,6 +12,7 @@
 //! its own build slots.
 
 pub mod cgroup;
+pub mod grpc;
 pub mod procfs;
 pub mod wire;
 
@@ -93,16 +95,26 @@ pub enum Transport {
     Stdio {
         argv: Vec<String>,
     },
+    /// A nix-grpc-store server, whose `Connect` hands the stream to the
+    /// daemon's own `processConnection`: as the socket is, not as the ssh
+    /// proxy is, so `SetOptions` takes effect there.
+    Grpc(grpc::Endpoint),
 }
 
 impl Transport {
     /// `daemon`, `unix:///path`,
     /// `ssh-ng://[user@]host[?remote-program=CMD&remote-store=URL]`,
+    /// `grpc://host:port[?insecure=1]` (`grpc::Endpoint::parse`),
     /// or a local store URL (`/dir`, `local?root=/dir`) served through
     /// `nix-daemon --stdio`.
     pub fn parse(url: &str) -> std::result::Result<Transport, String> {
         if url == "daemon" || url == "local" {
             return Ok(Transport::Unix(default_socket()));
+        }
+        if let Some(rest) = url.strip_prefix("grpc://") {
+            return grpc::Endpoint::parse(rest)
+                .map(Transport::Grpc)
+                .map_err(|e| format!("'{url}': {e}"));
         }
         if let Some(p) = url.strip_prefix("unix://") {
             return Ok(Transport::Unix(PathBuf::from(p)));
@@ -201,7 +213,9 @@ impl Transport {
     /// override above is there for the same reason), so a build there sees
     /// the host's own settings unless the proxy is started with them:
     /// measured, a build sent `cores = 6` over the protocol on an 8-core
-    /// host ran with `NIX_BUILD_CORES=8`.
+    /// host ran with `NIX_BUILD_CORES=8`. A socket and a grpc stream reach
+    /// the daemon's `processConnection` itself, where `SetOptions` applies,
+    /// so they stay as they are.
     pub fn with_options(&self, o: &Options) -> Transport {
         match self {
             Transport::Stdio { argv } if argv.last().is_some_and(|a| a == "--stdio") => {
@@ -405,6 +419,7 @@ enum Cut {
     /// Shared with the connection, which takes the child out before reaping
     /// it, so a kill never reaches a reused pid.
     Child(Arc<Mutex<Option<Child>>>),
+    Grpc(grpc::Call),
 }
 
 impl Canceller {
@@ -426,6 +441,7 @@ impl Canceller {
                         .status();
                 }
             }
+            Cut::Grpc(call) => call.cancel(),
         }
     }
 }
@@ -433,9 +449,8 @@ impl Canceller {
 pub struct Connection {
     to: BufWriter<Box<dyn Write + Send>>,
     from: BufReader<Box<dyn Read + Send>>,
-    child: Arc<Mutex<Option<Child>>>,
-    /// A handle on the socket, for `Canceller`.
-    socket: Option<Arc<UnixStream>>,
+    /// What ends this connection: the socket, the child, or the call.
+    cut: Cut,
     /// The process serving this connection, when it runs on this machine.
     worker_pid: Option<u32>,
     /// The cgroup of a local `nix-daemon --stdio` child and its builders.
@@ -453,13 +468,21 @@ pub struct Connection {
 impl Drop for Connection {
     fn drop(&mut self) {
         let _ = self.to.flush();
-        let child = self.child.lock().unwrap_or_else(|e| e.into_inner()).take();
-        if let Some(mut c) = child {
-            // ssh exits on EOF of its stdin, which `to` holds; replace it
-            // first, and kill as well in case the remote end lingers
-            self.to = BufWriter::new(Box::new(io::sink()));
-            let _ = c.kill();
-            let _ = c.wait();
+        match &self.cut {
+            Cut::Socket(_) => {}
+            Cut::Child(child) => {
+                let child = child.lock().unwrap_or_else(|e| e.into_inner()).take();
+                if let Some(mut c) = child {
+                    // ssh exits on EOF of its stdin, which `to` holds; replace
+                    // it first, and kill as well in case the remote end lingers
+                    self.to = BufWriter::new(Box::new(io::sink()));
+                    let _ = c.kill();
+                    let _ = c.wait();
+                }
+            }
+            // the task would otherwise wait on a server that has nothing
+            // more to say
+            Cut::Grpc(call) => call.cancel(),
         }
     }
 }
@@ -470,16 +493,20 @@ impl Connection {
         // nix-daemon process that appears is ours; see `procfs`.
         static FORKS: Mutex<()> = Mutex::new(());
         let mut fork_guard = None;
-        let mut socket = None;
-        let (to, from, child): (Box<dyn Write + Send>, Box<dyn Read + Send>, _) = match t {
+        let mut child = None;
+        let (to, from, cut): (Box<dyn Write + Send>, Box<dyn Read + Send>, _) = match t {
             Transport::Unix(p) => {
                 let guard = FORKS.lock().unwrap_or_else(|e| e.into_inner());
                 fork_guard = Some((guard, procfs::daemon_pids()));
                 let s = UnixStream::connect(p).map_err(|e| {
                     Error::Io(io::Error::new(e.kind(), format!("{}: {e}", p.display())))
                 })?;
-                socket = Some(Arc::new(s.try_clone()?));
-                (Box::new(s.try_clone()?), Box::new(s), None)
+                let cut = Cut::Socket(Arc::new(s.try_clone()?));
+                (Box::new(s.try_clone()?), Box::new(s), cut)
+            }
+            Transport::Grpc(ep) => {
+                let s = grpc::connect(ep)?;
+                (Box::new(s.to), Box::new(s.from), Cut::Grpc(s.call))
             }
             Transport::Stdio { argv } => {
                 let mut c = Command::new(&argv[0])
@@ -493,27 +520,25 @@ impl Connection {
                     })?;
                 let i = c.stdin.take().expect("piped");
                 let o = c.stdout.take().expect("piped");
-                (Box::new(i), Box::new(o), Some(c))
+                child = Some(c.id());
+                (Box::new(i), Box::new(o), Cut::Child(Arc::new(Mutex::new(Some(c)))))
             }
         };
         let mut c = Connection {
             to: BufWriter::with_capacity(1 << 16, to),
             from: BufReader::with_capacity(1 << 16, from),
             worker_pid: match t {
-                Transport::Stdio { argv } if argv[0] == "nix-daemon" => {
-                    child.as_ref().map(Child::id)
-                }
+                Transport::Stdio { argv } if argv[0] == "nix-daemon" => child,
                 _ => None,
             },
             // before the handshake, so nothing it does escapes accounting
             cgroup: match t {
                 Transport::Stdio { argv } if argv[0] == "nix-daemon" => {
-                    child.as_ref().and_then(|c| cgroup::Cgroup::adopt(c.id()))
+                    child.and_then(cgroup::Cgroup::adopt)
                 }
                 _ => None,
             },
-            child: Arc::new(Mutex::new(child)),
-            socket,
+            cut,
             minor: 0,
             daemon_version: String::new(),
             trusted: None,
@@ -533,10 +558,7 @@ impl Connection {
 
     /// A handle that cuts this connection from another thread.
     pub fn canceller(&self) -> Canceller {
-        match &self.socket {
-            Some(s) => Canceller(Cut::Socket(s.clone())),
-            None => Canceller(Cut::Child(self.child.clone())),
-        }
+        Canceller(self.cut.clone())
     }
 
     /// CPU time of every builder this connection's worker has reaped so far,
@@ -1140,6 +1162,26 @@ mod tests {
         );
         let unix = Transport::Unix("/s".into());
         assert_eq!(unix.with_options(&o), unix);
+        let grpc = Transport::parse("grpc://h:50051?insecure=1").unwrap();
+        assert_eq!(grpc.with_options(&o), grpc);
+    }
+
+    #[test]
+    fn grpc_stores_from_urls() {
+        assert_eq!(
+            Transport::parse("grpc://127.0.0.1:50051?insecure=1"),
+            Ok(Transport::Grpc(grpc::Endpoint {
+                host: "127.0.0.1".into(),
+                port: 50051,
+                tls: grpc::Tls::Off,
+            }))
+        );
+        assert!(matches!(
+            Transport::parse("grpc://saturn.example:50051"),
+            Ok(Transport::Grpc(grpc::Endpoint { tls: grpc::Tls::On { ca: None, client: None }, .. }))
+        ));
+        let Err(e) = Transport::parse("grpc://saturn.example") else { panic!() };
+        assert!(e.contains("port"), "{e}");
     }
 
     #[test]
