@@ -73,7 +73,9 @@ See [Milestone 2 status](#milestone-2-status).
 `nix build` given every machine at its full size (Nix takes 1.18x as long),
 and 39% faster than `nix build` with the build pool as it is configured
 here, where saturn, a desktop, is listed at 4 jobs (1.65x). Across two
-machines, 11%. On one machine it is even on the same builds (`local2`:
+machines, 4% against Nix at full size (`two1`: 188.6 s against 196.4, and
+getting worse as its history filled in, see the set's NOTES.md). On one
+machine it is even on the same builds (`local2`:
 299.7 s against 300.5; 3.6% slower before a build short of cpu could start
 at once), and 12% faster on the precompile bench.**
 
