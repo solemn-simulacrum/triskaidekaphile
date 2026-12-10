@@ -3,23 +3,32 @@
 Research note, 2026-12-10. The question: if triskaidekaphile only works
 with iets, what can iets tell it, or do with it, that finished `.drv` files
 can't, and does any of it make `eval + build` finish sooner? Ideas ranked,
-one prototyped end to end, numbers where I could get them.
+one prototyped end to end, numbers from luna.
 
 Short version:
 
-- **iets evaluates too fast for eval/build overlap to be a big win on a
-  single NixOS config.** iets' own bench has nixos-server at 0.44 s on four
-  workers (Nix: 2.13 s). On luna it's MEASURE. The work after the
-  evaluation (registering `.drv` files, triskaidekaphile reading them back
-  and asking the store and the caches) is as long or longer, and that's
-  what streaming hides. MEASURE
-- **Streaming pays where evaluation is long**: many attributes (CI,
-  `checks`, nixpkgs-review), IFD, or Nix as the evaluator. With
-  nix-eval-jobs-style lines it works today with stock iets and no patch.
-- **The prototype**: `triskaidekaphile stream` reads one JSON line per
-  derivation on stdin and builds while the evaluator is still going; a
-  small iets patch (`IETS_DRV_FEED`) and a shim for stock Nix
-  (`bench/nix-feed.sh`) produce the lines.
+- **On one NixOS config, iets evaluates faster than the scheduler plans.**
+  nixos-server on luna: iets 1.16 s (4 workers), Nix 4.27 s. Then
+  `triskaidekaphile plan` takes 1.9 s with a warm narinfo cache and 8.0 s
+  with a cold one. The evaluation isn't the thing to hide; the planning
+  after it is.
+- **Streaming hides planning, if it's lazy about caches.** The first
+  version asked the caches about every derivation as it arrived and was
+  *slower* than batch (11.5 s from the start of the evaluation, cold,
+  against batch's 9.2 s), because 3,419 of
+  the 3,838 derivations are cached build-time tail that the batch planner
+  never asks about. The second only asks about what something wants: plan
+  done 4.2 s after the evaluation cold (batch: 8.0 s), 1.1 to 2.9 s warm
+  (batch: 1.9 s, so about even), with the first builds known 0.3 s into
+  the evaluation.
+- **Where streaming really pays** is a long evaluation: many roots
+  (eval-jobs, CI), IFD, or Nix as the evaluator. A controlled test with
+  a 5.6 s evaluation in front of a 10 s build: 18.5 s batch, 12.6 s
+  streamed.
+- **Built**: `triskaidekaphile stream` (JSON lines on stdin, builds while
+  the evaluator runs, nix-eval-jobs lines work too), an iets patch that
+  feeds it (`IETS_DRV_FEED`, type-checks, not run), and a shim for stock
+  Nix (`bench/nix-feed.sh`).
 
 ## What the scheduler has today
 
@@ -39,68 +48,79 @@ Total is `E + U + R + Q + B`. Everything the scheduler knows comes from the
   local files went into it, how big its sources are;
 - what changed since the last evaluation of the same thing.
 
+On nixos-server (numbers below): E is 1.2 s with iets, 4.3 s with Nix; U
+is up to 0.7 s; R is 1.6 s and Q 0.3 s warm or 6.4 s cold in a debug
+build. With iets, `R + Q` is bigger than `E`.
+
 ## The ideas, ranked by expected gain
 
 ### 1. Stream: hand derivations over as they're made
 
-**Saves** up to `E + U + R + Q`, minus whatever of the build can't start
-early. For a single NixOS config with iets that's MEASURE (see
-Measurements): small next to builds of minutes, but it's the whole wait on
-a no-op or tiny rebuild. Where it's big:
+**Saves** up to `E + U + R + Q`, minus what can't start before the roots
+are known. On nixos-server with iets that came to nothing warm and about
+4 s cold: small next to builds of minutes, but it's most of the wait on a
+no-op or tiny rebuild. It's big where the evaluation is long:
 
 - **Many roots.** `iets eval-jobs` over a CI attrset or `checks` evaluates
-  for tens of seconds to minutes. Today nothing builds until the last
-  attribute is done; streamed, the first attribute's builds start a second
-  in. nix-fast-build exists for exactly this with Nix.
-- **Nix as the evaluator**: 5x slower than iets on the same config, so 5x
-  as much to hide.
-- **IFD-heavy evaluations**, where the evaluation itself is long because it
-  waits on builds (idea 2).
+  for tens of seconds to minutes, and nothing builds until it's done.
+  nix-fast-build exists for exactly this with Nix.
+- **Nix as the evaluator**: 3.7x slower than iets on nixos-server on luna.
+- **IFD-heavy evaluations**, long because they wait on builds (idea 2).
 
-**Granularity matters.** Per attribute (eval-jobs) needs no new iets code:
-`iets eval-jobs` already registers each batch's closures with the daemon
-(`jobs/instantiate.rs`) and prints `{"attr", "drvPath"}` lines, and
-`triskaidekaphile stream` reads those as roots. Per derivation needs a
-hook in `derivationStrict`; that's the iets patch below.
+**Granularity.** Per attribute needs no iets change: `iets eval-jobs`
+already registers each batch's closures with the daemon
+(`jobs/instantiate.rs`) and prints `{"attr", "drvPath"}` lines, which
+`triskaidekaphile stream` reads as roots. Per derivation needs a hook in
+`derivationStrict`; that's the patch below.
 
 **The hard part is deciding what's needed before the roots are known.**
 The batch planner goes consumers first, so a dependency that only a
-substituted path needs is never built or even asked about (the whole
-bootstrap chain under a cached gcc). Streaming gets inputs first. The rule
-the prototype uses, per derivation as it arrives:
+substituted path needs is never built or asked about (the whole bootstrap
+chain under a cached gcc). A stream arrives inputs first.
 
-| the store and caches say | decision | why |
+The first rule I tried asked the caches about each derivation on arrival
+and built at once whatever no cache had. It's a good bet (an
+input-addressed output path hashes in the whole input closure, so a
+consumer can only be cached if this exact derivation was built), but
+asking is the expensive part. It was slower than batch.
+
+The rule now, per derivation as it arrives:
+
+| what's known | decision | why |
 |---|---|---|
-| every output valid | nothing | |
-| every missing output in a cache | wait until something built needs it, or a root wants it | most of a cached closure is build-time tail that is never needed |
-| not cached, fixed-output | wait until wanted | a consumer may be cached with a different URL behind it; a fetch costs network |
-| not cached, input-addressed | **build now** | its output path hashes in its whole input closure, so a consumer can only be cached if someone built this exact derivation, and then the cache usually has it too |
+| every output valid at home | nothing | |
+| `allowSubstitutes = false`, not valid | **build now** | Nix never substitutes these, so no cache need be asked; they're `writeText`, `runCommandLocal`, unit files: tiny |
+| otherwise | nothing yet, caches not asked | most of the closure is cached build-time tail nobody will want |
 
-At `eof` the roots are known and every planned job no root reaches is
-dropped if it hasn't started. A wrong bet costs one build that wasn't
-needed; it never makes a result wrong. MEASURE how often it was wrong.
+When something is built, or a root is named, what it wants is resolved
+from there down, one cache query per level (as `plan::plan` does): cached
+outputs become substitutes, the rest are run (fixed-output ones as
+fetches). At `eof` every planned job no root reaches is dropped if it
+hasn't started. A wrong bet costs one tiny build and whatever it pulled
+in, never a wrong result. On nixos-server, 7 of 53 early builds were
+wrong bets (helper scripts like `pythoncheck.sh` that only cached packages
+use), pulling 12 substitutes with them.
 
-**Effort.** Scheduler: medium, done in the prototype. The scheduler only
-ever gains nodes whose dependencies are older (`Plan::append`), so a job
-already admitted can never find itself waiting on a new one, and the
-growth is one `Scheduler::grow`. The driver had to own its plan and stop
-lending it to job threads. Evaluator: small (one hook, one thread reusing
+**Effort.** Scheduler: medium, done. The plan only ever gains nodes whose
+dependencies are older (`Plan::append`), so a job already admitted can
+never find itself waiting on a new one, and the scheduler takes growth
+with `Scheduler::grow`. The driver had to own its plan and stop lending it
+to job threads. Evaluator: small (one hook, one thread reusing
 `StreamUpload`).
 
 ### 2. IFD: build what the evaluator waits on, first
 
 **Saves**: for an IFD-heavy evaluation (haskell.nix, crate2nix,
-dream2nix), most of the evaluation is waiting on builds, and every second
-of it is on the critical path of everything after. With the scheduler
-running them, they get placement across machines and the top of the
-ready queue. iets already builds imports in parallel and puts "a build the
-demand path waits for" first (`build/realise.rs`,
-docs/explanation/evaluation.md "Builds during evaluation"), but on one
-builder through the daemon, competing with nothing else. For nixpkgs and
+dream2nix), most of the evaluation is waiting on builds, all on the
+critical path. With the scheduler running them, they get placement across
+machines and the top of the ready queue. iets already builds imports in
+parallel and puts "a build the demand path waits for" first
+(`build/realise.rs`, iets docs/explanation/evaluation.md "Builds during
+evaluation"), but on one builder, through the daemon. For nixpkgs and
 NixOS, where IFD is banned, the gain is zero.
 
-**Messages**: the scheduler needs to answer, so the channel becomes
-two-way (a socket instead of a pipe):
+**Messages**: the scheduler has to answer, so the channel becomes two-way
+(a socket instead of a pipe):
 
 ```
 evaluator -> {"ifd": "/nix/store/…-plan.drv", "outputs": ["out"], "blocking": true}
@@ -109,77 +129,65 @@ scheduler -> {"built": "/nix/store/…-plan.drv", "ok": false, "error": "…"}
 ```
 
 `blocking` separates the demand path from iets' "certain helper"
-prefetches. The scheduler would give a blocking IFD job and its inputs an
-infinite rank. The output has to end up in the evaluator's store, which is
-home; staging already copies outputs home.
+prefetches; a blocking IFD and its inputs get an infinite rank. The output
+has to end up in the evaluator's store, which is home, and staging already
+copies outputs home.
 
-**Effort**: evaluator medium (a `Build` implementation in `realise.rs`
-that talks to the socket instead of a daemon), scheduler small once
-streaming exists (a rank override and the reply). Worth doing only when
-an IFD-heavy project is the target.
+**Effort**: evaluator medium (a `Build` in `realise.rs` that talks to the
+socket instead of a daemon), scheduler small once streaming exists (a rank
+override and the reply). Worth it only with an IFD-heavy project in mind.
 
 ### 3. Skip the store round trip
 
-**Saves** `R` and part of `Q`, and the scheduler's half of `U` on remote
-machines. Concretely:
+**Saves** `R`, and with streaming most of it is hidden already:
 
-- The scheduler reads every `.drv` back from disk and parses it. MEASURE
-  for nixos-server: R is small.
-- The evaluator has the ATerms in memory. It could put them in the feed
-  (`{"drv": PATH, "aterm": "..."}`) and the scheduler would never read a
-  file. That saves R and nothing else, because the daemon still needs the
-  `.drv` to build it.
+- The scheduler reads every `.drv` back from disk and parses it: 1.6 s for
+  3,751 files in a debug build. The evaluator has the ATerms in memory and
+  could put them in the feed (`{"drv": PATH, "aterm": "..."}`). That saves
+  the read and nothing else; the daemon still needs the `.drv` to build.
 - Not registering `.drv` files at all is possible with the worker
   protocol's `BuildDerivation`, which takes the derivation inline. That
   saves the evaluator's upload (0.3 to 0.5 ms per path at the daemon,
-  1.89 s for nixos-server into an empty store, per iets'
-  docs/explanation/transports.md) and, more interesting for a pool, the
-  `.drv` closure triskaidekaphile stages on every remote executor before
-  its first build there (hundreds to thousands of paths per machine).
-  Costs: `BuildDerivation` needs a trusted user, the outputs have no
-  deriver, `nix log` and `nix-store -q --deriver` stop working for them,
-  and the derivation isn't GC-rooted anywhere.
-- Validity of outputs can't be skipped; the evaluator doesn't know the
-  store. iets does ask the daemon about the `.drv` and source paths it
-  uploads, which is a different set.
+  1.89 s for nixos-server into an empty store per iets'
+  docs/explanation/transports.md; 0.7 s on luna) and, more interesting for
+  a pool, the `.drv` closure triskaidekaphile stages on every remote
+  machine before its first build there. Costs: a trusted user, outputs
+  with no deriver (`nix log` and `nix-store -q --deriver` stop working),
+  and nothing GC-roots the derivation.
+- Output validity can't be skipped: the evaluator doesn't know the store.
 
 **Effort**: inline ATerms are trivial on both sides. `BuildDerivation` is
-medium on the scheduler (a second request type, no drv staging) and
-nothing on iets. Gain is a few seconds per run, mostly with remote
-machines. Streaming already hides most of R and Q behind the evaluation.
+medium on the scheduler (another request type, no drv staging), nothing
+on iets.
 
-### 4. Hints for the estimates
+### 4. Hints for the estimates and the bets
 
-What iets knows that could improve a cost estimate (docs/explanation/
-measurement.md keys history on pname and shape):
+What iets knows that the scheduler could use:
 
-- **The attribute path** (`DrvInfo::attr`, filled when a walk reaches the
-  derivation). A better history key than pname for things like
-  `python3Packages.foo` vs `python312Packages.foo`, and stable across
-  renames of the derivation's `name`. Small gain: pname plus shape already
-  hit on most rebuilds.
-- **Source sizes**: the `store-add` events already report the NAR size of
-  each source the evaluation adds. Source size is a decent prior for a
-  package never built anywhere ("60 s" is the prior today). Only helps
-  cold history, which is rare on a machine that rebuilds the same config.
-- **What changed since the last evaluation**: the scheduler already gets
-  this for free. Not valid and not cached is exactly "new".
-- **Provenance** (which local files a derivation came from): lets a
-  scheduler guess which derivations an edit touches before the evaluation
-  reaches them. That's speculative pre-building; not worth it while
-  evaluation is ~1 s.
+- **"This derivation is new."** The one hint the measurements say is
+  worth having. The lazy planner can only start early what needs no cache
+  lookup; a package the user just edited isn't `allowSubstitutes = false`,
+  so it waits for a consumer or the end. iets knows when a derivation
+  depends on a source it just had to upload (its `StreamUpload` sees which
+  paths the daemon lacked). `{"drv": PATH, "fresh": true}` would let the
+  scheduler ask the caches about that one at once and build it if they
+  miss. Small on both sides.
+- **The attribute path** (`DrvInfo::attr`): a better history key than
+  pname for `python3Packages.foo` against `python312Packages.foo`. Small
+  gain; pname plus shape already hit on most rebuilds.
+- **Source sizes**: the `store-add` events report the NAR size of each
+  source. A prior for a package never built anywhere (60 s today). Only
+  helps cold history.
+- **What changed since last time**: free already. Not valid and not cached
+  is "new".
 
-**Gain**: seconds at most, and only on cold history. **Effort**: small
-(`{"drv": PATH, "attr": "...", "src_bytes": N}` fields, history keys).
+### 5. Overlap the cache lookups, not just the evaluation
 
-### 5. Mine: overlap the cache lookups, not just the evaluation
-
-The scheduler's `Q` is mostly narinfo lookups for missing outputs, one HTTP
-request per path at 16 at a time. On a channel bump that's hundreds to
-thousands of paths. Streaming starts them during evaluation for free (each
-batch asks about its own outputs). A further step is to look up what is
-likely to be wanted (the runtime closure of a cached root) before anything
-asks. MEASURE size of Q.
+Mine. With a cold narinfo cache, lookups are the largest single cost:
+6.4 s for nixos-server against a 1.2 s evaluation. The lazy stream
+planner does them per level as things are wanted. Going further means
+guessing what will be wanted (the runtime closure of last time's root,
+from history) and asking early. Not tried.
 
 ## The prototype
 
@@ -202,65 +210,150 @@ One JSON object per line, evaluator to scheduler:
 
 Rules:
 
-- A `drv` is only announced once it's in the store, so the scheduler can
-  read it like any other `.drv`. Its inputs may or may not have been
-  announced; the scheduler reads whatever it hasn't seen.
-- Without `eof`, the stream broke (the evaluation failed). The scheduler
-  starts nothing new, lets what's running finish, and fails.
-- Anything it doesn't understand is an error, not skipped. A typo'd root
+- A `drv` is only announced once it's in the store. Its inputs may or may
+  not have been announced; the scheduler reads whatever it hasn't seen.
+  (Determinate Nix logs "instantiated" before its writer thread puts the
+  file there, which is how the shim found this rule.)
+- Without `eof` the stream broke (the evaluation failed). The scheduler
+  starts nothing new, lets what's running finish, and exits non-zero.
+- Anything it doesn't understand is an error, not skipped: a typo'd root
   would otherwise be a build that silently didn't happen.
 
 ### triskaidekaphile `stream`
 
 `src/stream.rs`. A feed thread reads lines, batches whatever is already
 buffered, reads the new `.drv` files (`store::load_more`), asks the home
-store and the caches about their outputs, decides each derivation as in
-the table above, and sends what the plan gained to the driver. It holds a
-temp root at home on everything it was told about, since the evaluator's
-own connection (which held them) goes away when it exits.
+store which outputs are valid, and plans as in the table above. It sends
+what the plan gained to the driver, and holds a temp root at home on
+everything it was told about (the evaluator's connection, which held
+them, is gone once it exits).
 
-The driver (`src/run.rs`) takes growth between rounds: appends the nodes,
-re-estimates, `Scheduler::grow`, and at the end `Scheduler::unwant` for
-what no root needs. A job that is already running when it turns out to be
-unwanted finishes; its output is good next time.
+The driver (`src/run.rs`) takes growth between rounds: it appends the
+nodes, re-estimates, calls `Scheduler::grow`, and at the end
+`Scheduler::unwant` for what no root needs. A job that's already running
+when it turns out unwanted finishes; its output is good next time.
 
-Not done: prefetching NARs (`--prefetch` decides on the whole plan),
-temp roots on remote executors for streamed paths, and IFD.
+`--dry-run` runs the feed alone and prints when each build became known.
+
+Not done: NAR prefetching (decided on the whole plan), temp roots on
+remote executors for streamed paths, IFD, the `fresh` hint.
 
 ```sh
 # stock Nix: scrapes "instantiated 'x' -> '/nix/store/…drv'" from -vv
 bench/nix-feed.sh /tmp/server.nix | triskaidekaphile stream
 
-# iets with the patch below
-IETS_DRV_FEED=/dev/fd/3 iets-as-nix-instantiate /tmp/server.nix 3>&1 >/dev/null \
+# iets with the patch below (iets answers to nix-instantiate by argv[0])
+IETS_DRV_FEED=/dev/fd/3 nix-instantiate /tmp/server.nix 3>&1 >/dev/null \
   | triskaidekaphile stream
 
-# iets eval-jobs, unpatched: one root per attribute as it finishes
+# iets eval-jobs, unpatched: a root per attribute as it finishes
 iets eval-jobs --flake .#checks | triskaidekaphile stream
 ```
 
 ### The iets side
 
-A local patch in `/pool/dev/iets-fork` (nothing pushed):
+Branch `drv-feed` in `/pool/dev/iets-fork`, commit `dca60ef`, local only:
 
 - `src/drv_feed.rs`: a thread that takes each new derivation path, runs
-  the existing `StreamUpload` over it in batches of up to 256 (so the
-  `.drv` and its sources are registered with the daemon first), then
-  writes `{"drv": PATH}`. `finish` waits for the queue, writes the `want`
-  lines and `eof`.
+  the existing `StreamUpload` over a batch of up to 256 (so the `.drv` and
+  its sources are registered with the daemon first), then writes
+  `{"drv": PATH}`. `finish` drains the queue and writes the `want` lines
+  and `eof`.
 - `derivationStrict` tells it about each derivation after
-  `record_created` (`src/builtins/derivation.rs`, one `OnceLock` read per
-  derivation when the feature is off).
+  `record_created` (`src/builtins/derivation.rs`; one `OnceLock` read per
+  derivation when it's off).
 - `nix-instantiate` starts it when `IETS_DRV_FEED` is set
   (`src/settings.rs`, `src/cli/classic/instantiate.rs`,
-  docs/reference/settings.md).
+  docs/reference/settings.md). `IETS_HANDOFF` was taken (a parallel
+  evaluator knob), hence the name.
 
-`IETS_HANDOFF` was taken (it's a parallel-evaluator knob), hence the name.
+`cargo check --lib` passes. It was never run: a full iets build doesn't
+fit between benchmark runs. Its timeline was stood in for by replaying
+iets' real one (below).
 
 ## Measurements
 
-MEASURE
+All on luna (8 threads, load from other sessions, spinning disk), in the
+gaps between benchmark runs, 2026-12-10. triskaidekaphile was a **debug
+build**, which makes `R` (parsing) slower than it would be. Workload:
+iets' `bench/workloads/nixos-server.nix` with luna's nixpkgs
+(`/nix/store/5nkhmqz7…-source`), returning the toplevel. Its closure:
+3,751 derivations; the evaluation makes 3,838 (87 it never needs). Against
+luna's store: 41 builds, 234 substitutes (252 MiB), 157 derivations valid.
+
+**Evaluation and planning, batch:**
+
+| step | wall |
+|---|---|
+| `iets eval` drvPath, 4 workers, no cache (3 runs) | 1.18, 1.14, 1.16 s |
+| `iets eval`, 1 worker (2 runs) | 2.29, 2.37 s |
+| `nix-instantiate` (Determinate Nix 3.24.5), writes the `.drv` files (2) | 4.28, 4.27 s |
+| iets as `nix-instantiate`: eval + upload what the daemon lacks, then all present | 1.89, 1.10 s |
+| `triskaidekaphile plan`, cold narinfo cache | 7.99 s: 1.58 reading, 6.41 asking |
+| `triskaidekaphile plan`, warm | 1.91 s: 1.57 reading, 0.34 asking |
+
+**When the builds are made.** From the `--dump-drvs` file times: iets
+makes the first derivation at 0.29 s and the last at 1.18 s, half by
+0.67 s. The 40 derivations the plan builds are made between 0.84 s (68%
+of the evaluation) and 96%, median 72%: NixOS makes its own files late.
+So even a perfect stream can start builds only about 0.4 s early with
+iets here.
+
+**Streaming, building nothing** (`stream --dry-run`). iets' feed is
+replayed from that timeline (`replay.py`, the same `.drv` paths, already
+in the store, so iets' upload costs nothing); Nix through the shim. "After
+eval" is when the plan was complete, counted from the end of the
+evaluation.
+
+| | after eval | first build known | cache questions |
+|---|---|---|---|
+| batch, warm | 1.9 s | after eval + 1.9 s | |
+| batch, cold | 8.0 s | after eval + 8.0 s | |
+| stream v1 (ask on arrival), iets, warm | 1.3 s | after eval + 1.3 s | 3,419 cached answered |
+| stream v1, iets, cold | 10.3 s | after eval + 10.3 s | same |
+| stream v2 (lazy), iets, warm (4 runs) | 2.9, 1.1, 1.4, 2.1 s | 0.3 s into eval | 3,203 never asked |
+| stream v2, iets, cold | 4.2 s | 0.4 s into eval | |
+| stream v2, Nix (4.3 s eval), warm (3 runs) | 1.0, 0.7, 0.9 s | 1.1 s into eval | |
+
+The warm v2 runs vary by almost two seconds: the debug build parses
+3,838 files more slowly than iets makes them, so the feed ends up behind
+the evaluation, and luna had other sessions' load. Warm, v2 is about even
+with batch on average; cold, it halves the wait. v1's first builds come
+late because its first batch (everything that arrived while it was busy)
+had to be asked about in full. In v1 the "first build known" is after the
+evaluation; in v2 the early ones are `allowSubstitutes = false` bets.
+
+**End to end, building** (`/tmp/tk-eval/overlap.nix`): a 10 s
+`runCommandLocal`, a 4 s burst of evaluation, then a 1 s build that needs
+the first. Nix evaluates, salted fresh each run:
+
+| | r1 | r2 |
+|---|---|---|
+| `nix-instantiate`, then `triskaidekaphile build` | 18.5 s (eval 5.6) | 18.4 s (eval 5.5) |
+| `nix-feed.sh \| triskaidekaphile stream` | 12.6 s | 12.5 s |
+
+The 10 s build started 0.2 s in, and the evaluation disappeared behind it.
+That's the mechanism working, on a case built to show it.
 
 ## What's next
 
-MEASURE
+1. **The `fresh` hint** in the iets feed, so a derivation that depends on
+   a source the evaluator just uploaded is looked up and built at once.
+   That's what moves a user's edited package from "after the evaluation"
+   to "while it runs". Small on both sides, measurable on a NixOS config
+   with one patched package.
+2. **Run the iets patch for real** once the machines are free: build the
+   fork, then `IETS_DRV_FEED` against the replay numbers above, and check
+   whether the per-batch upload keeps up with a 4-worker evaluation.
+3. **eval-jobs over many attributes**, where streaming should pay most:
+   `iets eval-jobs` on a `checks` set, batch against stream. Needs no
+   new code.
+4. **A release build for the numbers.** Parsing in debug is a large part
+   of `R`; the batch-versus-stream gap may shrink or grow.
+5. **IFD**, only if an IFD-heavy project becomes a target.
+6. **`BuildDerivation`**, if staging `.drv` closures to remote machines
+   shows up in pool traces.
+
+The scripts behind every number are in `/tmp/tk-eval/` on luna
+(`measure.sh`, `analyze.sh`, `dryrun.sh`, `replay.py`, `overlap.sh`);
+they're scratch and not part of the repo.

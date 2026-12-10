@@ -602,6 +602,7 @@ pub(crate) mod tests {
                     pname: name.into(),
                     parallel: false,
                     prefer_local: false,
+                    allow_substitutes: true,
                     required_features: BTreeSet::new(),
                     shape: crate::store::shape::Shape(self.n as u64),
                     own_shape: self.n as u64,

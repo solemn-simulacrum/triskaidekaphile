@@ -26,6 +26,11 @@ nix-instantiate --log-format internal-json -vv "$@" 2>&1 >"$roots" | awk '
       s = substr($0, RSTART, RLENGTH)
       sub(/^.* -> ./, "", s)
       sub(/.$/, "", s)
+      # Determinate Nix writes .drv files on a thread of its own and logs
+      # first; a drv line promises the file is there
+      # (a getline that opens it is the test: no fork per line)
+      while ((getline junk < s) < 0) system("sleep 0.02")
+      close(s)
       printf "{\"drv\":\"%s\"}\n", s
       fflush()
       next

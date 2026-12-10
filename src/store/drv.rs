@@ -79,6 +79,10 @@ pub struct Derivation {
     pub parallel: bool,
     /// `preferLocalBuild`: a cold-start hint that the build is tiny.
     pub prefer_local: bool,
+    /// `allowSubstitutes`, true unless set false: Nix never substitutes the
+    /// outputs of one that says false (`writeText`, `runCommandLocal`), so
+    /// a cache need not be asked about them (`crate::stream`).
+    pub allow_substitutes: bool,
     pub required_features: BTreeSet<String>,
     /// What the derivation is with its identity blanked out. Set from the
     /// derivation alone at parse time; `crate::store::load_closure` folds in
@@ -181,6 +185,8 @@ impl Derivation {
             own_shape,
             parallel: truthy("enableParallelBuilding"),
             prefer_local: truthy("preferLocalBuild"),
+            // false is the empty string in a derivation's environment
+            allow_substitutes: attr("allowSubstitutes") != Some(""),
             required_features: attr("requiredSystemFeatures")
                 .map(|s| s.split_whitespace().map(str::to_string).collect())
                 .unwrap_or_default(),

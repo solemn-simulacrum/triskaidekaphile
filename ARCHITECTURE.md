@@ -109,10 +109,11 @@ DRV paths
   more of the plan between rounds.
 - `stream.rs`: `triskaidekaphile stream`, building while the evaluator
   still evaluates. The line protocol (`{"drv"}`, `{"want"}`, `{"eof"}`,
-  and nix-eval-jobs lines), and a planner that decides each derivation as
-  it arrives: what no cache has is built at once, what a cache has waits
-  until something built needs it, and at the end what no root needs is
-  dropped. The plan only ever gains nodes whose dependencies are older
+  and nix-eval-jobs lines), and a planner that reads each derivation as
+  it arrives and checks it against the home store: what Nix never
+  substitutes is built at once, the rest is asked about only once
+  something built or a root wants it, and at the end what no root needs
+  is dropped. The plan only ever gains nodes whose dependencies are older
   (`Plan::append`), so the scheduler takes them with `Scheduler::grow`.
   The design and the numbers: `docs/research/evaluator-protocol.md`.
 - `main.rs`: the command line.

@@ -48,6 +48,8 @@ options:
   --no-prefetch     let the daemon download substitutes, references first
   --trace FILE      write one JSON record per job (build only)
   --quiet           no per-job lines
+  --dry-run         stream only: plan what comes in and say what would
+                    run and when it was known, but run nothing
 ";
 
 struct Args {
@@ -61,6 +63,7 @@ struct Args {
     history: PathBuf,
     trace: Option<PathBuf>,
     quiet: bool,
+    dry_run: bool,
     drvs: Vec<DrvPath>,
 }
 
@@ -91,6 +94,7 @@ fn parse_args() -> Result<Args, String> {
         history: History::default_path(),
         trace: None,
         quiet: false,
+        dry_run: false,
         drvs: Vec::new(),
     };
     while let Some(arg) = it.next() {
@@ -115,6 +119,7 @@ fn parse_args() -> Result<Args, String> {
             "--no-prefetch" => a.prefetch = false,
             "--trace" => a.trace = Some(val("--trace")?.into()),
             "--quiet" => a.quiet = true,
+            "--dry-run" => a.dry_run = true,
             "-h" | "--help" => return Err(USAGE.into()),
             s if s.starts_with('-') => return Err(format!("unknown option {s}\n\n{USAGE}")),
             s => a.drvs.push(DrvPath::parse(s).map_err(|e| e.to_string())?),
@@ -618,6 +623,9 @@ fn stream_main(
     let estimates = cost::estimate_all(&plan, history, &links);
     let t0 = std::time::Instant::now();
     let (tx, rx) = std::sync::mpsc::channel();
+    if args.dry_run {
+        return Ok(stream_dry(executors, &caches, t0, tx, rx));
+    }
     let (report, fed) = std::thread::scope(|s| {
         let (home, cache) = (&executors[0], &caches);
         let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, cache, t0, tx));
@@ -647,6 +655,57 @@ fn stream_main(
     }
     let code = finish(args, &report, &plan, history, &caches)?;
     Ok(if fed.failures.is_empty() { code } else { ExitCode::FAILURE })
+}
+
+/// `stream --dry-run`: the feed alone, to see how much of the plan is known
+/// before the evaluation ends and what planning costs, building nothing.
+fn stream_dry(
+    executors: &[Executor],
+    caches: &triskaidekaphile::prefetch::Caches<'_>,
+    t0: std::time::Instant,
+    tx: std::sync::mpsc::Sender<stream::Growth>,
+    rx: std::sync::mpsc::Receiver<stream::Growth>,
+) -> ExitCode {
+    let fed = std::thread::scope(|s| {
+        let home = &executors[0];
+        let feeder = s.spawn(move || stream::feed(std::io::stdin(), home, caches, t0, tx));
+        let mut plan = Plan::default();
+        let mut first_run: Option<f64> = None;
+        let mut runs_known = Vec::new();
+        for g in rx.iter() {
+            let at = t0.elapsed().as_secs_f64();
+            for n in g.nodes {
+                if matches!(n.class, Class::Build { .. } | Class::Fetch { .. }) {
+                    first_run.get_or_insert(at);
+                    runs_known.push((at, n.class.name().to_string()));
+                }
+                plan.append(n);
+            }
+            if let Some(unwanted) = g.last {
+                let unwanted: BTreeSet<NodeId> = unwanted.into_iter().collect();
+                let wanted_runs = (0..plan.nodes.len())
+                    .filter(|&i| !unwanted.contains(&NodeId(i as u32)))
+                    .filter(|&i| matches!(plan.nodes[i].class, Class::Build { .. } | Class::Fetch { .. }))
+                    .count();
+                eprintln!(
+                    "dry run: {} jobs planned, {} not needed; {} builds or fetches needed, the first known at {:.2}s",
+                    plan.nodes.len(),
+                    unwanted.len(),
+                    wanted_runs,
+                    first_run.unwrap_or_default()
+                );
+                for (at, name) in &runs_known {
+                    println!("{at:.3} {name}");
+                }
+                break;
+            }
+        }
+        feeder.join().expect("the feed thread")
+    });
+    for why in &fed.failures {
+        eprintln!("failed: {why}");
+    }
+    if fed.failures.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
 /// Saves what the run learned and says how it went.

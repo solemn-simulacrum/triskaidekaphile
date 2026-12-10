@@ -2,30 +2,21 @@
 //!
 //! `triskaidekaphile build` starts from finished `.drv` files, so nothing
 //! builds before the evaluation is over. An evaluator that hands each
-//! derivation over as it makes it (iets with `IETS_HANDOFF_TO`; the protocol
-//! is in docs/research/evaluator-protocol.md) lets the work that is sure to
-//! be needed start while it is still evaluating.
+//! derivation over as it makes it (iets with `IETS_DRV_FEED`, or stock Nix
+//! through `bench/nix-feed.sh`; the protocol is in
+//! docs/research/evaluator-protocol.md) lets work that is sure to be needed
+//! start while it is still evaluating, and the planning happen meanwhile.
 //!
 //! What is sure is the hard part. The batch planner (`crate::plan`) decides
 //! consumers first, so a dependency that only a substituted path needs is
-//! never built. Here consumers come last, so each derivation is decided as
-//! it comes:
-//!
-//! - every output valid: nothing to do.
-//! - every missing output in a cache: nothing yet. A substitute pays only
-//!   when something is built from it or a root wants it, and most of a
-//!   cached nixpkgs closure is the build-time tail of paths that will be
-//!   substituted themselves.
-//! - otherwise, if it is fixed-output: held. Its consumer may be in a cache
-//!   with another URL behind it, and a fetch nobody needs costs the network.
-//! - otherwise, built now. An input-addressed derivation no cache has is
-//!   almost always new, and then so is everything built from it, up to the
-//!   roots. Building it at once bets the build against the rest of the
-//!   evaluation's time, and loses only when a cache has a consumer anyway.
-//!
-//! A derivation that is built wants its inputs: held ones are run, cached
-//! ones are substituted. At `eof` the roots are known, and every planned job
-//! no root needs is dropped if it has not started.
+//! never built or asked about. Here consumers come last. Each derivation is
+//! read and checked against the home store as it comes, which is cheap, and
+//! only one kind starts at once: one Nix would never substitute
+//! (`allowSubstitutes = false`, a `writeText` or a unit file), which needs
+//! no cache asked. Everything else waits until something built wants it or
+//! a root is named, and is then resolved from there down, a cache query a
+//! level, as the batch planner does. At `eof` every planned job no root
+//! needs is dropped if it has not started.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Read};
@@ -128,9 +119,11 @@ impl Msg {
 enum Status {
     /// Every output is valid at home.
     Valid,
+    /// Not valid, and no cache asked yet: nothing wants it so far.
+    Unknown,
     /// Every missing output is in a cache; substituted once wanted.
     Cached,
-    /// Fixed-output and in no cache; fetched once wanted.
+    /// No cache has it, or Nix would not substitute it: run once wanted.
     Held,
     Run(NodeId),
 }
@@ -155,12 +148,24 @@ pub struct Growth {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Counts {
     pub valid: usize,
+    /// Never needed, so no cache was asked.
+    pub unknown: usize,
     pub cached: usize,
     pub held: usize,
     pub run: usize,
 }
 
 /// The plan, made one handed-over derivation at a time.
+///
+/// The first version asked the caches about every derivation as it came,
+/// to start each one no cache has at once. On a NixOS config that was
+/// slower than planning after the evaluation: 3,419 of 3,838 derivations
+/// are the cached build-time tail the batch planner never asks about, and
+/// with a cold narinfo cache asking took 11 s against the evaluation's
+/// 1.2 s (docs/research/evaluator-protocol.md). So caches are asked only
+/// about what something wants, a wave at a time, as `plan::plan` does, and
+/// during the evaluation only what needs no asking starts: a derivation
+/// Nix would never substitute (`allowSubstitutes = false`).
 #[derive(Default)]
 pub struct Planner {
     drvs: BTreeMap<DrvPath, Derivation>,
@@ -197,6 +202,7 @@ impl Planner {
         for s in self.status.values() {
             match s {
                 Status::Valid => c.valid += 1,
+                Status::Unknown => c.unknown += 1,
                 Status::Cached => c.cached += 1,
                 Status::Held => c.held += 1,
                 Status::Run(_) => c.run += 1,
@@ -205,8 +211,18 @@ impl Planner {
         c
     }
 
-    /// Decides `new`, each input before the derivations that use it
-    /// (`store::load_more`); every input is in `new` or added before.
+    fn missing<'a>(&'a self, d: &'a Derivation) -> impl Iterator<Item = &'a StorePath> + 'a {
+        d.outputs
+            .names()
+            .into_iter()
+            .filter_map(move |o| d.outputs.path(&o))
+            .filter(move |p| !self.valid.contains(*p))
+    }
+
+    /// Takes `new`, each input before the derivations that use it
+    /// (`store::load_more`); every input is in `new` or added before. Only
+    /// the home store is asked, which is cheap; what Nix would never
+    /// substitute is run now.
     pub fn add<Q: StoreQuery>(&mut self, new: Vec<(DrvPath, Derivation)>, q: &mut Q) -> Planned<(), Q::Error> {
         if new.is_empty() {
             return Ok(());
@@ -222,38 +238,25 @@ impl Planner {
             })
             .collect();
         let valid = q.valid(&outs).map_err(PlanError::Query)?;
-        let missing: Vec<StorePath> = outs.into_iter().filter(|p| !valid.contains(p)).collect();
-        let cached = q.substitutable(&missing).map_err(PlanError::Query)?;
         self.valid.extend(valid);
-        self.cached.extend(cached);
+        let mut now = Vec::new();
         for (p, d) in new {
             self.new_drvs.push((p.clone(), d.clone()));
-            self.drvs.insert(p.clone(), d);
-            let d = &self.drvs[&p];
-            let missing: Vec<&StorePath> = d
-                .outputs
-                .names()
-                .iter()
-                .filter_map(|o| d.outputs.path(o))
-                .filter(|p| !self.valid.contains(*p))
-                .collect::<Vec<_>>();
-            // `None`: build it now, which names its node
-            let status = if missing.is_empty() {
-                Some(Status::Valid)
-            } else if missing.iter().all(|p| self.cached.contains_key(*p)) {
-                Some(Status::Cached)
-            } else if d.is_fixed_output() {
-                Some(Status::Held)
+            let status = if self.missing(&d).next().is_none() {
+                Status::Valid
+            } else if !d.allow_substitutes {
+                now.push(p.clone());
+                Status::Held
             } else {
-                None
+                Status::Unknown
             };
-            match status {
-                Some(s) => {
-                    self.status.insert(p, s);
-                }
-                None => {
-                    self.run(&p, q)?;
-                }
+            self.drvs.insert(p.clone(), d);
+            self.status.insert(p, status);
+        }
+        self.resolve(now.clone(), q)?;
+        for p in &now {
+            if self.status[p] == Status::Held {
+                self.run(p, q)?;
             }
         }
         Ok(())
@@ -265,6 +268,7 @@ impl Planner {
             Wanted::All => self.drvs[d].outputs.names(),
             Wanted::These(o) => o.clone(),
         };
+        self.resolve(vec![d.clone()], q)?;
         let ids = self.want_outputs(d, &outs, q)?;
         self.roots.extend(ids);
         for o in &outs {
@@ -277,15 +281,86 @@ impl Planner {
         Ok(())
     }
 
-    /// The jobs `outs` of `d` need, made now if they were not.
+    /// Decides every `Unknown` derivation that `targets` will need: the
+    /// targets, and the inputs of each that is to run, down. One cache
+    /// query per level, and then the missing references of what the caches
+    /// have, also a level at a time.
+    fn resolve<Q: StoreQuery>(&mut self, targets: Vec<DrvPath>, q: &mut Q) -> Planned<(), Q::Error> {
+        let mut seen: BTreeSet<DrvPath> = BTreeSet::new();
+        let mut frontier = targets;
+        while !frontier.is_empty() {
+            let wave: Vec<DrvPath> = frontier.drain(..).filter(|d| seen.insert(d.clone())).collect();
+            let ask: Vec<StorePath> = wave
+                .iter()
+                .filter(|d| self.status[*d] == Status::Unknown)
+                .flat_map(|d| self.missing(&self.drvs[d]).cloned().collect::<Vec<_>>())
+                .collect();
+            if !ask.is_empty() {
+                let found = q.substitutable(&ask).map_err(PlanError::Query)?;
+                self.cached.extend(found);
+            }
+            for d in wave {
+                if self.status[&d] == Status::Unknown {
+                    let cached = self.missing(&self.drvs[&d]).all(|p| self.cached.contains_key(p));
+                    self.status
+                        .insert(d.clone(), if cached { Status::Cached } else { Status::Held });
+                }
+                if self.status[&d] == Status::Held {
+                    frontier.extend(self.drvs[&d].input_drvs.keys().cloned());
+                }
+            }
+        }
+        self.close_references(q)
+    }
+
+    /// Asks about the references of cached paths that are neither valid nor
+    /// known to a cache, until there are none, so `substitute` has every
+    /// path's closure at hand. A reference a cache lacks is left for
+    /// `substitute` to report.
+    fn close_references<Q: StoreQuery>(&mut self, q: &mut Q) -> Planned<(), Q::Error> {
+        let mut asked: BTreeSet<StorePath> = BTreeSet::new();
+        loop {
+            let ask: Vec<StorePath> = self
+                .cached
+                .values()
+                .flat_map(|s| s.references.iter())
+                .filter(|r| !self.valid.contains(*r) && !self.cached.contains_key(*r) && !asked.contains(*r))
+                .cloned()
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            if ask.is_empty() {
+                return Ok(());
+            }
+            asked.extend(ask.iter().cloned());
+            let valid = q.valid(&ask).map_err(PlanError::Query)?;
+            let missing: Vec<StorePath> = ask.into_iter().filter(|r| !valid.contains(r)).collect();
+            self.valid.extend(valid);
+            let found = q.substitutable(&missing).map_err(PlanError::Query)?;
+            self.cached.extend(found);
+        }
+    }
+
+    /// The jobs `outs` of `d` need, made now if they were not. `d` was
+    /// resolved.
     fn want_outputs<Q: StoreQuery>(
         &mut self,
         d: &DrvPath,
         outs: &BTreeSet<OutputName>,
         q: &mut Q,
     ) -> Planned<Vec<NodeId>, Q::Error> {
+        // A derivation was decided on all its outputs, a consumer wants
+        // some: if those are valid, a build started on a bet is not needed
+        // for them, and is dropped at the end unless something else is.
+        let valid = outs
+            .iter()
+            .all(|o| self.drvs[d].outputs.path(o).is_some_and(|p| self.valid.contains(p)));
+        if valid {
+            return Ok(Vec::new());
+        }
         match self.status[d] {
             Status::Valid => Ok(Vec::new()),
+            Status::Unknown => unreachable!("{d} is wanted before it was resolved"),
             Status::Run(id) => Ok(vec![id]),
             Status::Held => Ok(vec![self.run(d, q)?]),
             Status::Cached => {
@@ -305,7 +380,8 @@ impl Planner {
         }
     }
 
-    /// A fetch or build of `d`, after whatever its inputs need.
+    /// A fetch or build of `d`, after whatever its inputs need. `d` and its
+    /// inputs were resolved.
     fn run<Q: StoreQuery>(&mut self, d: &DrvPath, q: &mut Q) -> Planned<NodeId, Q::Error> {
         let inputs: Vec<(DrvPath, BTreeSet<OutputName>)> = self.drvs[d]
             .input_drvs
@@ -337,49 +413,27 @@ impl Planner {
     }
 
     /// The substitute of `p`, after those of its references the store
-    /// lacks, as `plan::plan` closes them.
-    fn substitute<Q: StoreQuery>(&mut self, p: &StorePath, q: &mut Q) -> Planned<NodeId, Q::Error> {
+    /// lacks, as `plan::plan` closes them. `resolve` asked about them.
+    fn substitute<Q: StoreQuery>(&mut self, p: &StorePath, _q: &mut Q) -> Planned<NodeId, Q::Error> {
         if let Some(&id) = self.sub_node.get(p) {
             return Ok(id);
         }
         let mut need: BTreeSet<StorePath> = BTreeSet::from([p.clone()]);
         let mut frontier = vec![p.clone()];
-        while !frontier.is_empty() {
-            let mut next = Vec::new();
-            // asked about, with the path that refers to it
-            let mut unknown: BTreeMap<StorePath, StorePath> = BTreeMap::new();
-            for x in &frontier {
-                for r in &self.cached[x].references {
-                    if r == x || self.valid.contains(r) || self.sub_node.contains_key(r) || need.contains(r) {
-                        continue;
-                    }
-                    if self.cached.contains_key(r) {
-                        need.insert(r.clone());
-                        next.push(r.clone());
-                    } else {
-                        unknown.entry(r.clone()).or_insert_with(|| x.clone());
-                    }
+        while let Some(x) = frontier.pop() {
+            for r in &self.cached[&x].references {
+                if *r == x || self.valid.contains(r) || self.sub_node.contains_key(r) || need.contains(r) {
+                    continue;
                 }
-            }
-            if !unknown.is_empty() {
-                let ask: Vec<StorePath> = unknown.keys().cloned().collect();
-                let valid = q.valid(&ask).map_err(PlanError::Query)?;
-                let missing: Vec<StorePath> = ask.into_iter().filter(|r| !valid.contains(r)).collect();
-                self.valid.extend(valid);
-                let found = q.substitutable(&missing).map_err(PlanError::Query)?;
-                for r in missing {
-                    if !found.contains_key(&r) {
-                        return Err(PlanError::BrokenClosure {
-                            path: unknown[&r].clone(),
-                            missing: r,
-                        });
-                    }
-                    need.insert(r.clone());
-                    next.push(r);
+                if !self.cached.contains_key(r) {
+                    return Err(PlanError::BrokenClosure {
+                        path: x.clone(),
+                        missing: r.clone(),
+                    });
                 }
-                self.cached.extend(found);
+                need.insert(r.clone());
+                frontier.push(r.clone());
             }
-            frontier = next;
         }
         // references first, so each node's deps are already in the plan
         let mut order: Vec<StorePath> = Vec::with_capacity(need.len());
@@ -536,13 +590,14 @@ pub fn feed(
             let c = planner.counts();
             eprintln!(
                 "[{:7.1}s] evaluation {}: {} derivations handed over, the first at {:.1}s \
-                 ({} valid, {} cached, {} fixed-output held, {} run); {} roots; \
+                 ({} valid, {} never asked about, {} cached, {} held, {} run); {} roots; \
                  {} of {} planned jobs not needed; planning took {:.1}s, {:.2}s of it after the last line",
                 t0.elapsed().as_secs_f64(),
                 if broken.is_some() { "broke off" } else { "over" },
                 planner.known().len(),
                 first_drv.unwrap_or_default().as_secs_f64(),
                 c.valid,
+                c.unknown,
                 c.cached,
                 c.held,
                 c.run,
@@ -678,26 +733,36 @@ mod tests {
         assert!(Msg::parse("/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-x.drv").is_err());
     }
 
-    #[test]
-    fn a_derivation_no_cache_has_builds_before_the_roots_are_known() {
-        // cc is cached, the patched lib is new: lib builds at once and
-        // pulls cc's substitute in; the fetch nothing has asked for waits
-        let mut g = Graph::default();
-        let cc = g.add("cc", false, &[]);
-        let src = g.add("src.tar.gz", true, &[]);
-        let lib = g.add("lib", false, &[&cc]);
-        let mut s = FakeStore::default();
-        s.substitutable.insert(g.out(&cc));
-        let mut p = Planner::default();
-        p.add(in_order(&g, &[&cc, &src, &lib]), &mut s).unwrap();
-        assert_eq!(label(p.plan(), "lib"), Some("build"));
-        assert_eq!(label(p.plan(), "cc"), Some("substitute"));
-        assert_eq!(label(p.plan(), "src.tar.gz"), None, "held until wanted");
-        assert_eq!(p.counts(), Counts { valid: 0, cached: 1, held: 1, run: 1 });
+    /// A derivation Nix never substitutes (`writeText` and friends).
+    fn local_only(g: &mut Graph, d: &DrvPath) {
+        g.drvs.get_mut(d).unwrap().allow_substitutes = false;
     }
 
     #[test]
-    fn what_only_a_cached_path_needs_is_never_planned() {
+    fn what_nix_never_substitutes_builds_before_the_roots_are_known() {
+        // a config file built from a cached package, and a new package
+        // nothing has asked for yet
+        let mut g = Graph::default();
+        let cc = g.add("cc", false, &[]);
+        let conf = g.add("etc-conf", false, &[&cc]);
+        let lib = g.add("lib", false, &[&cc]);
+        local_only(&mut g, &conf);
+        let mut s = FakeStore::default();
+        s.substitutable.insert(g.out(&cc));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&cc, &conf, &lib]), &mut s).unwrap();
+        assert_eq!(label(p.plan(), "etc-conf"), Some("build"));
+        assert_eq!(label(p.plan(), "cc"), Some("substitute"));
+        assert_eq!(label(p.plan(), "lib"), None, "not asked about until wanted");
+        assert_eq!(p.counts(), Counts { valid: 0, unknown: 1, cached: 1, held: 0, run: 1 });
+        assert!(
+            !s.asked_substitutable.contains(&g.out(&lib)),
+            "the caches are asked only about what is wanted"
+        );
+    }
+
+    #[test]
+    fn what_only_a_cached_path_needs_is_never_asked_about() {
         // the bootstrap chain under a cached gcc, and an app built with it
         let mut g = Graph::default();
         let boot = g.add("bootstrap", false, &[]);
@@ -706,11 +771,13 @@ mod tests {
         let mut s = FakeStore::default();
         s.substitutable.extend([g.out(&gcc), g.out(&boot)]);
         let mut p = Planner::default();
-        p.add(in_order(&g, &[&boot, &gcc]), &mut s).unwrap();
-        assert!(p.plan().nodes.is_empty(), "nothing is built from them yet");
-        p.add(in_order(&g, &[&app]), &mut s).unwrap();
+        p.add(in_order(&g, &[&boot, &gcc, &app]), &mut s).unwrap();
+        assert!(p.plan().nodes.is_empty(), "nothing is wanted yet");
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("build"));
         assert_eq!(label(p.plan(), "gcc"), Some("substitute"));
         assert_eq!(label(p.plan(), "bootstrap"), None);
+        assert!(!s.asked_substitutable.contains(&g.out(&boot)));
     }
 
     #[test]
@@ -722,26 +789,29 @@ mod tests {
         let mut s = FakeStore::default();
         s.substitutable.insert(g.out(&doc));
         let mut p = Planner::default();
-        p.add(in_order(&g, &[&src]), &mut s).unwrap();
+        p.add(in_order(&g, &[&src, &app, &doc]), &mut s).unwrap();
         assert!(p.plan().nodes.is_empty());
-        p.add(in_order(&g, &[&app, &doc]), &mut s).unwrap();
-        assert_eq!(label(p.plan(), "src.tar.gz"), Some("fetch"));
         p.want(&doc, &Wanted::All, &mut s).unwrap();
         p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "src.tar.gz"), Some("fetch"));
+        assert_eq!(label(p.plan(), "app"), Some("build"));
         assert_eq!(label(p.plan(), "doc"), Some("substitute"));
         assert!(p.unwanted().is_empty());
         assert_eq!(p.plan().root_outputs, [g.out(&doc), g.out(&app)]);
     }
 
     #[test]
-    fn what_no_root_needs_is_unwanted_at_the_end() {
-        // two new builds; only one becomes a root
+    fn a_bet_no_root_needs_is_unwanted_at_the_end() {
+        // two local-only builds start at once; only one becomes a root
         let mut g = Graph::default();
         let a = g.add("a", false, &[]);
         let b = g.add("b", false, &[]);
+        local_only(&mut g, &a);
+        local_only(&mut g, &b);
         let mut s = FakeStore::default();
         let mut p = Planner::default();
         p.add(in_order(&g, &[&a, &b]), &mut s).unwrap();
+        assert_eq!(p.plan().nodes.len(), 2);
         p.want(&a, &Wanted::All, &mut s).unwrap();
         let unwanted: Vec<&str> = p
             .unwanted()
@@ -749,6 +819,48 @@ mod tests {
             .map(|n| p.plan().node(*n).class.name())
             .collect();
         assert_eq!(unwanted, ["b"]);
+    }
+
+    #[test]
+    fn a_bet_on_an_output_nobody_wants_is_dropped() {
+        // lib's out is valid, its dev is not; app wants only out
+        let mut g = Graph::default();
+        let lib = g.add("lib", false, &[]);
+        let app = g.add("app", false, &[&lib]);
+        local_only(&mut g, &lib);
+        let dev = StorePath::parse(&format!("{}-dev", g.out(&lib))).unwrap();
+        if let crate::store::drv::Outputs::InputAddressed(m) = &mut g.drvs.get_mut(&lib).unwrap().outputs {
+            m.insert(OutputName::new("dev").unwrap(), dev);
+        }
+        let mut s = FakeStore::default();
+        s.valid.insert(g.out(&lib));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&lib, &app]), &mut s).unwrap();
+        assert_eq!(label(p.plan(), "lib"), Some("build"), "dev is missing: a bet");
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(label(p.plan(), "app"), Some("build"));
+        let unwanted: Vec<&str> = p
+            .unwanted()
+            .iter()
+            .map(|n| p.plan().node(*n).class.name())
+            .collect();
+        assert_eq!(unwanted, ["lib"]);
+    }
+
+    #[test]
+    fn a_new_chain_is_found_from_the_root_down_in_one_query_a_level() {
+        // root <- mid <- leaf, none cached: three levels, three queries
+        let mut g = Graph::default();
+        let leaf = g.add("leaf", false, &[]);
+        let mid = g.add("mid", false, &[&leaf]);
+        let root = g.add("root", false, &[&mid]);
+        let mut s = FakeStore::default();
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&leaf, &mid, &root]), &mut s).unwrap();
+        p.want(&root, &Wanted::All, &mut s).unwrap();
+        let names: Vec<&str> = p.plan().nodes.iter().map(|n| n.class.name()).collect();
+        assert_eq!(names, ["leaf", "mid", "root"], "inputs first");
+        assert_eq!(p.counts().run, 3);
     }
 
     #[test]
@@ -763,16 +875,16 @@ mod tests {
         s.substitutable.extend([g.out(&gcc), g.out(&glibc)]);
         s.references.insert(g.out(&gcc), vec![g.out(&gcc), g.out(&glibc)]);
         let mut p = Planner::default();
-        p.add(in_order(&g, &[&glibc, &gcc, &a]), &mut s).unwrap();
+        p.add(in_order(&g, &[&glibc, &gcc, &a, &b]), &mut s).unwrap();
+        p.want(&a, &Wanted::All, &mut s).unwrap();
         let first = p.take();
-        p.add(in_order(&g, &[&b]), &mut s).unwrap();
+        p.want(&b, &Wanted::All, &mut s).unwrap();
         let second = p.take();
         let names = |g: &Growth| g.nodes.iter().map(|n| n.class.name().to_string()).collect::<Vec<_>>();
         assert_eq!(names(&first), ["glibc", "gcc", "a"], "references first");
         assert_eq!(names(&second), ["b"]);
         assert_eq!(second.first, 3);
-        let gcc_node = &first.nodes[1];
-        assert_eq!(gcc_node.deps, [NodeId(0)]);
+        assert_eq!(first.nodes[1].deps, [NodeId(0)]);
         assert_eq!(second.nodes[0].deps, [NodeId(1)]);
     }
 
@@ -780,20 +892,25 @@ mod tests {
     fn a_growth_applied_in_order_rebuilds_the_planners_plan() {
         let mut g = Graph::default();
         let cc = g.add("cc", false, &[]);
-        let lib = g.add("lib", false, &[&cc]);
-        let app = g.add("app", false, &[&lib, &cc]);
+        let conf = g.add("conf", false, &[&cc]);
+        let app = g.add("app", false, &[&conf, &cc]);
+        local_only(&mut g, &conf);
         let mut s = FakeStore::default();
         s.substitutable.insert(g.out(&cc));
         let mut p = Planner::default();
         let mut mirror = Plan::default();
-        for step in [&[&cc, &lib][..], &[&app][..]] {
-            p.add(in_order(&g, step), &mut s).unwrap();
+        let mut apply = |p: &mut Planner| {
             let gr = p.take();
             assert_eq!(gr.first as usize, mirror.nodes.len());
             for n in gr.nodes {
                 mirror.append(n);
             }
-        }
+        };
+        p.add(in_order(&g, &[&cc, &conf]), &mut s).unwrap();
+        apply(&mut p);
+        p.add(in_order(&g, &[&app]), &mut s).unwrap();
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        apply(&mut p);
         let shape = |p: &Plan| {
             p.nodes
                 .iter()
@@ -801,6 +918,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(shape(&mirror), shape(p.plan()));
+        assert_eq!(mirror.nodes.len(), 3);
     }
 
     #[test]
@@ -814,7 +932,8 @@ mod tests {
         s.references.insert(g.out(&gcc), vec![g.out(&glibc)]);
         let mut p = Planner::default();
         // a cache with gcc but not glibc, which gcc refers to
-        let e = p.add(in_order(&g, &[&gcc, &app]), &mut s);
+        p.add(in_order(&g, &[&gcc, &app]), &mut s).unwrap();
+        let e = p.want(&app, &Wanted::All, &mut s);
         assert!(matches!(e, Err(PlanError::BrokenClosure { .. })), "{:?}", e.err().map(|e| e.to_string()));
     }
 
