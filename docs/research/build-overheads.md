@@ -167,12 +167,13 @@ Run it twice: once with luna as loaded as it usually is, once as quiet as
 it gets. `ram1` and `ram3` say the answer depends on exactly that.
 
 **Measured 2026-12-10, afternoon** (`bench/results/2026-12-10-ab-gnused-builddir-*`,
-4 builds per arm, interleaved, load 2-8): disk median 50.9 s (49.4-91.5),
-RAM median 48.2 s (48.1-51.5). In the middle, 5%. At the edge, the whole
-difference: the one disk build that started at load 7.8 took 91.5 s, and
-RAM stayed within 48-52 s even under higher IO pressure (some avg10 8-10).
-That tail is luna's 3x overrun at the 90th percentile in the bench traces,
-the thing behind the day's bad placements.
+4 builds per arm, interleaved): disk median 50.9 s (49.4-91.5), RAM median
+48.2 s (48.1-51.5). In the middle, 5%. The one slow disk build (91.5 s,
+load 7.8) was the set's first, and another agent's iets test run and
+release build overlapped the set's first minutes, so that outlier is most
+likely the compile, not the disk. What this set shows is the 5%, and
+nothing about the tail; a rerun on a luna under its usual load is needed
+for that.
 
 Not built yet. The placer already prices luna's tail (`History::overrun`,
 `Source::doubt`), and doing it properly needs answers to: a RAM dir the
