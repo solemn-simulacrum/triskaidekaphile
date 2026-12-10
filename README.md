@@ -62,7 +62,7 @@ See [Milestone 2 status](#milestone-2-status).
 ## Bench numbers
 
 **Short version: across three machines, triskaidekaphile is 15% faster than
-`nix build` given every machine at its full size (Nix takes 1.17x as long),
+`nix build` given every machine at its full size (Nix takes 1.18x as long),
 and 39% faster than `nix build` with the build pool as it is configured
 here, where saturn, a desktop, is listed at 4 jobs (1.65x). Across two
 machines, 11%. On one machine it is about even: 3.6% slower on the same
@@ -71,12 +71,12 @@ builds (`local1`), 12% on the precompile bench.**
 **Wide, three machines**: the same bench with saturn (i7-10700K, 8 cores,
 16 threads, NVMe, a desktop at its login screen) added to luna and
 Callisto, for both. Against Nix with every machine's max-jobs at its thread
-count (set `full1` at `989fc02`, variant `nix-pool-full`):
+count (set `full2` at `c245050`, variant `nix-pool-full`):
 
 | | r1 | r2 | r3 | r4 | r5 | mean |
 |---|---|---|---|---|---|---|
-| `nix build`, max-jobs = threads | 120.5 | 120.2 | 120.2 | 120.0 | 120.4 | 120.3 |
-| triskaidekaphile | 111.0 | 103.3 | 102.9 | 99.3 | 97.4 | **102.8** |
+| `nix build`, max-jobs = threads | 120.4 | 120.2 | 120.0 | 120.5 | 120.1 | 120.2 |
+| triskaidekaphile | 101.3 | 106.6 | 99.1 | 100.8 | 102.4 | **102.0** |
 
 Against the build pool as nixconf deploys it (set `three6` at `2bfc88f`):
 
