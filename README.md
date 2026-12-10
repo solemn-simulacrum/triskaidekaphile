@@ -61,9 +61,26 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across two machines, triskaidekaphile is 11% faster than `nix
-build` with the same build pool. On one machine it is about even: 3.6% slower
-on the same builds (`local1`), 12% on the precompile bench.**
+**Short version: across three machines, triskaidekaphile is 25% faster than
+`nix build` with the same build pool, and across two, 11%. On one machine it
+is about even: 3.6% slower on the same builds (`local1`), 12% on the
+precompile bench.**
+
+**Wide, three machines** (set `three1` at `f5e1666`): the same bench with
+saturn (i7-10700K, 16 threads, NVMe, a desktop at its login screen) added
+to luna and Callisto, for both.
+
+| | r1 | r2 | r3 | r4 | r5 | mean |
+|---|---|---|---|---|---|---|
+| `nix build`, build pool | 181.6 | 159.1 | 193.4 | 174.9 | 177.2 | 177.2 |
+| triskaidekaphile | 129.8 | 209.3 | 109.7 | 108.7 | 110.4 | **133.6** |
+
+Nix's pool lists saturn at 4 jobs and lowers that as saturn's load rises,
+so it got 8-14 of the 27 builds. triskaidekaphile reads how much of saturn
+is free, and once it had history put 22-23 builds there. r2 was a bad
+estimate for luna, from comparing machines by one ratio when small builds
+run as fast on luna as on saturn and big ones half as fast (see the set's
+NOTES.md); fixed in 703e548.
 
 **Wide, two machines** (`bench/wide.nix`, `bench/pool.sh`, set `roots1` at
 `41eb923`): 27 salted nixpkgs builds in chains and leaves, into luna's
