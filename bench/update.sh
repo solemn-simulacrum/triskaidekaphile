@@ -26,6 +26,13 @@
 # refuses anything a GC root still reaches, so nothing in use can go).
 # What a run substituted is substituted again by the next, from the same
 # caches; what it built is built again.
+#
+# TK_UPDATE_TRIM=1 trims luna's root (fstrim /, as root over ssh) before
+# each run. A run writes 9-13 GB to it and the restore deletes as much; on
+# luna's 85%-full Samsung 850 EVO, with TRIM weekly, the drive then cleans
+# up under the next run's writes (update-8: 34-88 ms per write, IO
+# full-stall 43-67% of the run). bench/disk.py reads each run's disk
+# numbers back from Prometheus.
 set -euo pipefail
 export LC_ALL=C
 
@@ -125,6 +132,9 @@ restore() {
 run() {
   local variant=$1 tag=$2 t0 t1 status=ok
   local log=$out/$tag-$variant.log
+  if [ -n "${TK_UPDATE_TRIM:-}" ]; then
+    ssh -n -o BatchMode=yes root@luna fstrim -v / >>"$out/trim.txt" 2>&1 || echo "trim failed" >>"$out/trim.txt"
+  fi
   t0=$(date +%s.%N)
   case $variant in
     nix)
