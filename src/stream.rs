@@ -683,6 +683,14 @@ pub fn feed(
             g.last = Some((0..planner.plan().nodes.len() as u32).map(NodeId).collect());
         } else if ended {
             g.last = Some(planner.unwanted());
+            // An evaluation over with nothing to build is never what was
+            // asked for. iets' eval-jobs, feeding with every attribute
+            // failed, sends no error line down the feed, only `eof`, and
+            // the run ended "0 jobs, 0 failed" with success: a deploy that
+            // did nothing and said it was fine (update-6 r3).
+            if planner.roots.is_empty() {
+                fed.failures.push("the evaluator named no roots: nothing was evaluated to build".into());
+            }
         }
         if let Some(c) = &mut fed.roots
             && let Err(e) = c.add_temp_roots(&keep(&g))
