@@ -11,6 +11,7 @@
 //! wants anyway, because each connection is its own daemon worker process with
 //! its own build slots.
 
+pub mod active;
 pub mod cgroup;
 pub mod grpc;
 pub mod procfs;
@@ -45,6 +46,8 @@ const LATEST_MINOR: u64 = 38;
 /// Older daemons send `BuildResult` without the fields read here. Nix 2.20
 /// and later speak 1.35; nothing older is worth the branches.
 const MIN_MINOR: u64 = 35;
+/// Protocol features this client can use.
+const FEATURES: &[&str] = &[active::FEATURE];
 
 #[derive(Clone, Copy)]
 #[repr(u64)]
@@ -57,6 +60,8 @@ enum Op {
     NarFromPath = 38,
     AddMultipleToStore = 44,
     BuildPathsWithResults = 46,
+    /// Determinate Nix's, behind the `queryActiveBuilds` feature
+    QueryActiveBuilds = 48,
 }
 
 #[derive(Debug)]
@@ -460,6 +465,8 @@ pub struct Connection {
     pub minor: u64,
     pub daemon_version: String,
     pub trusted: Option<bool>,
+    /// Protocol features both ends offered (1.38 and later).
+    pub features: BTreeSet<String>,
     options: Option<Options>,
     /// The last `STDERR_NEXT` lines, kept for an error message.
     pub log_tail: Vec<String>,
@@ -546,6 +553,7 @@ impl Connection {
             minor: 0,
             daemon_version: String::new(),
             trusted: None,
+            features: BTreeSet::new(),
             options: None,
             log_tail: Vec::new(),
         };
@@ -605,10 +613,13 @@ impl Connection {
             )));
         }
         if self.minor >= 38 {
-            // feature negotiation: we ask for none
-            write_strs::<&str>(&mut self.to, &[])?;
+            // the features both ends name are the ones in use
+            write_strs(&mut self.to, FEATURES)?;
             self.to.flush()?;
-            read_strings(&mut self.from)?;
+            self.features = read_strings(&mut self.from)?
+                .into_iter()
+                .filter(|f| FEATURES.contains(&f.as_str()))
+                .collect();
         }
         // obsolete CPU affinity, obsolete reserve-space
         write_u64(&mut self.to, 0)?;
@@ -778,6 +789,19 @@ impl Connection {
     /// The subset of `paths` the store holds. With `substitute`, the daemon
     /// first fetches what its substituters have (daemon.cc:performOp), which
     /// is how a remote store is told to get its own inputs.
+    /// The builds the daemon is running now, with their processes, from
+    /// every client (`nix ps`). `None` when the daemon can't say: upstream
+    /// Nix, or a Determinate Nix older than the feature.
+    pub fn query_active_builds(&mut self) -> Result<Option<Vec<active::ActiveBuild>>> {
+        if !self.features.contains(active::FEATURE) {
+            return Ok(None);
+        }
+        self.op(Op::QueryActiveBuilds)?;
+        self.stderr_loop()?;
+        let json = read_string(&mut self.from)?;
+        active::parse(&json).map(Some).map_err(Error::Protocol)
+    }
+
     pub fn query_valid_paths(
         &mut self,
         paths: &[StorePath],

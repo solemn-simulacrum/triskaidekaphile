@@ -345,6 +345,22 @@ user there. For a grpc one, the host runs nix-grpc-store's daemon with
 `trustClients`. Builds are placed, copied and fetched on whichever machine
 will finish them first, as measured on the way (`docs/explanation/`).
 
+## Watching the fleet
+
+`triskaidekaphile top` shows every machine and every build on it, live,
+in the manner of btop: a graph of each machine's busy cores with the Nix
+daemon's share drawn brighter, a bar per core, memory and pressure, then
+the builds across the fleet (cpu now, cpu time, memory, what each one is
+running) and the process tree of the selected one. `triskaidekaphile ps`
+prints the same once. Both watch the machines file, or `--store` and
+`--spare` URLs, over the same transports a run uses.
+
+The builds come from Determinate Nix's `QueryActiveBuilds` (the data
+behind its `nix ps`); upstream Nix can't list its builds, and such a
+machine shows its load alone. A build with no live process for over a
+minute is marked wedged (`docs/explanation/executors.md`). Watching keeps
+no machine awake.
+
 ## Building
 
 ```sh

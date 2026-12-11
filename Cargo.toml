@@ -25,6 +25,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
 tokio-stream = { version = "0.1", default-features = false }
 # the tunnel's own framing: one zstd stream per direction, flushed per chunk
 zstd-safe = { version = "8", default-features = false, features = ["std"] }
+ratatui = "0.30.2"
 
 [build-dependencies]
 tonic-prost-build = "0.14"

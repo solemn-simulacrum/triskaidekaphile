@@ -134,6 +134,11 @@ DRV paths
 - `machines.rs`: the machines file, `/etc/triskaidekaphile/machines`
   (`store URL` and `spare URL` lines), read when the command line names no
   store. The NixOS module (`nix/module.nix`) writes it.
+- `fleet.rs`: what every machine is doing now, for `ps` and `top`: a
+  thread per machine asking its daemon for active builds once a second,
+  and one reading `/proc` snapshots through a small script, rates worked
+  out here. `worker/active.rs` is the `QueryActiveBuilds` reply, typed.
+- `tui.rs`: `top`'s screen (ratatui) and `ps`'s text.
 - `main.rs`: the command line.
 
 ## Where the explanations are

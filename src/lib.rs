@@ -6,6 +6,7 @@
 
 pub mod cost;
 pub mod executor;
+pub mod fleet;
 pub mod history;
 pub mod load;
 pub mod machines;
@@ -17,4 +18,5 @@ pub mod sched;
 pub mod stage;
 pub mod store;
 pub mod stream;
+pub mod tui;
 pub mod worker;

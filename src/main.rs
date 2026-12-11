@@ -19,6 +19,8 @@ usage: triskaidekaphile plan   [options] DRV...
        triskaidekaphile build  [options] DRV...
        triskaidekaphile stream [options] < LINES
        triskaidekaphile nah [MINUTES]
+       triskaidekaphile ps  [--store URL]... [--spare URL]...
+       triskaidekaphile top [--store URL]... [--spare URL]...
 
 stream: build while an evaluator is still evaluating. Reads one JSON object
 per line on stdin: {\"drv\": PATH} as each derivation is in the store,
@@ -393,7 +395,71 @@ fn nah(minutes: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
+/// The machines `ps` and `top` watch: `--store` and `--spare` URLs, else
+/// the machines file, else this machine's daemon.
+fn fleet_targets(rest: &[String]) -> Result<Vec<triskaidekaphile::fleet::Target>, String> {
+    use triskaidekaphile::fleet::Target;
+    let mut targets = Vec::new();
+    let mut it = rest.iter();
+    while let Some(a) = it.next() {
+        let spare = match a.as_str() {
+            "--store" => false,
+            "--spare" => true,
+            _ => return Err(format!("unknown argument {a}\n\n{USAGE}")),
+        };
+        let url = it.next().ok_or_else(|| format!("{a} needs a URL"))?;
+        targets.push(Target::new(url, spare));
+    }
+    if targets.is_empty()
+        && let Some(m) =
+            triskaidekaphile::machines::Machines::read(&triskaidekaphile::machines::default_path())?
+    {
+        targets.extend(m.stores.iter().map(|u| Target::new(u, false)));
+        targets.extend(m.spares.iter().map(|u| Target::new(u, true)));
+    }
+    if targets.is_empty() {
+        targets.push(Target::new("daemon", false));
+    }
+    Ok(targets)
+}
+
+/// `ps` and `top`.
+fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
+    use triskaidekaphile::fleet::{Builds, Fleet};
+    let fleet = Fleet::watch(fleet_targets(rest)?, std::time::Duration::from_secs(1));
+    if cmd == "top" {
+        return triskaidekaphile::tui::top(fleet).map_err(|e| format!("top: {e}"));
+    }
+    // two readings make a rate: wait for every host's second answer, or
+    // its failure, 10 s at most
+    let t = std::time::Instant::now();
+    std::thread::sleep(std::time::Duration::from_millis(1300));
+    while t.elapsed() < std::time::Duration::from_secs(10)
+        && fleet
+            .snapshot()
+            .iter()
+            .any(|h| matches!(h.builds, Builds::Pending) && h.error.is_none())
+    {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    print!(
+        "{}",
+        triskaidekaphile::tui::ps(&fleet.snapshot(), std::time::SystemTime::now())
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().collect();
+    if let Some(cmd @ ("ps" | "top")) = argv.get(1).map(String::as_str) {
+        return match watch(cmd, &argv[2..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if std::env::args().nth(1).as_deref() == Some("nah") {
         return match nah(std::env::args().nth(2)) {
             Ok(()) => ExitCode::SUCCESS,

@@ -101,6 +101,21 @@ and Callisto were; saturn, ganymede and mars were asleep or off.
   its system and `requiredSystemFeatures` are, as Nix decides for a remote
   builder. A job no machine can take fails before the run starts.
 
+- **A cancelled build can wedge its daemon.** triskaidekaphile cancels
+  the losing run of a hedged or backed-up job by dropping its connection.
+  Determinate Nix 3.24.5 then kills the build's processes from a forked
+  child (`killUser`), and its `resetFileTransfer` fork callback
+  (`src/libstore/filetransfer.cc`, not in upstream Nix) locks the
+  file-transfer mutex in that child. If another thread held it at the
+  fork, the child waits forever, and so does the worker: two on luna held
+  their build uid, output lock and active-builds entry for 20 hours after
+  the gRPC cancel tests of 2026-12-10. Killing the forked child with
+  SIGKILL lets the worker finish its cleanup. Builds now run with
+  `substitute = false`, which probably keeps their workers out of the
+  file-transfer code, and none has wedged since, but that isn't proven.
+  `triskaidekaphile top` and `ps` mark a build with no live process for
+  over a minute as wedged. Not reported upstream yet.
+
 Tested by taking a store offline mid-build: a fan of four 20 s leaves over
 luna's daemon and a second store behind ssh, whose remote command refuses
 to start once a file exists. With one leaf finished there and another
