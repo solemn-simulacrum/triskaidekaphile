@@ -39,6 +39,15 @@ mkDerivation {
 # a dependent that compiles against foo needs only foo.meta
 ```
 
+It scales to any number of stages: `(D1, (D2, (D3, ...)))` is a cons
+list, the same as `outputs = [ "s1" "s2" "s3" ]`. The order need not be a
+line either. `docs` and `rlib` can both follow `meta` without depending on
+each other. The least the store has to enforce is that an output refers
+only to outputs already published, in whatever order the builder
+publishes them. A declared order is then a hint to the evaluator and the
+scheduler about which outputs come early. Start with the line, since one
+builder process mostly runs in sequence, and allow a partial order later.
+
 The rules that make it sound:
 
 - **A published stage is final.** Once the builder says stage k is done,
