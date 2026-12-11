@@ -1,0 +1,1641 @@
+executor daemon: 8 threads on 4 cores at speed 0.86, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 threads on 4 cores at speed 0.68, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+place stylix.yaml: local=wait 0.0+ship 0.0+run 51.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 41.0 (slack 9)
+place kvantum-themes: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.9+run 0.7 (slack 50)
+place remove-web-interface.patch: local=wait 0.0+ship 0.0+run 0.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 50)
+place dummy-xdg-mime-dirs1: local=wait 0.0+ship 0.0+run 0.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 50)
+place rusty-v8-llvm-toolchain: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.3+run 0.7 (slack 50)
+place dummy-xdg-mime-dirs2: local=wait 0.0+ship 0.0+run 0.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 50)
+place rust-stable-with-std-2026-11-27: local=wait 0.0+ship 0.0+run 0.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 50)
+place clippy-stable-with-std-2026-11-27: local=wait 0.0+ship 0.0+run 0.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.1+run 0.7 (slack 50)
+place xdg-autostart-entries: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 6.9+run 0.7 (slack 50)
+[   32.2s] start substitute openssl-3.5.9 (net) on daemon
+[   32.2s] start substitute nghttp2-1.70.0-lib (net) on daemon
+[   32.2s] start substitute nghttp2-1.70.0 (net) on daemon
+[   32.2s] start substitute curl-8.23.0-man (net) on daemon
+[   32.2s] start substitute cargo-src-winapi-i686-pc-windows-gnu-0.4.0 (net) on daemon
+[   32.2s] start substitute cargo-src-winapi-0.3.9 (net) on daemon
+[   32.2s] start substitute cargo-src-tokio-1.54.1 (net) on daemon
+[   32.2s] start substitute cargo-src-libmimalloc-sys-0.1.49 (net) on daemon
+[   32.2s] start substitute cargo-src-rustix-1.1.6 (net) on daemon
+[   32.2s] start substitute cargo-src-syn-3.0.5 (net) on daemon
+[   32.2s] start substitute cargo-src-time-0.3.55 (net) on daemon
+[   32.2s] start substitute cargo-src-dashu-int-0.6.2 (net) on daemon
+[   32.2s] start substitute cargo-src-portable-atomic-1.15.0 (net) on daemon
+[   32.2s] start substitute cargo-src-unicode-width-0.1.14 (net) on daemon
+[   32.2s] start substitute cargo-src-hyper-1.13.0 (net) on daemon
+[   32.2s] start substitute cargo-src-h2-0.4.19 (net) on daemon
+[   32.2s] start substitute cargo-src-itertools-0.15.0 (net) on daemon
+[   32.2s] start substitute cargo-src-serde_json-1.0.151 (net) on daemon
+[   32.2s] start substitute cargo-src-hashbrown-0.17.2 (net) on daemon
+[   32.2s] start substitute cargo-src-pulldown-cmark-0.13.4 (net) on daemon
+[   32.2s] start substitute cargo-src-itertools-0.14.0 (net) on daemon
+[   32.2s] start substitute cargo-src-hashbrown-0.16.1 (net) on daemon
+[   32.2s] start substitute cargo-src-tokio-util-0.7.19 (net) on daemon
+[   32.2s] start substitute cargo-src-hashbrown-0.14.5 (net) on daemon
+[   32.2s] start build      stylix.yaml (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      kvantum-themes (0.2 cores) on daemon
+[   32.2s] start build      remove-web-interface.patch (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      dummy-xdg-mime-dirs1 (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      rusty-v8-llvm-toolchain (0.2 cores) on daemon
+[   32.2s] start build      dummy-xdg-mime-dirs2 (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      rust-stable-with-std-2026-11-27 (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      clippy-stable-with-std-2026-11-27 (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.2s] start build      xdg-autostart-entries (0.2 cores) on daemon
+[   32.4s] done  substitute nghttp2-1.70.0 in 0.2s (expected 0.3s) [1/1275]
+[   32.4s] start substitute cargo-src-hyper-util-0.1.21 (net) on daemon
+[   32.4s] done  substitute nghttp2-1.70.0-lib in 0.2s (expected 0.3s) [2/1275]
+[   32.4s] start substitute nghttp2-1.70.0-dev (net) on daemon
+[   32.5s] done  substitute nghttp2-1.70.0-dev in 0.0s (expected 0.3s) [3/1275]
+[   32.5s] start substitute cargo-src-tonic-0.14.9 (net) on daemon
+[   32.5s] done  substitute curl-8.23.0-man in 0.3s (expected 0.3s) [4/1275]
+[   32.5s] start substitute cargo-src-prost-reflect-0.16.5 (net) on daemon
+[   32.5s] done  substitute cargo-src-hyper-util-0.1.21 in 0.0s (expected 0.3s) [5/1275]
+place cargo-package-hyper-util-0.1.21: local=wait 0.0+ship 0.0+run 51.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 41.0 (slack 8)
+[   32.5s] start substitute cargo-src-miette-7.6.0 (net) on daemon
+[   32.5s] start build      cargo-package-hyper-util-0.1.21 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.5s] done  substitute cargo-src-tonic-0.14.9 in 0.1s (expected 0.3s) [6/1275]
+place cargo-package-tonic-0.14.9: local=wait 0.0+ship 0.0+run 51.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 43.6 (slack 8)
+[   32.5s] start substitute cargo-src-unicode-segmentation-1.13.3 (net) on daemon
+[   32.5s] start build      cargo-package-tonic-0.14.9 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.5s] done  substitute cargo-src-miette-7.6.0 in 0.1s (expected 0.3s) [7/1275]
+place cargo-package-miette-7.6.0: *local=wait 0.0+ship 0.0+run 51.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 53.9 (slack 8)
+[   32.5s] start substitute cargo-src-tower-0.5.3 (net) on daemon
+[   32.5s] start build      cargo-package-miette-7.6.0 (1.0 cores) on daemon
+[   32.6s] done  substitute cargo-src-winapi-0.3.9 in 0.4s (expected 0.3s) [8/1275]
+place cargo-package-winapi-0.3.9: *local=wait 0.0+ship 0.0+run 51.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.1+run 53.9 (slack 8)
+[   32.6s] start substitute cargo-src-num-bigint-0.4.8 (net) on daemon
+[   32.6s] start build      cargo-package-winapi-0.3.9 (1.0 cores) on daemon
+[   32.6s] done  substitute cargo-src-tokio-1.54.1 in 0.4s (expected 0.3s) [9/1275]
+place cargo-package-tokio-1.54.1: *local=wait 0.0+ship 0.0+run 51.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 53.9 (slack 8)
+[   32.6s] start substitute cargo-src-cc-1.4.5 (net) on daemon
+[   32.6s] start build      cargo-package-tokio-1.54.1 (1.0 cores) on daemon
+[   32.6s] done  substitute cargo-src-tower-0.5.3 in 0.1s (expected 0.3s) [10/1275]
+place cargo-package-tower-0.5.3: local=wait 0.0+ship 0.0+run 61.3 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 53.9 (slack 8)
+[   32.6s] start substitute cargo-src-bumpalo-3.20.3 (net) on daemon
+[   32.6s] start build      cargo-package-tower-0.5.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.6s] done  substitute cargo-src-time-0.3.55 in 0.4s (expected 0.3s) [11/1275]
+place cargo-package-time-0.3.55: *local=wait 0.0+ship 0.0+run 61.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 64.1 (slack 8)
+[   32.6s] start substitute cargo-src-rustls-webpki-0.103.16 (net) on daemon
+[   32.6s] start build      cargo-package-time-0.3.55 (1.0 cores) on daemon
+[   32.6s] done  substitute cargo-src-unicode-segmentation-1.13.3 in 0.1s (expected 0.3s) [12/1275]
+place cargo-package-unicode-segmentation-1.13.3: local=wait 0.0+ship 0.0+run 74.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 64.1 (slack 8)
+[   32.6s] start substitute cargo-src-security-framework-3.7.0 (net) on daemon
+[   32.6s] start build      cargo-package-unicode-segmentation-1.13.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.6s] done  build      stylix.yaml in 0.4s (expected 60.0s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [13/1275]
+[   32.6s] done  substitute cargo-src-portable-atomic-1.15.0 in 0.4s (expected 0.3s) [14/1275]
+place cargo-package-portable-atomic-1.15.0: local=wait 0.0+ship 0.0+run 74.2 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 64.1 (slack 27)
+[   32.6s] start substitute ghc-9.12.4.20261102-doc (net) on daemon
+[   32.6s] start build      cargo-package-portable-atomic-1.15.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  substitute cargo-src-h2-0.4.19 in 0.5s (expected 0.3s) [15/1275]
+place cargo-package-h2-0.4.19: local=wait 0.0+ship 0.0+run 74.2+harm 4.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 74.4 (slack 27)
+[   32.7s] start substitute elfutils-0.195-bin (net) on daemon
+[   32.7s] start build      cargo-package-h2-0.4.19 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  build      dummy-xdg-mime-dirs2 in 0.5s (expected 1.0s, staged in 0.2s: 1 copied in 0.0s, 0 substituted in 0.0s) [16/1275]
+[   32.7s] done  substitute cargo-src-unicode-width-0.1.14 in 0.5s (expected 0.3s) [17/1275]
+place cargo-package-unicode-width-0.1.14: *local=wait 0.0+ship 0.0+run 74.2+harm 4.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 82.1 (slack 27)
+[   32.7s] start substitute setup-debug-info-dirs-hook (net) on daemon
+[   32.7s] start build      cargo-package-unicode-width-0.1.14 (1.0 cores) on daemon
+[   32.7s] done  substitute cargo-src-itertools-0.15.0 in 0.5s (expected 0.3s) [18/1275]
+place cargo-package-itertools-0.15.0: local=wait 0.0+ship 0.0+run 87.1+harm 3.4 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 82.1 (slack 27)
+[   32.7s] start substitute cargo-src-derive_more-2.1.1 (net) on daemon
+[   32.7s] start build      cargo-package-itertools-0.15.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  substitute cargo-src-bumpalo-3.20.3 in 0.1s (expected 0.3s) [19/1275]
+place cargo-package-bumpalo-3.20.3: *local=wait 0.0+ship 0.0+run 87.1+harm 3.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 92.3 (slack 27)
+[   32.7s] start substitute cargo-src-url-2.5.8 (net) on daemon
+[   32.7s] start build      cargo-package-bumpalo-3.20.3 (1.0 cores) on daemon
+[   32.7s] done  substitute cargo-src-serde_json-1.0.151 in 0.5s (expected 0.3s) [20/1275]
+place cargo-package-serde_json-1.0.151: local=wait 0.0+ship 0.0+run 100.0+harm 2.9 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 92.3 (slack 27)
+[   32.7s] start substitute cargo-src-rstest_macros-0.28.0 (net) on daemon
+[   32.7s] start build      cargo-package-serde_json-1.0.151 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  substitute cargo-src-security-framework-3.7.0 in 0.1s (expected 0.3s) [21/1275]
+place cargo-package-security-framework-3.7.0: *local=wait 0.0+ship 0.0+run 100.0+harm 2.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 102.6 (slack 27)
+[   32.7s] start substitute cargo-src-rayon-core-1.13.0 (net) on daemon
+[   32.7s] start build      cargo-package-security-framework-3.7.0 (1.0 cores) on daemon
+[   32.7s] done  substitute cargo-src-hashbrown-0.17.2 in 0.5s (expected 0.3s) [22/1275]
+place cargo-package-hashbrown-0.17.2: local=wait 0.0+ship 0.0+run 112.9+harm 2.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 102.6 (slack 27)
+[   32.7s] start substitute cargo-src-allocator-api2-0.2.21 (net) on daemon
+[   32.7s] start build      cargo-package-hashbrown-0.17.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  substitute setup-debug-info-dirs-hook in 0.0s (expected 0.3s) [23/1275]
+[   32.7s] start substitute cargo-src-const-oid-0.10.2 (net) on daemon
+[   32.7s] done  substitute cargo-src-dashu-int-0.6.2 in 0.5s (expected 0.3s) [24/1275]
+place cargo-package-dashu-int-0.6.2: local=wait 0.0+ship 0.0+run 112.9+harm 2.5 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 112.9 (slack 27)
+[   32.8s] start substitute cargo-src-rstest-0.28.0 (net) on daemon
+[   32.8s] start build      cargo-package-dashu-int-0.6.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   32.7s] done  substitute cargo-src-derive_more-2.1.1 in 0.0s (expected 0.3s) [25/1275]
+place cargo-package-derive_more-2.1.1: *local=wait 0.0+ship 0.0+run 112.9+harm 2.5 ssh:callisto.tailaf2719.ts.net=wait 0.1+ship 0.0+run 123.1 (slack 27)
+[   32.8s] start substitute cargo-src-half-2.7.1 (net) on daemon
+[   32.8s] start build      cargo-package-derive_more-2.1.1 (1.0 cores) on daemon
+[   32.8s] done  substitute cargo-src-hyper-1.13.0 in 0.6s (expected 0.3s) [26/1275]
+[   32.8s] start substitute cargo-src-tinyvec-1.13.3 (net) on daemon
+[   32.8s] done  substitute cargo-src-hashbrown-0.14.5 in 0.6s (expected 0.3s) [27/1275]
+[   32.8s] start substitute cargo-src-socket2-0.6.5 (net) on daemon
+[   32.8s] done  substitute cargo-src-itertools-0.14.0 in 0.6s (expected 0.3s) [28/1275]
+[   32.8s] start substitute cargo-src-pin-project-1.1.13 (net) on daemon
+[   32.8s] done  substitute cargo-src-rayon-core-1.13.0 in 0.1s (expected 0.3s) [29/1275]
+[   32.8s] start substitute cargo-src-portable-atomic-util-0.2.8 (net) on daemon
+[   32.8s] done  substitute elfutils-0.195-bin in 0.1s (expected 0.5s) [30/1275]
+[   32.8s] start substitute elfutils-0.195-dev (net) on daemon
+[   32.8s] done  substitute cargo-src-url-2.5.8 in 0.1s (expected 0.3s) [31/1275]
+[   32.8s] start substitute cargo-src-ryu-1.0.23 (net) on daemon
+[   32.8s] done  substitute cargo-src-winapi-i686-pc-windows-gnu-0.4.0 in 0.6s (expected 0.4s) [32/1275]
+[   32.8s] start substitute cargo-src-logos-codegen-0.16.1 (net) on daemon
+[   32.8s] done  substitute cargo-src-tokio-util-0.7.19 in 0.6s (expected 0.3s) [33/1275]
+[   32.9s] start substitute cargo-src-num-traits-0.2.19 (net) on daemon
+[   32.8s] done  substitute cargo-src-allocator-api2-0.2.21 in 0.1s (expected 0.3s) [34/1275]
+[   32.9s] start substitute cargo-src-bitflags-2.13.2 (net) on daemon
+[   32.8s] done  substitute cargo-src-tinyvec-1.13.3 in 0.0s (expected 0.3s) [35/1275]
+[   32.9s] start substitute cargo-src-libbz2-rs-sys-0.2.5 (net) on daemon
+[   32.8s] done  substitute cargo-src-socket2-0.6.5 in 0.0s (expected 0.3s) [36/1275]
+[   32.9s] start substitute cargo-src-prost-types-0.14.4 (net) on daemon
+[   32.9s] done  substitute cargo-src-hashbrown-0.16.1 in 0.7s (expected 0.3s) [37/1275]
+[   32.9s] start substitute cargo-src-signal-hook-0.3.18 (net) on daemon
+[   32.9s] done  substitute cargo-src-portable-atomic-util-0.2.8 in 0.0s (expected 0.3s) [38/1275]
+[   32.9s] start substitute cargo-src-prost-build-0.14.4 (net) on daemon
+[   32.9s] done  substitute cargo-src-pin-project-1.1.13 in 0.1s (expected 0.3s) [39/1275]
+[   32.9s] start substitute cargo-src-tokio-stream-0.1.19 (net) on daemon
+[   32.9s] done  substitute elfutils-0.195-dev in 0.1s (expected 0.3s) [40/1275]
+[   32.9s] start substitute cargo-src-num-modular-0.6.5 (net) on daemon
+[   32.9s] done  substitute cargo-src-ryu-1.0.23 in 0.1s (expected 0.3s) [41/1275]
+[   33.0s] start substitute cargo-src-crossbeam-utils-0.8.23 (net) on daemon
+[   32.9s] done  substitute cargo-src-num-traits-0.2.19 in 0.0s (expected 0.3s) [42/1275]
+[   33.0s] start substitute cargo-src-protox-parse-0.10.0 (net) on daemon
+[   32.9s] done  build      kvantum-themes in 0.7s (expected 1.0s) [43/1275]
+[   32.9s] done  substitute cargo-src-bitflags-2.13.2 in 0.1s (expected 0.3s) [44/1275]
+[   33.0s] start substitute cargo-src-protox-0.10.0 (net) on daemon
+[   32.9s] done  substitute cargo-src-pulldown-cmark-0.13.4 in 0.7s (expected 0.3s) [45/1275]
+[   33.0s] start substitute cargo-src-pulldown-cmark-to-cmark-22.0.1 (net) on daemon
+[   32.9s] done  substitute cargo-src-signal-hook-0.3.18 in 0.0s (expected 0.3s) [46/1275]
+[   33.0s] start substitute cargo-src-bzip2-0.6.1 (net) on daemon
+[   32.9s] done  substitute openssl-3.5.9 in 0.7s (expected 0.4s) [47/1275]
+[   33.1s] start substitute krb5-1.22.3-lib (net) on daemon
+[   32.9s] done  substitute cargo-src-libbz2-rs-sys-0.2.5 in 0.1s (expected 0.3s) [48/1275]
+[   33.1s] start substitute openssl-3.5.9-bin (net) on daemon
+[   32.9s] done  build      xdg-autostart-entries in 0.7s (expected 1.0s) [49/1275]
+place cargo-package-url-2.5.8: *local=wait 0.0+ship 0.0+run 119.3+harm 2.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 123.1 (slack 18)
+[   33.1s] start build      cargo-package-url-2.5.8 (1.0 cores) on daemon
+[   33.0s] done  substitute cargo-src-prost-build-0.14.4 in 0.0s (expected 0.3s) [50/1275]
+[   33.1s] start substitute libssh2-1.11.1 (net) on daemon
+[   33.0s] done  substitute cargo-src-prost-types-0.14.4 in 0.1s (expected 0.3s) [51/1275]
+[   33.1s] start substitute cargo-src-hybrid-array-0.4.15 (net) on daemon
+[   33.0s] done  substitute cargo-src-tokio-stream-0.1.19 in 0.0s (expected 0.3s) [52/1275]
+[   33.1s] start substitute cargo-src-smallvec-1.16.6 (net) on daemon
+[   33.0s] done  substitute cargo-src-const-oid-0.10.2 in 0.2s (expected 0.3s) [53/1275]
+[   33.1s] start substitute cargo-src-prost-0.14.6 (net) on daemon
+[   33.0s] done  build      cargo-package-hyper-util-0.1.21 in 0.5s (expected 60.0s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.2s) [54/1275]
+place cargo-package-portable-atomic-util-0.2.8: local=wait 0.0+ship 0.0+run 0.6+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 59)
+[   33.1s] race  cargo-package-serde_json-1.0.151 on daemon: its best run needs ~92s more, here ~1s
+[   33.1s] race  cargo-package-itertools-0.15.0 on daemon: its best run needs ~82s more, here ~1s
+[   33.2s] start build      cargo-package-portable-atomic-util-0.2.8 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.2s] start race       cargo-package-serde_json-1.0.151 (1.0 cores) on daemon
+[   33.2s] start race       cargo-package-itertools-0.15.0 (1.0 cores) on daemon
+[   33.0s] done  substitute cargo-src-crossbeam-utils-0.8.23 in 0.1s (expected 0.3s) [55/1275]
+[   33.2s] start substitute ncurses-abi5-compat-6.6 (net) on daemon
+[   33.0s] done  build      dummy-xdg-mime-dirs1 in 0.8s (expected 1.0s, staged in 0.4s: 1 copied in 0.0s, 0 substituted in 0.0s) [56/1275]
+place cargo-package-allocator-api2-0.2.21: local=wait 0.2+ship 0.0+run 0.7 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 59)
+[   33.2s] start build      cargo-package-allocator-api2-0.2.21 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.1s] done  build      rusty-v8-llvm-toolchain in 0.9s (expected 1.0s) [57/1275]
+[   33.1s] done  substitute cargo-src-num-modular-0.6.5 in 0.2s (expected 0.3s) [58/1275]
+[   33.2s] start substitute source (net) on daemon
+[   33.1s] done  substitute cargo-src-bzip2-0.6.1 in 0.1s (expected 0.3s) [59/1275]
+[   33.3s] start substitute protobuf-36.2-lib (net) on daemon
+[   33.1s] done  substitute libssh2-1.11.1 in 0.0s (expected 0.3s) [60/1275]
+[   33.3s] start substitute protobuf-36.2-proto (net) on daemon
+[   33.1s] stop  cargo-package-itertools-0.15.0 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   33.1s] done  build      cargo-package-itertools-0.15.0 in 0.4s (expected 60.0s, staged in 0.1s: 2 copied in 0.0s, 1 substituted in 0.1s) [61/1275]
+place cargo-package-winapi-i686-pc-windows-gnu-0.4.0: local=wait 0.0+ship 0.0+run 0.6+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.1+run 0.5 (slack 59)
+[   33.3s] race  cargo-package-portable-atomic-1.15.0 on daemon: its best run needs ~63s more, here ~1s
+[   33.3s] start build      cargo-package-winapi-i686-pc-windows-gnu-0.4.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.3s] start race       cargo-package-portable-atomic-1.15.0 (1.0 cores) on daemon
+[   33.2s] done  substitute openssl-3.5.9-bin in 0.1s (expected 0.4s) [62/1275]
+[   33.3s] start substitute clang-23.1.5-lib (net) on daemon
+[   33.2s] done  substitute cargo-src-hybrid-array-0.4.15 in 0.1s (expected 0.3s) [63/1275]
+[   33.3s] start substitute linux-headers-6.18.7 (net) on daemon
+[   33.2s] done  substitute cargo-src-smallvec-1.16.6 in 0.0s (expected 0.3s) [64/1275]
+[   33.4s] start substitute gmp-6.3.0 (net) on daemon
+[   33.2s] done  substitute cargo-src-prost-0.14.6 in 0.1s (expected 0.3s) [65/1275]
+[   33.4s] start substitute zig-0.16.0 (net) on daemon
+[   33.2s] done  substitute krb5-1.22.3-lib in 0.2s (expected 0.5s) [66/1275]
+[   33.4s] start substitute tinycc-musl-unstable-2025-12-03-libs (net) on daemon
+[   33.3s] done  substitute cargo-src-pulldown-cmark-to-cmark-22.0.1 in 0.2s (expected 0.3s) [67/1275]
+[   33.4s] start substitute musl-1.2.6 (net) on daemon
+[   33.3s] done  build      remove-web-interface.patch in 1.1s (expected 1.0s, staged in 1.0s: 1 copied in 0.1s, 2 substituted in 0.3s) [68/1275]
+[   33.3s] done  substitute protobuf-36.2-proto in 0.0s (expected 0.3s) [69/1275]
+[   33.5s] start substitute linux-headers-6.5.6 (net) on daemon
+[   33.4s] done  build      cargo-package-tower-0.5.3 in 0.8s (expected 60.0s, staged in 0.5s: 2 copied in 0.0s, 1 substituted in 0.2s) [70/1275]
+place cargo-package-crossbeam-utils-0.8.23: local=wait 0.0+ship 0.0+run 0.6 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 59)
+[   33.5s] start build      cargo-package-crossbeam-utils-0.8.23 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.4s] done  build      cargo-package-miette-7.6.0 in 0.9s (expected 60.0s) [71/1275]
+[   33.5s] race  cargo-package-unicode-segmentation-1.13.3 on daemon: its best run needs ~63s more, here ~1s
+[   33.5s] start race       cargo-package-unicode-segmentation-1.13.3 (1.0 cores) on daemon
+[   33.4s] stop  cargo-package-unicode-segmentation-1.13.3 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   33.4s] done  build      cargo-package-unicode-segmentation-1.13.3 in 0.8s (expected 60.0s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.2s) [72/1275]
+place cargo-package-hashbrown-0.14.5: local=wait 0.0+ship 0.0+run 1.0+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.8 (slack 59)
+[   33.5s] race  cargo-package-hashbrown-0.17.2 on daemon: its best run needs ~102s more, here ~1s
+[   33.6s] start build      cargo-package-hashbrown-0.14.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.6s] start race       cargo-package-hashbrown-0.17.2 (1.0 cores) on daemon
+[   33.5s] done  substitute gmp-6.3.0 in 0.1s (expected 0.4s) [73/1275]
+[   33.7s] start substitute mpfr-4.2.2 (net) on daemon
+[   33.6s] done  substitute tinycc-musl-unstable-2025-12-03-libs in 0.2s (expected 0.5s) [74/1275]
+[   33.7s] start substitute isl-0.20 (net) on daemon
+[   33.6s] done  substitute ncurses-abi5-compat-6.6 in 0.4s (expected 0.4s) [75/1275]
+[   33.7s] start substitute gradle-9.9.3 (net) on daemon
+[   33.6s] done  substitute linux-headers-6.18.7 in 0.3s (expected 0.8s) [76/1275]
+[   33.8s] start substitute glibc-2.42-103-dev (net) on daemon
+[   33.6s] done  build      cargo-package-tonic-0.14.9 in 1.1s (expected 60.0s, staged in 0.5s: 2 copied in 0.1s, 1 substituted in 0.2s) [77/1275]
+place cargo-package-ryu-1.0.23: local=wait 0.0+ship 0.0+run 1.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.9 (slack 45)
+[   33.8s] start build      cargo-package-ryu-1.0.23 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.7s] done  build      cargo-package-unicode-width-0.1.14 in 1.0s (expected 60.0s) [78/1275]
+[   33.8s] race  cargo-package-h2-0.4.19 on daemon: its best run needs ~73s more, here ~1s
+[   33.8s] start race       cargo-package-h2-0.4.19 (1.0 cores) on daemon
+[   33.7s] done  build      cargo-package-security-framework-3.7.0 in 1.0s (expected 60.0s) [79/1275]
+[   33.8s] race  cargo-package-dashu-int-0.6.2 on daemon: its best run needs ~112s more, here ~1s
+[   33.8s] start race       cargo-package-dashu-int-0.6.2 (1.0 cores) on daemon
+[   33.7s] stop  cargo-package-serde_json-1.0.151 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   33.7s] done  build      cargo-package-serde_json-1.0.151 in 1.0s (expected 60.0s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.2s) [80/1275]
+place cargo-package-num-traits-0.2.19: local=wait 0.0+ship 0.0+run 0.7+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 45)
+[   33.9s] start build      cargo-package-num-traits-0.2.19 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.7s] done  build      cargo-package-bumpalo-3.20.3 in 1.0s (expected 60.0s) [81/1275]
+[   33.8s] done  build      cargo-package-time-0.3.55 in 1.2s (expected 60.0s) [82/1275]
+[   33.8s] done  build      cargo-package-portable-atomic-util-0.2.8 in 0.6s (expected 0.3s, staged in 0.3s: 2 copied in 0.1s, 1 substituted in 0.1s) [83/1275]
+place cargo-package-hashbrown-0.16.1: local=wait 0.0+ship 0.0+run 0.6+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 45)
+[   33.9s] start build      cargo-package-hashbrown-0.16.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   33.8s] done  substitute mpfr-4.2.2 in 0.2s (expected 0.4s) [84/1275]
+[   33.9s] start substitute libmpc-1.4.0 (net) on daemon
+[   33.8s] done  substitute musl-1.2.6 in 0.4s (expected 0.5s) [85/1275]
+[   34.0s] start substitute bash-5.3 (net) on daemon
+[   33.9s] done  substitute cargo-src-prost-reflect-0.16.5 in 1.4s (expected 0.3s) [86/1275]
+[   34.0s] start substitute tinycc-musl-unstable-2025-12-03-libs (net) on daemon
+[   33.9s] done  substitute isl-0.20 in 0.2s (expected 0.5s) [87/1275]
+[   34.0s] start substitute musl-1.2.6 (net) on daemon
+[   33.9s] done  build      cargo-package-derive_more-2.1.1 in 1.1s (expected 60.0s) [88/1275]
+[   33.9s] done  substitute glibc-2.42-103-dev in 0.1s (expected 0.4s) [89/1275]
+[   34.0s] start substitute gnused-4.2 (net) on daemon
+[   33.9s] done  substitute linux-headers-6.5.6 in 0.4s (expected 0.7s) [90/1275]
+[   34.0s] start substitute glibc-2.42 (net) on daemon
+[   33.9s] done  build      cargo-package-url-2.5.8 in 0.9s (expected 60.0s) [91/1275]
+[   34.0s] stop  cargo-package-portable-atomic-1.15.0 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   34.0s] done  build      cargo-package-portable-atomic-1.15.0 in 1.3s (expected 60.0s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.2s) [92/1275]
+place cargo-package-rayon-core-1.13.0: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 50)
+[   34.1s] start build      cargo-package-rayon-core-1.13.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.0s] stop  cargo-package-hashbrown-0.17.2 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   34.0s] done  build      cargo-package-hashbrown-0.17.2 in 1.2s (expected 60.0s, staged in 0.6s: 2 copied in 0.0s, 1 substituted in 0.2s) [93/1275]
+place cargo-package-signal-hook-0.3.18: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 50)
+[   34.1s] start build      cargo-package-signal-hook-0.3.18 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.0s] done  substitute cargo-src-num-bigint-0.4.8 in 1.4s (expected 0.3s) [94/1275]
+[   34.1s] start substitute linux-headers-6.5.6 (net) on daemon
+[   34.0s] done  substitute libmpc-1.4.0 in 0.1s (expected 0.3s) [95/1275]
+[   34.1s] start substitute gcc-15.3.0 (net) on daemon
+[   34.0s] done  substitute protobuf-36.2-lib in 0.8s (expected 1.1s) [96/1275]
+[   34.1s] start substitute protobuf-36.2 (net) on daemon
+[   34.0s] done  build      cargo-package-winapi-0.3.9 in 1.5s (expected 60.0s) [97/1275]
+place cargo-package-num-bigint-0.4.8: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 52)
+[   34.1s] start build      cargo-package-num-bigint-0.4.8 (1.0 cores) on daemon
+[   34.0s] done  build      cargo-package-tokio-1.54.1 in 1.5s (expected 60.0s) [98/1275]
+place cargo-package-tinyvec-1.13.3: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.1s] start build      cargo-package-tinyvec-1.13.3 (1.0 cores) on daemon
+[   34.1s] done  substitute gnused-4.2 in 0.0s (expected 0.3s) [99/1275]
+[   34.2s] start substitute curl-8.23.0 (net) on daemon
+[   34.1s] done  substitute tinycc-musl-unstable-2025-12-03-libs in 0.1s (expected 0.4s) [100/1275]
+[   34.2s] start substitute krb5-1.22.3 (net) on daemon
+[   34.1s] done  substitute cargo-src-syn-3.0.5 in 1.9s (expected 0.3s) [101/1275]
+[   34.2s] start substitute openssl-3.5.9-dev (net) on daemon
+[   34.1s] done  substitute cargo-src-libmimalloc-sys-0.1.49 in 1.9s (expected 0.3s) [102/1275]
+[   34.2s] start substitute icu-2a51536 (net) on daemon
+[   34.1s] done  substitute cargo-src-rustix-1.1.6 in 1.9s (expected 0.3s) [103/1275]
+[   34.2s] start substitute brotli-cfa184a (net) on daemon
+[   34.1s] done  build      cargo-package-crossbeam-utils-0.8.23 in 0.6s (expected 0.2s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [104/1275]
+place cargo-package-pin-project-1.1.13: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.2s] start build      cargo-package-pin-project-1.1.13 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.1s] done  build      cargo-package-allocator-api2-0.2.21 in 0.9s (expected 0.3s, staged in 0.2s: 2 copied in 0.1s, 1 substituted in 0.1s) [105/1275]
+place cargo-package-libmimalloc-sys-0.1.49: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.2s] start build      cargo-package-libmimalloc-sys-0.1.49 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.2s] done  build      cargo-package-hashbrown-0.14.5 in 0.6s (expected 0.4s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [106/1275]
+place cargo-package-rustix-1.1.6: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.3s] start build      cargo-package-rustix-1.1.6 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.2s] done  substitute musl-1.2.6 in 0.2s (expected 0.4s) [107/1275]
+[   34.3s] start substitute bash-5.3 (net) on daemon
+[   34.3s] stop  cargo-package-dashu-int-0.6.2 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   34.3s] done  build      cargo-package-dashu-int-0.6.2 in 1.5s (expected 60.0s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.2s) [108/1275]
+place cargo-package-prost-0.14.6: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+place cargo-package-syn-3.0.5: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.3s] start build      cargo-package-prost-0.14.6 (1.0 cores) on daemon
+[   34.3s] start build      cargo-package-syn-3.0.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.3s] done  substitute krb5-1.22.3 in 0.1s (expected 0.4s) [109/1275]
+[   34.3s] start substitute gnused-4.2 (net) on daemon
+[   34.3s] done  substitute cargo-src-rstest-0.28.0 in 1.5s (expected 0.3s) [110/1275]
+[   34.3s] start substitute krb5-1.22.3-dev (net) on daemon
+[   34.3s] done  build      cargo-package-ryu-1.0.23 in 0.5s (expected 0.4s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [111/1275]
+place cargo-package-prost-types-0.14.4: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 52)
+[   34.3s] start build      cargo-package-prost-types-0.14.4 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.3s] done  substitute cargo-src-rstest_macros-0.28.0 in 1.6s (expected 0.3s) [112/1275]
+[   34.4s] start substitute gfortran-15.3.0-libgcc (net) on daemon
+[   34.3s] done  substitute cargo-src-half-2.7.1 in 1.5s (expected 0.3s) [113/1275]
+[   34.4s] start substitute llvm-23.1.5 (net) on daemon
+[   34.3s] done  substitute cargo-src-rustls-webpki-0.103.16 in 1.7s (expected 0.3s) [114/1275]
+[   34.4s] start substitute harfbuzz-f5efbbe (net) on daemon
+[   34.4s] done  substitute cargo-src-logos-codegen-0.16.1 in 1.5s (expected 0.3s) [115/1275]
+[   34.4s] start substitute binutils-2.46-lib (net) on daemon
+[   34.4s] stop  cargo-package-h2-0.4.19 on daemon: it finished first on ssh-ng://callisto.tailaf2719.ts.net
+[   34.4s] done  build      cargo-package-h2-0.4.19 in 1.7s (expected 60.0s, staged in 1.0s: 2 copied in 0.1s, 1 substituted in 0.6s) [116/1275]
+place cargo-package-half-2.7.1: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+place cargo-package-logos-codegen-0.16.1: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 52)
+[   34.4s] start build      cargo-package-half-2.7.1 (1.0 cores) on daemon
+[   34.4s] start build      cargo-package-logos-codegen-0.16.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.4s] done  build      cargo-package-num-traits-0.2.19 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [117/1275]
+place cargo-package-rstest_macros-0.28.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 52)
+[   34.4s] start build      cargo-package-rstest_macros-0.28.0 (1.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.4s] done  substitute bash-5.3 in 0.4s (expected 0.9s) [118/1275]
+[   34.5s] start substitute musl-1.2.6 (net) on daemon
+[   34.4s] done  substitute protobuf-36.2 in 0.3s (expected 0.4s) [119/1275]
+[   34.5s] start substitute colour-2.3.7-data (net) on daemon
+[   34.4s] done  substitute openssl-3.5.9-dev in 0.2s (expected 0.4s) [120/1275]
+[   34.5s] start substitute libssh2-1.11.1-dev (net) on daemon
+[   34.4s] done  substitute cargo-src-cc-1.4.5 in 1.8s (expected 0.3s) [121/1275]
+[   34.5s] start substitute gettext-0.24.tar.gz (net) on daemon
+[   34.4s] done  substitute cargo-src-protox-parse-0.10.0 in 1.5s (expected 0.3s) [122/1275]
+[   34.5s] start substitute harfbuzz-11.0.0.tar.xz (net) on daemon
+[   34.4s] done  build      cargo-package-hashbrown-0.16.1 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [123/1275]
+place cargo-package-cc-1.4.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 40)
+[   34.5s] start build      cargo-package-cc-1.4.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.5s] done  substitute krb5-1.22.3-dev in 0.1s (expected 0.3s) [124/1275]
+[   34.5s] start substitute expand-response-params (net) on daemon
+[   34.5s] done  substitute gnused-4.2 in 0.2s (expected 0.4s) [125/1275]
+[   34.5s] start substitute iets-0.4.1 (net) on daemon
+[   34.5s] done  substitute gfortran-15.3.0-libgcc in 0.1s (expected 0.3s) [126/1275]
+[   34.5s] start substitute gfortran-15.3.0-lib (net) on daemon
+[   34.5s] done  substitute linux-headers-6.5.6 in 0.4s (expected 0.7s) [127/1275]
+[   34.5s] start substitute glibc-2.42 (net) on daemon
+[   34.5s] done  substitute colour-2.3.7-data in 0.0s (expected 0.3s) [128/1275]
+[   34.5s] start substitute coreutils-static-9.10 (net) on daemon
+[   34.5s] done  substitute curl-8.23.0 in 0.4s (expected 0.4s) [129/1275]
+[   34.6s] start substitute curl-8.23.0-bin (net) on daemon
+[   34.5s] done  substitute cargo-src-protox-0.10.0 in 1.5s (expected 0.3s) [130/1275]
+[   34.6s] start substitute coreutils-static-9.10 (net) on daemon
+[   34.6s] done  substitute expand-response-params in 0.0s (expected 0.3s) [131/1275]
+[   34.6s] start substitute wuffs-122037b39d577ec2db3fd7b2130e7b69ef6cc1807d68607a7c232c958315d381b5cd.tar.gz (net) on daemon
+[   34.6s] done  substitute libssh2-1.11.1-dev in 0.1s (expected 0.3s) [132/1275]
+[   34.6s] start substitute ed-1.22.5 (net) on daemon
+[   34.6s] done  build      cargo-package-rayon-core-1.13.0 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.2s) [133/1275]
+place cargo-package-itertools-0.14.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 48)
+[   34.6s] start build      cargo-package-itertools-0.14.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.6s] done  substitute curl-8.23.0-bin in 0.1s (expected 0.3s) [134/1275]
+[   34.6s] start substitute curl-8.23.0-dev (net) on daemon
+[   34.6s] done  substitute coreutils-static-9.10 in 0.1s (expected 0.5s) [135/1275]
+[   34.7s] start substitute binutils-static-2.46.0 (net) on daemon
+[   34.7s] done  build      cargo-package-tinyvec-1.13.3 in 0.5s (expected 0.3s) [136/1275]
+place cargo-package-protox-0.10.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 48)
+[   34.7s] start build      cargo-package-protox-0.10.0 (1.0 cores) on daemon
+[   34.7s] done  substitute ed-1.22.5 in 0.1s (expected 0.3s) [137/1275]
+[   34.7s] start substitute perl-5.42.3 (net) on daemon
+[   34.7s] done  build      rust-stable-with-std-2026-11-27 in 2.5s (expected 1.0s, staged in 0.9s: 7 copied in 0.1s, 1 substituted in 0.2s) [138/1275]
+[   34.7s] done  build      cargo-package-signal-hook-0.3.18 in 0.6s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [139/1275]
+place cargo-package-prost-build-0.14.4: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   34.7s] start build      cargo-package-prost-build-0.14.4 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.7s] done  substitute curl-8.23.0-dev in 0.1s (expected 0.3s) [140/1275]
+place cargo-src-wasm-bindgen-macro-0.2.126: *local=wait 0.0+ship 0.0+run 8.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 20.0 (slack 41)
+[   34.7s] start fetch      cargo-src-wasm-bindgen-macro-0.2.126 (net) on daemon
+[   34.7s] done  build      cargo-package-num-bigint-0.4.8 in 0.6s (expected 0.3s) [141/1275]
+place cargo-package-smallvec-1.16.6: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 48)
+[   34.8s] start build      cargo-package-smallvec-1.16.6 (1.0 cores) on daemon
+[   34.8s] done  build      cargo-package-prost-0.14.6 in 0.5s (expected 0.3s) [142/1275]
+place cargo-package-const-oid-0.10.2: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 48)
+[   34.8s] start build      cargo-package-const-oid-0.10.2 (1.0 cores) on daemon
+[   34.8s] done  substitute binutils-2.46-lib in 0.4s (expected 0.5s) [143/1275]
+place cargo-src-utf8-zero-0.8.1: *local=wait 0.0+ship 0.0+run 8.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 20.0 (slack 41)
+[   34.8s] start fetch      cargo-src-utf8-zero-0.8.1 (net) on daemon
+[   34.8s] done  build      cargo-package-prost-types-0.14.4 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.2s) [144/1275]
+place cargo-package-libbz2-rs-sys-0.2.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   34.8s] start build      cargo-package-libbz2-rs-sys-0.2.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.8s] done  build      cargo-package-pin-project-1.1.13 in 0.6s (expected 0.3s, staged in 0.2s: 2 copied in 0.1s, 1 substituted in 0.1s) [145/1275]
+place cargo-package-pulldown-cmark-to-cmark-22.0.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   34.9s] start build      cargo-package-pulldown-cmark-to-cmark-22.0.1 (1.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   34.9s] done  build      cargo-package-half-2.7.1 in 0.5s (expected 0.3s) [146/1275]
+place cargo-package-rstest-0.28.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   35.0s] start build      cargo-package-rstest-0.28.0 (1.0 cores) on daemon
+[   35.0s] done  build      cargo-package-winapi-i686-pc-windows-gnu-0.4.0 in 1.6s (expected 0.2s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [147/1275]
+place cargo-package-hybrid-array-0.4.15: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   35.0s] start build      cargo-package-hybrid-array-0.4.15 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   35.0s] done  build      clippy-stable-with-std-2026-11-27 in 2.7s (expected 1.0s, staged in 1.4s: 9 copied in 0.5s, 1 substituted in 0.1s) [148/1275]
+[   35.0s] done  substitute coreutils-static-9.10 in 0.4s (expected 0.5s) [149/1275]
+place cargo-src-crossbeam-epoch-0.9.21: *local=wait 0.0+ship 0.0+run 8.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 19.7 (slack 41)
+[   35.1s] start fetch      cargo-src-crossbeam-epoch-0.9.21 (net) on daemon
+[   35.1s] done  fetch      cargo-src-wasm-bindgen-macro-0.2.126 in 0.4s (expected 10.0s) [150/1275]
+[   35.2s] start substitute binutils-2.46 (net) on daemon
+[   35.2s] done  substitute bash-5.3 in 0.9s (expected 1.0s) [151/1275]
+[   35.2s] start substitute musl-1.2.6 (net) on daemon
+[   35.3s] done  fetch      cargo-src-utf8-zero-0.8.1 in 0.4s (expected 10.0s) [152/1275]
+[   35.3s] start substitute gnu-config-2024-01-01 (net) on daemon
+[   35.3s] done  substitute musl-1.2.6 in 0.9s (expected 0.5s) [153/1275]
+[   35.4s] start substitute gcc-15.3.0 (net) on daemon
+[   35.4s] done  substitute gnu-config-2024-01-01 in 0.1s (expected 0.3s) [154/1275]
+[   35.4s] start substitute gnutar-1.35 (net) on daemon
+[   35.4s] done  build      cargo-package-protox-0.10.0 in 0.7s (expected 0.3s) [155/1275]
+place cargo-package-wasm-bindgen-macro-0.2.126: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.6 (slack 85)
+[   35.4s] start build      cargo-package-wasm-bindgen-macro-0.2.126 (1.0 cores) on daemon
+[   35.5s] done  build      cargo-package-smallvec-1.16.6 in 0.7s (expected 0.3s) [156/1275]
+place cargo-package-utf8-zero-0.8.1: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.6 (slack 85)
+[   35.5s] start build      cargo-package-utf8-zero-0.8.1 (1.0 cores) on daemon
+[   35.5s] done  build      cargo-package-itertools-0.14.0 in 0.9s (expected 0.2s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.2s) [157/1275]
+[   35.5s] done  build      cargo-package-const-oid-0.10.2 in 0.8s (expected 0.3s) [158/1275]
+place cargo-package-prost-reflect-0.16.5: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 85)
+[   35.6s] start build      cargo-package-prost-reflect-0.16.5 (1.0 cores) on daemon
+[   35.6s] done  substitute iets-0.4.1 in 1.0s (expected 1.3s) [159/1275]
+[   35.6s] start substitute libexpat-a76b117 (net) on daemon
+[   35.6s] done  substitute gfortran-15.3.0-lib in 1.0s (expected 1.1s) [160/1275]
+[   35.7s] start substitute openblas-0.3.33 (net) on daemon
+[   35.6s] done  fetch      cargo-src-crossbeam-epoch-0.9.21 in 0.6s (expected 10.0s) [161/1275]
+[   35.7s] start substitute file-5.47 (net) on daemon
+[   35.7s] done  build      cargo-package-prost-build-0.14.4 in 1.0s (expected 0.3s, staged in 0.7s: 2 copied in 0.2s, 1 substituted in 0.2s) [162/1275]
+place cargo-package-crossbeam-epoch-0.9.21: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 55)
+place cargo-package-hyper-1.13.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 55)
+[   35.7s] start build      cargo-package-crossbeam-epoch-0.9.21 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   35.7s] start build      cargo-package-hyper-1.13.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   35.7s] done  build      cargo-package-hybrid-array-0.4.15 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [163/1275]
+place cargo-package-bitflags-2.13.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 55)
+[   35.8s] start build      cargo-package-bitflags-2.13.2 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   35.7s] done  build      cargo-package-libbz2-rs-sys-0.2.5 in 0.9s (expected 0.3s, staged in 0.6s: 2 copied in 0.0s, 1 substituted in 0.4s) [164/1275]
+place cargo-package-rustls-webpki-0.103.16: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 55)
+[   35.8s] start build      cargo-package-rustls-webpki-0.103.16 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   35.8s] done  substitute musl-1.2.6 in 0.5s (expected 0.5s) [165/1275]
+[   35.8s] start substitute findutils-4.10.0 (net) on daemon
+[   35.8s] done  build      cargo-package-rstest-0.28.0 in 0.9s (expected 0.3s) [166/1275]
+place cargo-package-protox-parse-0.10.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 75)
+[   35.8s] start build      cargo-package-protox-parse-0.10.0 (1.0 cores) on daemon
+[   35.9s] done  substitute gnutar-1.35 in 0.5s (expected 0.5s) [167/1275]
+[   35.9s] start substitute gnumake-4.4.1 (net) on daemon
+[   35.9s] done  substitute file-5.47 in 0.3s (expected 0.4s) [168/1275]
+[   36.0s] start substitute diffutils-3.12 (net) on daemon
+[   36.0s] done  substitute binutils-static-2.46.0 in 1.3s (expected 2.8s) [169/1275]
+[   36.0s] start substitute python3.13-pyflakes-3.4.0 (net) on daemon
+[   36.0s] done  substitute findutils-4.10.0 in 0.2s (expected 0.4s) [170/1275]
+[   36.0s] start substitute libedit-20251016-3.1 (net) on daemon
+[   36.1s] done  substitute python3.13-pyflakes-3.4.0 in 0.1s (expected 0.4s) [171/1275]
+[   36.1s] start substitute python3.13-pycodestyle-2.14.0 (net) on daemon
+[   36.1s] done  substitute diffutils-3.12 in 0.1s (expected 0.4s) [172/1275]
+[   36.1s] start substitute python3.13-mccabe-0.7.0 (net) on daemon
+[   36.1s] done  substitute libedit-20251016-3.1 in 0.1s (expected 0.3s) [173/1275]
+[   36.1s] start substitute patch-2.8 (net) on daemon
+[   36.1s] done  substitute python3.13-pycodestyle-2.14.0 in 0.1s (expected 0.3s) [174/1275]
+[   36.2s] start substitute patchelf-0.15.2 (net) on daemon
+[   36.2s] done  substitute python3.13-mccabe-0.7.0 in 0.1s (expected 0.3s) [175/1275]
+[   36.2s] start substitute gzip-1.14 (net) on daemon
+[   36.2s] done  substitute patch-2.8 in 0.1s (expected 0.3s) [176/1275]
+[   36.2s] start substitute xz-5.8.4-bin (net) on daemon
+[   36.2s] done  substitute glibc-2.42 in 2.2s (expected 1.1s) [177/1275]
+[   36.2s] start substitute gcc-15.3.0 (net) on daemon
+[   36.2s] done  substitute gnumake-4.4.1 in 0.3s (expected 0.4s) [178/1275]
+[   36.3s] start substitute bootstrap-stage0-glibc-minimal-bootstrap (net) on daemon
+[   36.2s] done  build      cargo-package-wasm-bindgen-macro-0.2.126 in 0.8s (expected 0.3s) [179/1275]
+place cargo-package-pulldown-cmark-0.13.4: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 58)
+[   36.3s] start build      cargo-package-pulldown-cmark-0.13.4 (1.0 cores) on daemon
+[   36.2s] done  substitute patchelf-0.15.2 in 0.1s (expected 0.3s) [180/1275]
+[   36.3s] start substitute bzip2-1.0.8-bin (net) on daemon
+[   36.3s] done  substitute gzip-1.14 in 0.1s (expected 0.3s) [181/1275]
+[   36.3s] start substitute update-autotools-gnu-config-scripts-hook (net) on daemon
+[   36.3s] done  build      cargo-package-utf8-zero-0.8.1 in 0.8s (expected 0.3s) [182/1275]
+place cargo-package-num-modular-0.6.5: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 58)
+[   36.4s] start build      cargo-package-num-modular-0.6.5 (1.0 cores) on daemon
+[   36.3s] done  substitute xz-5.8.4-bin in 0.1s (expected 0.3s) [183/1275]
+[   36.4s] start substitute die-hook (net) on daemon
+[   36.3s] done  substitute bootstrap-stage0-glibc-minimal-bootstrap in 0.1s (expected 0.3s) [184/1275]
+[   36.4s] start substitute zlib-1.3.2 (net) on daemon
+[   36.4s] done  substitute bzip2-1.0.8-bin in 0.0s (expected 0.3s) [185/1275]
+[   36.4s] start substitute ichormoon-gauntlet-0.1.0 (net) on daemon
+[   36.4s] done  substitute update-autotools-gnu-config-scripts-hook in 0.0s (expected 0.3s) [186/1275]
+[   36.5s] start substitute python3.13-flake8-7.3.0 (net) on daemon
+[   36.5s] done  substitute die-hook in 0.1s (expected 0.3s) [187/1275]
+[   36.5s] start substitute dash-0.5.13.3 (net) on daemon
+[   36.5s] done  substitute zlib-1.3.2 in 0.1s (expected 0.3s) [188/1275]
+[   36.5s] start substitute stdenv-linux (net) on daemon
+[   36.5s] done  substitute python3.13-flake8-7.3.0 in 0.1s (expected 0.3s) [189/1275]
+[   36.6s] start substitute tack-2.0.0 (net) on daemon
+[   36.5s] done  substitute dash-0.5.13.3 in 0.1s (expected 0.3s) [190/1275]
+[   36.6s] start substitute cargo-package-winapi-x86_64-pc-windows-gnu-0.4.0 (net) on daemon
+[   36.6s] done  substitute stdenv-linux in 0.1s (expected 0.3s) [191/1275]
+[   36.6s] start substitute cargo-package-windows-sys-0.52.0 (net) on daemon
+[   36.6s] done  build      cargo-package-prost-reflect-0.16.5 in 1.0s (expected 0.3s) [192/1275]
+place cargo-package-tokio-stream-0.1.19: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 58)
+[   36.7s] start build      cargo-package-tokio-stream-0.1.19 (1.0 cores) on daemon
+[   36.7s] done  build      cargo-package-protox-parse-0.10.0 in 0.8s (expected 0.3s) [193/1275]
+place cargo-package-bzip2-0.6.1: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 58)
+[   36.7s] start build      cargo-package-bzip2-0.6.1 (1.0 cores) on daemon
+[   36.7s] done  substitute glibc-2.42 in 2.2s (expected 0.9s) [194/1275]
+[   36.8s] start substitute gcc-15.2.0 (net) on daemon
+[   36.8s] done  substitute openblas-0.3.33 in 1.2s (expected 3.4s) [195/1275]
+[   37.0s] start substitute lapack-3 (net) on daemon
+[   36.8s] done  build      cargo-package-logos-codegen-0.16.1 in 2.4s (expected 0.3s, staged in 1.9s: 2 copied in 0.3s, 1 substituted in 1.5s) [196/1275]
+place cargo-package-tokio-util-0.7.19: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   37.0s] start build      cargo-package-tokio-util-0.7.19 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   36.8s] done  build      cargo-package-hyper-1.13.0 in 1.1s (expected 0.3s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.5s) [197/1275]
+place cargo-package-socket2-0.6.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+[   37.1s] start build      cargo-package-socket2-0.6.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   36.9s] done  build      cargo-package-crossbeam-epoch-0.9.21 in 1.1s (expected 0.3s, staged in 0.6s: 3 copied in 0.6s, 0 substituted in 0.0s) [198/1275]
+place add-flags.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 48)
+place setup-hook.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+place ensure-newer-sources-hook.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+place locales-setup-hook.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 2.0 (slack 48)
+[   37.2s] start build      add-flags.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      setup-hook.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      ensure-newer-sources-hook.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      locales-setup-hook.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   36.9s] done  build      cargo-package-rustix-1.1.6 in 2.6s (expected 0.3s, staged in 2.1s: 2 copied in 0.3s, 1 substituted in 1.7s) [199/1275]
+place catalog-legacy-uris.patch: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 48)
+place pytest-hook: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+place catalog-legacy-uris.patch: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+place 001-fix-rpath.patch: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 2.0 (slack 48)
+[   37.2s] start build      catalog-legacy-uris.patch (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      pytest-hook (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      catalog-legacy-uris.patch (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.2s] start build      001-fix-rpath.patch (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   36.9s] done  build      cargo-package-rstest_macros-0.28.0 in 2.5s (expected 0.3s, staged in 2.1s: 2 copied in 0.2s, 1 substituted in 1.9s) [200/1275]
+place builder.pl: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 48)
+place setup-hook.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 48)
+place remove-references-to: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+place cacert-blocklist.txt: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 48)
+[   37.3s] start build      builder.pl (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.3s] start build      setup-hook.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.3s] start build      remove-references-to (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.3s] start build      cacert-blocklist.txt (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.0s] done  substitute harfbuzz-11.0.0.tar.xz in 2.5s (expected 4.4s) [201/1275]
+[   37.3s] start substitute blas-3 (net) on daemon
+[   37.1s] done  build      cargo-package-libmimalloc-sys-0.1.49 in 2.8s (expected 0.3s, staged in 2.5s: 2 copied in 0.4s, 1 substituted in 2.1s) [202/1275]
+place cacert-extra-certificates-bundle.crt: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 40)
+place remove-hatch-plugins.patch: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.8 (slack 40)
+place kpsewhich: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 40)
+place exec: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.1+run 1.9 (slack 40)
+[   37.4s] start build      cacert-extra-certificates-bundle.crt (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.4s] start build      remove-hatch-plugins.patch (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.4s] start build      kpsewhich (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.4s] start build      exec (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   37.1s] done  build      cargo-package-syn-3.0.5 in 2.8s (expected 0.3s, staged in 2.5s: 2 copied in 0.4s, 1 substituted in 2.0s) [203/1275]
+[   37.1s] done  build      cargo-package-pulldown-cmark-to-cmark-22.0.1 in 2.2s (expected 0.3s, staged in 1.9s: 2 copied in 0.4s, 1 substituted in 0.7s) [204/1275]
+[   37.1s] done  build      cargo-package-bitflags-2.13.2 in 1.3s (expected 0.3s, staged in 1.0s: 2 copied in 0.4s, 1 substituted in 0.6s) [205/1275]
+[   37.1s] done  build      cargo-package-cc-1.4.5 in 2.6s (expected 0.2s, staged in 2.3s: 2 copied in 0.4s, 1 substituted in 1.8s) [206/1275]
+[   37.1s] done  substitute binutils-2.46 in 2.0s (expected 2.1s) [207/1275]
+[   37.6s] start substitute bootstrap-stage0-glibc-minimal-bootstrap (net) on daemon
+[   37.2s] done  build      cargo-package-pulldown-cmark-0.13.4 in 0.9s (expected 0.3s) [208/1275]
+[   37.3s] done  build      cargo-package-num-modular-0.6.5 in 0.9s (expected 0.3s) [209/1275]
+[   37.5s] done  build      cargo-package-tokio-stream-0.1.19 in 0.9s (expected 0.3s) [210/1275]
+[   37.6s] done  build      cargo-package-bzip2-0.6.1 in 0.8s (expected 0.3s) [211/1275]
+[   37.6s] done  substitute perl-5.42.3 in 2.9s (expected 3.1s) [212/1275]
+place nuke-refs: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 4.8+run 1.2 (slack 45)
+[   37.7s] start substitute binutils-wrapper-2.46 (net) on daemon
+[   37.7s] start build      nuke-refs (0.2 cores) on daemon
+[   37.6s] done  substitute gettext-0.24.tar.gz in 3.1s (expected 5.2s) [213/1275]
+place cargo-src-js-sys-0.3.103: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 44)
+[   37.7s] start fetch      cargo-src-js-sys-0.3.103 (net) on daemon
+[   37.8s] done  substitute source in 4.6s (expected 2.1s) [214/1275]
+[   37.8s] start substitute protobuf-36.2-debug (net) on daemon
+[   37.8s] done  substitute binutils-wrapper-2.46 in 0.1s (expected 0.3s) [215/1275]
+[   37.9s] start substitute protobuf-36.2-debug (net) on daemon
+[   37.8s] done  substitute bootstrap-stage0-glibc-minimal-bootstrap in 0.2s (expected 0.3s) [216/1275]
+[   37.9s] start substitute zlib-1.3.2 (net) on daemon
+[   37.8s] done  substitute cargo-package-windows-sys-0.52.0 in 1.2s (expected 1.0s) [217/1275]
+place cargo-src-litrs-1.0.0: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 44)
+[   37.9s] start fetch      cargo-src-litrs-1.0.0 (net) on daemon
+[   37.9s] done  substitute tack-2.0.0 in 1.4s (expected 0.3s) [218/1275]
+place cargo-src-wasm-bindgen-macro-support-0.2.126: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 44)
+[   38.0s] start fetch      cargo-src-wasm-bindgen-macro-support-0.2.126 (net) on daemon
+[   38.1s] done  fetch      cargo-src-js-sys-0.3.103 in 0.4s (expected 0.6s) [219/1275]
+place cargo-package-js-sys-0.3.103: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.4 (slack 75)
+[   38.2s] start substitute binutils-static-2.46.0 (net) on daemon
+[   38.2s] start build      cargo-package-js-sys-0.3.103 (1.0 cores) on daemon
+[   38.2s] done  substitute zlib-1.3.2 in 0.3s (expected 0.3s) [220/1275]
+[   38.2s] start substitute compiler-rt-libc-23.1.5 (net) on daemon
+[   38.2s] done  substitute cargo-package-winapi-x86_64-pc-windows-gnu-0.4.0 in 1.6s (expected 1.0s) [221/1275]
+[   38.2s] start substitute cargo-package-windows-sys-0.61.2 (net) on daemon
+[   38.2s] done  fetch      cargo-src-litrs-1.0.0 in 0.3s (expected 0.6s) [222/1275]
+place cargo-package-litrs-1.0.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.4 (slack 96)
+[   38.3s] start substitute JetBrainsMono-2.304.tar.gz (net) on daemon
+[   38.3s] start build      cargo-package-litrs-1.0.0 (1.0 cores) on daemon
+[   38.3s] done  build      nuke-refs in 0.5s (expected 1.0s) [223/1275]
+[   38.3s] done  fetch      cargo-src-wasm-bindgen-macro-support-0.2.126 in 0.3s (expected 0.6s) [224/1275]
+place cargo-package-wasm-bindgen-macro-support-0.2.126: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.4 (slack 96)
+[   38.3s] start substitute breakpad-b99f444ba5f6b98cac261cbb391d8766b34a5918.tar.gz (net) on daemon
+[   38.3s] start build      cargo-package-wasm-bindgen-macro-support-0.2.126 (1.0 cores) on daemon
+[   38.7s] done  build      cargo-package-js-sys-0.3.103 in 0.5s (expected 0.3s) [225/1275]
+[   38.7s] done  substitute cargo-package-windows-sys-0.61.2 in 0.5s (expected 1.2s) [226/1275]
+[   38.7s] start substitute cargo-package-windows-sys-0.59.0 (net) on daemon
+[   38.8s] done  build      cargo-package-wasm-bindgen-macro-support-0.2.126 in 0.5s (expected 0.3s) [227/1275]
+[   38.8s] done  build      cargo-package-litrs-1.0.0 in 0.5s (expected 0.3s) [228/1275]
+[   39.2s] done  substitute compiler-rt-libc-23.1.5 in 1.1s (expected 1.3s) [229/1275]
+place cargo-src-unicode-general-category-1.1.0: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 57)
+[   39.3s] start fetch      cargo-src-unicode-general-category-1.1.0 (net) on daemon
+[   39.3s] done  substitute libexpat-a76b117 in 3.6s (expected 3.2s) [230/1275]
+place cargo-src-memmap2-0.9.11: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 57)
+[   39.3s] start fetch      cargo-src-memmap2-0.9.11 (net) on daemon
+[   39.3s] done  substitute JetBrainsMono-2.304.tar.gz in 1.0s (expected 2.6s) [231/1275]
+place cargo-src-signal-hook-mio-0.2.5: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 57)
+[   39.3s] start fetch      cargo-src-signal-hook-mio-0.2.5 (net) on daemon
+[   39.3s] done  build      cargo-package-rustls-webpki-0.103.16 in 3.5s (expected 0.2s, staged in 3.2s: 2 copied in 0.2s, 1 substituted in 2.9s) [232/1275]
+[   39.3s] done  substitute wuffs-122037b39d577ec2db3fd7b2130e7b69ef6cc1807d68607a7c232c958315d381b5cd.tar.gz in 4.8s (expected 2.9s) [233/1275]
+place cargo-src-flate2-1.1.11: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 55)
+[   39.4s] start fetch      cargo-src-flate2-1.1.11 (net) on daemon
+[   39.6s] done  substitute blas-3 in 2.2s (expected 3.7s) [234/1275]
+place cargo-src-hegeltest-c-0.53.3: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 55)
+[   39.6s] start fetch      cargo-src-hegeltest-c-0.53.3 (net) on daemon
+[   39.9s] done  substitute binutils-static-2.46.0 in 1.7s (expected 2.1s) [235/1275]
+place cargo-src-lz4_flex-0.14.2: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 55)
+[   39.9s] start fetch      cargo-src-lz4_flex-0.14.2 (net) on daemon
+[   40.0s] done  substitute breakpad-b99f444ba5f6b98cac261cbb391d8766b34a5918.tar.gz in 1.7s (expected 2.6s) [236/1275]
+place cargo-src-crc32fast-1.5.6: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 55)
+[   40.0s] start fetch      cargo-src-crc32fast-1.5.6 (net) on daemon
+[   40.1s] done  fetch      cargo-src-flate2-1.1.11 in 0.7s (expected 0.4s) [237/1275]
+place cargo-src-icu_properties-2.4.0: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 60)
+place cargo-package-flate2-1.1.11: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.3 (slack 61)
+[   40.1s] start fetch      cargo-src-icu_properties-2.4.0 (net) on daemon
+[   40.1s] start build      cargo-package-flate2-1.1.11 (1.0 cores) on daemon
+[   40.1s] done  substitute harfbuzz-f5efbbe in 5.7s (expected 6.4s) [238/1275]
+place cargo-src-twox-hash-2.1.5: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 60)
+[   40.1s] start fetch      cargo-src-twox-hash-2.1.5 (net) on daemon
+[   40.2s] done  fetch      cargo-src-memmap2-0.9.11 in 0.9s (expected 0.4s) [239/1275]
+place cargo-src-icu_locale_core-2.4.0: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.8 (slack 54)
+place cargo-package-memmap2-0.9.11: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.3 (slack 54)
+[   40.2s] start fetch      cargo-src-icu_locale_core-2.4.0 (net) on daemon
+[   40.2s] start build      cargo-package-memmap2-0.9.11 (1.0 cores) on daemon
+[   40.2s] done  substitute llvm-23.1.5 in 5.8s (expected 7.4s) [240/1275]
+place cargo-src-hegeltest-0.54.3: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.8 (slack 54)
+[   40.3s] start fetch      cargo-src-hegeltest-0.54.3 (net) on daemon
+[   40.2s] done  fetch      cargo-src-unicode-general-category-1.1.0 in 0.9s (expected 0.4s) [241/1275]
+place cargo-src-icu_properties_data-2.4.0: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 47)
+place cargo-package-unicode-general-category-1.1.0: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.3 (slack 48)
+[   40.3s] start fetch      cargo-src-icu_properties_data-2.4.0 (net) on daemon
+[   40.3s] start build      cargo-package-unicode-general-category-1.1.0 (1.0 cores) on daemon
+[   40.2s] done  fetch      cargo-src-signal-hook-mio-0.2.5 in 0.9s (expected 0.4s) [242/1275]
+place cargo-src-toml-1.2.3+spec-1.1.0: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 47)
+place cargo-package-signal-hook-mio-0.2.5: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.3 (slack 48)
+[   40.3s] start fetch      cargo-src-toml-1.2.3+spec-1.1.0 (net) on daemon
+[   40.3s] start build      cargo-package-signal-hook-mio-0.2.5 (1.0 cores) on daemon
+[   40.3s] done  fetch      cargo-src-hegeltest-c-0.53.3 in 0.7s (expected 0.4s) [243/1275]
+place cargo-src-toml_writer-1.2.0+spec-1.1.0: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.9 (slack 47)
+place cargo-package-hegeltest-c-0.53.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.3 (slack 48)
+[   40.3s] start fetch      cargo-src-toml_writer-1.2.0+spec-1.1.0 (net) on daemon
+[   40.3s] start build      cargo-package-hegeltest-c-0.53.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   40.5s] done  fetch      cargo-src-lz4_flex-0.14.2 in 0.6s (expected 0.4s) [244/1275]
+place cargo-src-constant_time_eq-0.6.2: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.9 (slack 47)
+place cargo-package-lz4_flex-0.14.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.4 (slack 48)
+[   40.6s] start fetch      cargo-src-constant_time_eq-0.6.2 (net) on daemon
+[   40.6s] start build      cargo-package-lz4_flex-0.14.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   40.6s] done  fetch      cargo-src-crc32fast-1.5.6 in 0.6s (expected 0.4s) [245/1275]
+place cargo-src-hegeltest-macros-0.54.3: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 47)
+place cargo-package-crc32fast-1.5.6: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.4 (slack 48)
+[   40.7s] start fetch      cargo-src-hegeltest-macros-0.54.3 (net) on daemon
+[   40.7s] start build      cargo-package-crc32fast-1.5.6 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   40.7s] done  substitute lapack-3 in 3.7s (expected 4.5s) [246/1275]
+place cargo-src-icu_provider-2.4.0: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.2 (slack 47)
+[   40.7s] start fetch      cargo-src-icu_provider-2.4.0 (net) on daemon
+[   40.7s] done  fetch      cargo-src-icu_locale_core-2.4.0 in 0.5s (expected 0.8s) [247/1275]
+place cargo-src-zerovec-0.11.9: *local=wait 0.0+ship 0.0+run 0.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 49)
+place cargo-package-icu_locale_core-2.4.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 50)
+[   40.8s] start fetch      cargo-src-zerovec-0.11.9 (net) on daemon
+[   40.8s] start build      cargo-package-icu_locale_core-2.4.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   40.8s] done  fetch      cargo-src-icu_properties-2.4.0 in 0.7s (expected 0.6s) [248/1275]
+place cargo-src-itoa-1.0.19: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.3 (slack 49)
+place cargo-package-icu_properties-2.4.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 50)
+[   40.9s] start fetch      cargo-src-itoa-1.0.19 (net) on daemon
+[   40.9s] start build      cargo-package-icu_properties-2.4.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   40.9s] done  fetch      cargo-src-twox-hash-2.1.5 in 0.8s (expected 0.6s) [249/1275]
+place cargo-src-rawzip-0.5.3: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.6 (slack 49)
+[   41.0s] start fetch      cargo-src-rawzip-0.5.3 (net) on daemon
+[   41.0s] done  fetch      cargo-src-toml-1.2.3+spec-1.1.0 in 0.7s (expected 1.0s) [250/1275]
+place cargo-src-zerovec-derive-0.11.7: *local=wait 0.0+ship 0.0+run 0.7 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.6 (slack 49)
+[   41.1s] start fetch      cargo-src-zerovec-derive-0.11.7 (net) on daemon
+[   41.1s] done  fetch      cargo-src-icu_properties_data-2.4.0 in 0.8s (expected 0.9s) [251/1275]
+place cargo-src-tinystr-0.8.5: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.6 (slack 49)
+[   41.1s] start fetch      cargo-src-tinystr-0.8.5 (net) on daemon
+[   41.2s] done  fetch      cargo-src-hegeltest-0.54.3 in 0.9s (expected 0.8s) [252/1275]
+place cargo-src-yoke-0.8.4: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.8 (slack 49)
+[   41.2s] start fetch      cargo-src-yoke-0.8.4 (net) on daemon
+[   41.2s] done  build      cargo-package-socket2-0.6.5 in 4.1s (expected 0.3s, staged in 3.6s: 2 copied in 0.2s, 1 substituted in 1.8s) [253/1275]
+place cargo-package-twox-hash-2.1.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 50)
+[   41.2s] start build      cargo-package-twox-hash-2.1.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.2s] done  build      cargo-package-tokio-util-0.7.19 in 4.2s (expected 0.3s, staged in 3.7s: 2 copied in 0.1s, 1 substituted in 3.3s) [254/1275]
+place cargo-package-hegeltest-0.54.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 50)
+[   41.3s] start build      cargo-package-hegeltest-0.54.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.5s] done  fetch      cargo-src-hegeltest-macros-0.54.3 in 0.8s (expected 0.8s) [255/1275]
+place cargo-src-webpki-roots-1.0.12: *local=wait 0.0+ship 0.0+run 0.8 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.8 (slack 49)
+[   41.5s] start fetch      cargo-src-webpki-roots-1.0.12 (net) on daemon
+[   41.5s] done  fetch      cargo-src-toml_writer-1.2.0+spec-1.1.0 in 1.2s (expected 0.9s) [256/1275]
+place cargo-src-serde_spanned-1.1.3: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.2 (slack 49)
+[   41.6s] start fetch      cargo-src-serde_spanned-1.1.3 (net) on daemon
+[   41.5s] done  fetch      cargo-src-constant_time_eq-0.6.2 in 0.9s (expected 0.8s) [257/1275]
+place cargo-src-rustls-0.23.47: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.1 (slack 49)
+[   41.6s] start fetch      cargo-src-rustls-0.23.47 (net) on daemon
+[   41.5s] done  build      cargo-package-flate2-1.1.11 in 1.4s (expected 0.3s) [258/1275]
+place cargo-package-icu_properties_data-2.4.0: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.6 (slack 50)
+[   41.6s] start build      cargo-package-icu_properties_data-2.4.0 (1.0 cores) on daemon
+[   41.5s] done  build      cargo-package-lz4_flex-0.14.2 in 1.0s (expected 0.3s, staged in 0.7s: 3 copied in 0.4s, 0 substituted in 0.0s) [259/1275]
+place cargo-package-toml-1.2.3+spec-1.1.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 50)
+[   41.7s] start build      cargo-package-toml-1.2.3+spec-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.6s] done  substitute cargo-package-windows-sys-0.59.0 in 2.7s (expected 1.4s) [260/1275]
+place cargo-src-icu_normalizer_data-2.4.0: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.1 (slack 49)
+[   41.7s] start fetch      cargo-src-icu_normalizer_data-2.4.0 (net) on daemon
+[   41.6s] done  build      cargo-package-crc32fast-1.5.6 in 0.9s (expected 0.3s, staged in 0.6s: 3 copied in 0.4s, 0 substituted in 0.0s) [261/1275]
+place cargo-package-toml_writer-1.2.0+spec-1.1.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   41.7s] start build      cargo-package-toml_writer-1.2.0+spec-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.6s] done  build      cargo-package-memmap2-0.9.11 in 1.4s (expected 0.3s) [262/1275]
+place cargo-package-constant_time_eq-0.6.2: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.6 (slack 82)
+[   41.7s] start build      cargo-package-constant_time_eq-0.6.2 (1.0 cores) on daemon
+[   41.6s] done  build      cargo-package-icu_locale_core-2.4.0 in 0.9s (expected 0.3s, staged in 0.6s: 3 copied in 0.3s, 0 substituted in 0.0s) [263/1275]
+place cargo-package-hegeltest-macros-0.54.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   41.7s] start build      cargo-package-hegeltest-macros-0.54.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.6s] done  fetch      cargo-src-zerovec-0.11.9 in 0.9s (expected 0.7s) [264/1275]
+place cargo-src-windows-link-0.101.0: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.0 (slack 81)
+[   41.8s] start fetch      cargo-src-windows-link-0.101.0 (net) on daemon
+[   41.7s] done  fetch      cargo-src-icu_provider-2.4.0 in 0.9s (expected 0.8s) [265/1275]
+place cargo-src-blake3-1.8.9: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.0 (slack 81)
+[   41.8s] start fetch      cargo-src-blake3-1.8.9 (net) on daemon
+[   41.8s] done  build      cargo-package-twox-hash-2.1.5 in 0.6s (expected 0.3s, staged in 0.2s: 3 copied in 0.1s, 0 substituted in 0.0s) [266/1275]
+place cargo-package-icu_provider-2.4.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   41.8s] start build      cargo-package-icu_provider-2.4.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.9s] done  build      cargo-package-icu_properties-2.4.0 in 1.0s (expected 0.3s, staged in 0.6s: 3 copied in 0.4s, 0 substituted in 0.0s) [267/1275]
+place cargo-package-zerovec-0.11.9: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   41.9s] start build      cargo-package-zerovec-0.11.9 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   41.9s] done  build      cargo-package-signal-hook-mio-0.2.5 in 1.6s (expected 0.3s) [268/1275]
+[   41.9s] done  fetch      cargo-src-zerovec-derive-0.11.7 in 0.9s (expected 0.8s) [269/1275]
+place cargo-src-brotli-decompressor-6.4.1: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.0 (slack 81)
+place cargo-package-zerovec-derive-0.11.7: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.6 (slack 82)
+[   42.0s] start fetch      cargo-src-brotli-decompressor-6.4.1 (net) on daemon
+[   42.0s] start build      cargo-package-zerovec-derive-0.11.7 (1.0 cores) on daemon
+[   41.9s] done  fetch      cargo-src-tinystr-0.8.5 in 0.8s (expected 0.9s) [270/1275]
+place cargo-src-lzma-rust2-0.26.0: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.9 (slack 81)
+[   42.0s] start fetch      cargo-src-lzma-rust2-0.26.0 (net) on daemon
+[   41.9s] done  fetch      cargo-src-itoa-1.0.19 in 1.1s (expected 0.8s) [271/1275]
+place cargo-src-icu_normalizer-2.4.0: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.1 (slack 81)
+[   42.0s] start fetch      cargo-src-icu_normalizer-2.4.0 (net) on daemon
+[   42.0s] done  fetch      cargo-src-rawzip-0.5.3 in 1.0s (expected 0.8s) [272/1275]
+place cargo-src-toml_parser-1.1.7+spec-1.1.0: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.2 (slack 81)
+[   42.0s] start fetch      cargo-src-toml_parser-1.1.7+spec-1.1.0 (net) on daemon
+[   42.1s] done  build      cargo-package-unicode-general-category-1.1.0 in 1.8s (expected 0.3s) [273/1275]
+place cargo-package-itoa-1.0.19: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.8 (slack 82)
+[   42.1s] start build      cargo-package-itoa-1.0.19 (1.0 cores) on daemon
+[   42.2s] done  build      cargo-package-hegeltest-0.54.3 in 0.9s (expected 0.3s, staged in 0.5s: 3 copied in 0.3s, 0 substituted in 0.0s) [274/1275]
+place cargo-package-rawzip-0.5.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   42.2s] start build      cargo-package-rawzip-0.5.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.3s] done  fetch      cargo-src-yoke-0.8.4 in 1.1s (expected 1.0s) [275/1275]
+place cargo-src-icu_collections-2.4.0: *local=wait 0.0+ship 0.0+run 1.0 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 2.3 (slack 81)
+[   42.3s] start fetch      cargo-src-icu_collections-2.4.0 (net) on daemon
+[   42.4s] done  build      cargo-package-toml-1.2.3+spec-1.1.0 in 0.7s (expected 0.3s, staged in 0.4s: 3 copied in 0.3s, 0 substituted in 0.0s) [276/1275]
+place cargo-package-tinystr-0.8.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   42.4s] start build      cargo-package-tinystr-0.8.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.4s] done  build      cargo-package-toml_writer-1.2.0+spec-1.1.0 in 0.7s (expected 0.3s, staged in 0.3s: 3 copied in 0.2s, 0 substituted in 0.0s) [277/1275]
+place cargo-package-yoke-0.8.4: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   42.4s] start build      cargo-package-yoke-0.8.4 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.4s] done  build      cargo-package-hegeltest-macros-0.54.3 in 0.6s (expected 0.3s, staged in 0.3s: 3 copied in 0.1s, 0 substituted in 0.0s) [278/1275]
+[   42.4s] done  fetch      cargo-src-icu_normalizer_data-2.4.0 in 0.7s (expected 1.1s) [279/1275]
+place cargo-src-windows-sys-0.101.0: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.8 (slack 81)
+place cargo-package-icu_normalizer_data-2.4.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 1.1+run 0.5 (slack 82)
+[   42.4s] start fetch      cargo-src-windows-sys-0.101.0 (net) on daemon
+[   42.4s] start build      cargo-package-icu_normalizer_data-2.4.0 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.5s] done  build      cargo-package-icu_provider-2.4.0 in 0.7s (expected 0.3s, staged in 0.3s: 3 copied in 0.1s, 0 substituted in 0.0s) [280/1275]
+[   42.5s] done  substitute brotli-cfa184a in 8.3s (expected 8.2s) [281/1275]
+place cargo-src-toml_datetime-1.1.3+spec-1.1.0: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.8 (slack 81)
+[   42.5s] start fetch      cargo-src-toml_datetime-1.1.3+spec-1.1.0 (net) on daemon
+[   42.7s] done  build      cargo-package-hegeltest-c-0.53.3 in 2.3s (expected 0.3s, staged in 1.9s: 3 copied in 1.8s, 0 substituted in 0.0s) [282/1275]
+[   42.7s] done  fetch      cargo-src-serde_spanned-1.1.3 in 1.1s (expected 1.2s) [283/1275]
+place cargo-package-serde_spanned-1.1.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.4 (slack 66)
+[   42.7s] start substitute xgcc-15.3.0-lib (net) on daemon
+[   42.7s] start build      cargo-package-serde_spanned-1.1.3 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.8s] done  fetch      cargo-src-rustls-0.23.47 in 1.2s (expected 1.1s) [284/1275]
+[   42.9s] start substitute attr-2.5.2 (net) on daemon
+[   42.9s] done  build      cargo-package-tinystr-0.8.5 in 0.5s (expected 0.3s, staged in 0.2s: 3 copied in 0.0s, 0 substituted in 0.0s) [285/1275]
+place cargo-package-rustls-0.23.47: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.4 (slack 66)
+[   42.9s] start build      cargo-package-rustls-0.23.47 (1.4 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.9s] done  fetch      cargo-src-webpki-roots-1.0.12 in 1.3s (expected 1.0s) [286/1275]
+[   42.9s] start substitute cargo-package-ring-0.17.14 (net) on daemon
+[   42.9s] done  build      cargo-package-rawzip-0.5.3 in 0.7s (expected 0.3s, staged in 0.3s: 3 copied in 0.2s, 0 substituted in 0.0s) [287/1275]
+place cargo-package-webpki-roots-1.0.12: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.4 (slack 66)
+[   42.9s] start build      cargo-package-webpki-roots-1.0.12 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   42.9s] done  build      cargo-package-yoke-0.8.4 in 0.5s (expected 0.3s, staged in 0.2s: 3 copied in 0.1s, 0 substituted in 0.0s) [288/1275]
+[   42.9s] done  build      cargo-package-icu_normalizer_data-2.4.0 in 0.5s (expected 0.3s, staged in 0.2s: 3 copied in 0.1s, 0 substituted in 0.0s) [289/1275]
+[   43.0s] done  fetch      cargo-src-windows-link-0.101.0 in 1.2s (expected 1.1s) [290/1275]
+place cargo-package-windows-link-0.101.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.3 (slack 66)
+[   43.0s] start substitute cargo-package-linux-raw-sys-0.12.1 (net) on daemon
+[   43.0s] start build      cargo-package-windows-link-0.101.0 (1.8 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.0s] done  fetch      cargo-src-blake3-1.8.9 in 1.2s (expected 1.1s) [291/1275]
+[   43.1s] start substitute cargo-package-windows_i686_gnu-0.52.6 (net) on daemon
+[   43.1s] done  build      cargo-package-serde_spanned-1.1.3 in 0.4s (expected 0.3s, staged in 0.1s: 3 copied in 0.1s, 0 substituted in 0.0s) [292/1275]
+place cargo-package-blake3-1.8.9: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.3 (slack 66)
+[   43.1s] start build      cargo-package-blake3-1.8.9 (1.9 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.1s] done  substitute attr-2.5.2 in 0.3s (expected 0.3s) [293/1275]
+[   43.1s] start substitute cargo-package-windows_i686_msvc-0.52.6 (net) on daemon
+[   43.2s] done  fetch      cargo-src-brotli-decompressor-6.4.1 in 1.2s (expected 1.1s) [294/1275]
+[   43.2s] start substitute gmp-with-cxx-6.3.0 (net) on daemon
+[   43.3s] done  fetch      cargo-src-icu_normalizer-2.4.0 in 1.3s (expected 1.1s) [295/1275]
+[   43.3s] start substitute cargo-package-windows_x86_64_gnu-0.52.6 (net) on daemon
+[   43.3s] done  fetch      cargo-src-lzma-rust2-0.26.0 in 1.3s (expected 1.0s) [296/1275]
+[   43.3s] start substitute cargo-package-windows_aarch64_msvc-0.52.6 (net) on daemon
+[   43.3s] done  build      cargo-package-zerovec-0.11.9 in 1.4s (expected 0.3s, staged in 1.2s: 3 copied in 0.2s, 0 substituted in 0.0s) [297/1275]
+place cargo-package-brotli-decompressor-6.4.1: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.3 (slack 66)
+[   43.3s] start build      cargo-package-brotli-decompressor-6.4.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.4s] done  fetch      cargo-src-toml_parser-1.1.7+spec-1.1.0 in 1.4s (expected 1.1s) [298/1275]
+[   43.4s] start substitute cargo-package-windows_x86_64_msvc-0.52.6 (net) on daemon
+[   43.4s] done  build      cargo-package-webpki-roots-1.0.12 in 0.5s (expected 0.2s, staged in 0.2s: 3 copied in 0.2s, 0 substituted in 0.0s) [299/1275]
+[   43.4s] done  build      cargo-package-rustls-0.23.47 in 0.5s (expected 0.2s, staged in 0.2s: 3 copied in 0.2s, 0 substituted in 0.0s) [300/1275]
+place cargo-package-lzma-rust2-0.26.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.3 (slack 66)
+[   43.4s] start build      cargo-package-lzma-rust2-0.26.0 (1.8 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.5s] done  build      cargo-package-blake3-1.8.9 in 0.4s (expected 0.2s, staged in 0.1s: 3 copied in 0.1s, 0 substituted in 0.0s) [301/1275]
+place cargo-package-icu_normalizer-2.4.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.3 (slack 66)
+[   43.5s] start build      cargo-package-icu_normalizer-2.4.0 (1.9 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.6s] done  substitute gmp-with-cxx-6.3.0 in 0.4s (expected 0.4s) [302/1275]
+[   43.6s] start substitute cargo-package-petgraph-0.8.3 (net) on daemon
+[   43.6s] done  substitute xgcc-15.3.0-lib in 0.8s (expected 1.2s) [303/1275]
+[   43.6s] start substitute xgcc-15.2.0-lib (net) on daemon
+[   43.6s] done  fetch      cargo-src-icu_collections-2.4.0 in 1.3s (expected 1.2s) [304/1275]
+[   43.6s] start substitute acl-2.3.2 (net) on daemon
+[   43.7s] done  substitute acl-2.3.2 in 0.1s (expected 0.3s) [305/1275]
+[   43.7s] start substitute cargo-src-toml_writer-1.1.2+spec-1.1.0 (net) on daemon
+[   43.8s] done  substitute gcc-15.3.0 in 9.7s (expected 19.5s) [306/1275]
+[   43.8s] start substitute gcc-wrapper-15.3.0 (net) on daemon
+[   43.8s] done  fetch      cargo-src-toml_datetime-1.1.3+spec-1.1.0 in 1.2s (expected 1.0s) [307/1275]
+[   43.8s] start substitute cargo-src-bitflags-1.3.2 (net) on daemon
+[   43.8s] done  substitute cargo-src-toml_writer-1.1.2+spec-1.1.0 in 0.1s (expected 0.3s) [308/1275]
+[   43.8s] start substitute cargo-src-schannel-0.1.29 (net) on daemon
+[   43.8s] done  substitute gcc-wrapper-15.3.0 in 0.1s (expected 0.3s) [309/1275]
+[   43.8s] start substitute make-binary-wrapper-hook (net) on daemon
+[   43.9s] done  substitute cargo-src-bitflags-1.3.2 in 0.1s (expected 0.3s) [310/1275]
+[   43.9s] start substitute cargo-src-time-macros-0.2.32 (net) on daemon
+[   43.9s] done  substitute cargo-package-ring-0.17.14 in 1.0s (expected 0.7s) [311/1275]
+[   43.9s] start substitute cargo-src-sha2-0.11.3 (net) on daemon
+[   43.9s] done  substitute make-binary-wrapper-hook in 0.0s (expected 0.3s) [312/1275]
+place pythoncheck.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.4+run 1.8 (slack 36)
+place pythoncheck.sh: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.4+run 1.9 (slack 36)
+[   43.9s] start build      pythoncheck.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.9s] start build      pythoncheck.sh (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   43.9s] start substitute cargo-src-futures-channel-0.3.34 (net) on daemon
+[   43.9s] done  build      cargo-package-itoa-1.0.19 in 1.8s (expected 0.4s) [313/1275]
+place cargo-package-toml_parser-1.1.7+spec-1.1.0: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 0.6 (slack 59)
+[   43.9s] start build      cargo-package-toml_parser-1.1.7+spec-1.1.0 (1.0 cores) on daemon
+[   43.9s] done  substitute cargo-src-time-macros-0.2.32 in 0.0s (expected 0.3s) [314/1275]
+[   43.9s] start substitute cargo-src-async-trait-0.1.92 (net) on daemon
+[   43.9s] done  substitute cargo-src-sha2-0.11.3 in 0.0s (expected 0.3s) [315/1275]
+[   44.0s] start substitute cargo-src-find-msvc-tools-0.1.12 (net) on daemon
+[   44.0s] done  substitute cargo-src-futures-channel-0.3.34 in 0.1s (expected 0.3s) [316/1275]
+[   44.0s] start substitute cargo-src-num-complex-0.4.6 (net) on daemon
+[   44.0s] done  fetch      cargo-src-windows-sys-0.101.0 in 1.6s (expected 1.0s) [317/1275]
+[   44.0s] start substitute cargo-src-pin-project-internal-1.1.13 (net) on daemon
+[   44.0s] done  build      cargo-package-constant_time_eq-0.6.2 in 2.3s (expected 0.3s) [318/1275]
+place cargo-package-time-macros-0.2.32: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 59)
+[   44.0s] start build      cargo-package-time-macros-0.2.32 (1.0 cores) on daemon
+[   44.0s] done  build      cargo-package-windows-link-0.101.0 in 1.0s (expected 0.2s, staged in 0.7s: 3 copied in 0.6s, 0 substituted in 0.0s) [319/1275]
+place cargo-package-futures-channel-0.3.34: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 59)
+[   44.1s] start build      cargo-package-futures-channel-0.3.34 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   44.0s] done  substitute cargo-src-schannel-0.1.29 in 0.2s (expected 0.3s) [320/1275]
+[   44.1s] start substitute cargo-src-tokio-rustls-0.26.6 (net) on daemon
+[   44.0s] done  build      cargo-package-icu_properties_data-2.4.0 in 2.4s (expected 0.3s) [321/1275]
+place cargo-package-sha2-0.11.3: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.9 (slack 59)
+[   44.1s] start build      cargo-package-sha2-0.11.3 (1.0 cores) on daemon
+[   44.0s] done  substitute cargo-package-linux-raw-sys-0.12.1 in 1.0s (expected 0.6s) [322/1275]
+[   44.1s] start substitute cargo-src-dashu-base-0.6.1 (net) on daemon
+[   44.0s] done  build      cargo-package-zerovec-derive-0.11.7 in 2.1s (expected 0.3s) [323/1275]
+place cargo-package-icu_collections-2.4.0: *local=wait 0.0+ship 0.0+run 0.5 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 21.3+run 1.0 (slack 91)
+[   44.1s] start build      cargo-package-icu_collections-2.4.0 (1.0 cores) on daemon
+[   44.1s] done  substitute cargo-package-windows_i686_gnu-0.52.6 in 1.0s (expected 0.6s) [324/1275]
+[   44.1s] start substitute cargo-src-digest-0.11.3 (net) on daemon
+[   44.1s] done  substitute cargo-src-async-trait-0.1.92 in 0.1s (expected 0.3s) [325/1275]
+[   44.1s] start substitute cargo-src-jobserver-0.1.35 (net) on daemon
+[   44.1s] done  substitute cargo-package-windows_i686_msvc-0.52.6 in 1.0s (expected 0.6s) [326/1275]
+[   44.1s] start substitute cargo-src-logos-0.16.1 (net) on daemon
+[   44.2s] done  substitute cargo-package-windows_aarch64_msvc-0.52.6 in 0.9s (expected 0.5s) [327/1275]
+[   44.2s] start substitute cargo-src-unicase-2.9.0 (net) on daemon
+[   44.2s] done  substitute cargo-package-windows_x86_64_msvc-0.52.6 in 0.8s (expected 0.5s) [328/1275]
+[   44.2s] start substitute cargo-src-rand_core-0.9.5 (net) on daemon
+[   44.2s] done  substitute cargo-package-windows_x86_64_gnu-0.52.6 in 0.9s (expected 0.6s) [329/1275]
+[   44.2s] start substitute cargo-src-convert_case-0.10.0 (net) on daemon
+[   44.2s] done  substitute cargo-src-dashu-base-0.6.1 in 0.1s (expected 0.3s) [330/1275]
+[   44.3s] start substitute cargo-src-num-integer-0.1.47 (net) on daemon
+[   44.3s] done  substitute xgcc-15.2.0-lib in 0.7s (expected 0.9s) [331/1275]
+[   44.3s] start substitute cargo-src-foldhash-0.2.0 (net) on daemon
+[   44.3s] done  build      cargo-package-lzma-rust2-0.26.0 in 0.9s (expected 0.2s, staged in 0.6s: 3 copied in 0.2s, 0 substituted in 0.0s) [332/1275]
+place cargo-package-async-trait-0.1.92: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 84)
+place cargo-package-dashu-base-0.6.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 84)
+[   44.3s] start build      cargo-package-async-trait-0.1.92 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   44.3s] start build      cargo-package-dashu-base-0.6.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   44.4s] done  substitute cargo-src-pin-project-internal-1.1.13 in 0.4s (expected 0.3s) [333/1275]
+[   44.4s] start substitute python3.14-ephemeral-port-reserve-1.1.4 (net) on daemon
+[   44.4s] done  substitute cargo-src-convert_case-0.10.0 in 0.2s (expected 0.3s) [334/1275]
+[   44.5s] start substitute libxml2-2.11.5.tar.gz (net) on daemon
+[   44.4s] done  substitute cargo-src-unicase-2.9.0 in 0.2s (expected 0.3s) [335/1275]
+[   44.5s] start substitute cargo-src-rand_core-0.10.1 (net) on daemon
+[   44.4s] done  substitute cargo-src-foldhash-0.2.0 in 0.2s (expected 0.3s) [336/1275]
+[   44.5s] start substitute cargo-src-either-1.19.0 (net) on daemon
+[   44.4s] done  substitute cargo-src-jobserver-0.1.35 in 0.3s (expected 0.3s) [337/1275]
+[   44.5s] start substitute cargo-src-relative-path-1.9.3 (net) on daemon
+[   44.4s] done  substitute cargo-src-digest-0.11.3 in 0.3s (expected 0.3s) [338/1275]
+[   44.5s] start substitute cargo-src-either-1.18.0 (net) on daemon
+[   44.4s] done  substitute cargo-src-num-integer-0.1.47 in 0.2s (expected 0.3s) [339/1275]
+[   44.5s] start substitute cargo-src-prost-derive-0.14.6 (net) on daemon
+[   44.5s] done  substitute cargo-src-rand_core-0.9.5 in 0.3s (expected 0.3s) [340/1275]
+[   44.5s] start substitute cargo-src-signal-hook-registry-1.4.8 (net) on daemon
+[   44.5s] done  substitute python3.14-ephemeral-port-reserve-1.1.4 in 0.1s (expected 0.3s) [341/1275]
+[   44.5s] start substitute cargo-src-pkg-config-0.3.34 (net) on daemon
+[   44.6s] done  substitute cargo-src-either-1.18.0 in 0.1s (expected 0.3s) [342/1275]
+[   44.6s] start substitute cargo-src-rustls-native-certs-0.8.5 (net) on daemon
+[   44.6s] done  substitute cargo-src-rand_core-0.10.1 in 0.1s (expected 0.3s) [343/1275]
+[   44.6s] start substitute cargo-src-security-framework-sys-2.17.0 (net) on daemon
+[   44.6s] done  substitute cargo-src-prost-derive-0.14.6 in 0.1s (expected 0.3s) [344/1275]
+[   44.6s] start substitute glslang-12201278a1a05c0ce0b6eb6026c65cd3e9247aa041b1c260324bf29cee559dd23ba1.tar.gz (net) on daemon
+[   44.6s] done  substitute cargo-src-signal-hook-registry-1.4.8 in 0.1s (expected 0.3s) [345/1275]
+[   44.6s] start substitute cargo-src-pastey-0.2.3 (net) on daemon
+[   44.6s] done  substitute cargo-src-security-framework-sys-2.17.0 in 0.1s (expected 0.3s) [346/1275]
+[   44.7s] start substitute cargo-src-digest-0.10.7 (net) on daemon
+[   44.7s] done  substitute cargo-src-digest-0.10.7 in 0.1s (expected 0.3s) [347/1275]
+[   44.8s] start substitute cargo-src-hyper-timeout-0.5.2 (net) on daemon
+[   44.8s] done  build      add-flags.sh in 7.6s (expected 1.0s, staged in 7.3s: 769 copied in 1.5s, 26 substituted in 2.2s) [348/1275]
+[   44.8s] done  substitute cargo-package-petgraph-0.8.3 in 1.2s (expected 0.5s) [349/1275]
+[   44.8s] start substitute cargo-src-http-body-util-0.1.5 (net) on daemon
+[   44.9s] done  substitute cargo-src-pkg-config-0.3.34 in 0.3s (expected 0.3s) [350/1275]
+[   44.9s] start substitute cargo-src-static_assertions-1.1.0 (net) on daemon
+[   44.9s] done  substitute cargo-src-hyper-timeout-0.5.2 in 0.1s (expected 0.3s) [351/1275]
+[   44.9s] start substitute cargo-src-rand_chacha-0.9.0 (net) on daemon
+[   44.9s] done  substitute gcc-15.3.0 in 9.5s (expected 11.9s) [352/1275]
+[   44.9s] start substitute cargo-src-toml_datetime-1.1.1+spec-1.1.0 (net) on daemon
+[   44.9s] done  build      ensure-newer-sources-hook.sh in 7.7s (expected 1.0s, staged in 7.6s: 769 copied in 1.8s, 27 substituted in 2.6s) [353/1275]
+place cargo-package-num-integer-0.1.47: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 59)
+[   44.9s] start build      cargo-package-num-integer-0.1.47 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   44.9s] done  substitute cargo-src-static_assertions-1.1.0 in 0.1s (expected 0.3s) [354/1275]
+[   45.0s] start substitute cargo-src-md-5-0.11.0 (net) on daemon
+[   44.9s] done  build      cargo-package-toml_parser-1.1.7+spec-1.1.0 in 1.0s (expected 0.3s) [355/1275]
+place cargo-package-signal-hook-registry-1.4.8: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 59)
+[   45.0s] start build      cargo-package-signal-hook-registry-1.4.8 (1.0 cores) on daemon
+[   44.9s] done  build      cargo-package-icu_collections-2.4.0 in 0.8s (expected 0.5s) [356/1275]
+place cargo-package-digest-0.10.7: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 59)
+[   45.0s] start build      cargo-package-digest-0.10.7 (1.0 cores) on daemon
+[   45.0s] done  substitute cargo-src-rand_chacha-0.9.0 in 0.1s (expected 0.3s) [357/1275]
+[   45.0s] start substitute cargo-src-miette-derive-7.6.0 (net) on daemon
+[   45.0s] done  substitute cargo-src-md-5-0.11.0 in 0.0s (expected 0.3s) [358/1275]
+[   45.0s] start substitute cargo-src-tokio-macros-2.7.2 (net) on daemon
+[   45.0s] done  build      cargo-package-sha2-0.11.3 in 0.9s (expected 0.5s) [359/1275]
+place cargo-package-rand_chacha-0.9.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 59)
+[   45.0s] start build      cargo-package-rand_chacha-0.9.0 (1.0 cores) on daemon
+[   45.0s] done  build      cargo-package-time-macros-0.2.32 in 1.0s (expected 0.5s) [360/1275]
+place cargo-package-foldhash-0.2.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.7 (slack 59)
+[   45.1s] start build      cargo-package-foldhash-0.2.0 (1.0 cores) on daemon
+[   45.0s] done  substitute cargo-src-http-body-util-0.1.5 in 0.2s (expected 0.3s) [361/1275]
+[   45.1s] start substitute cargo-src-crossterm_winapi-0.9.1 (net) on daemon
+[   45.0s] done  substitute cargo-src-tokio-macros-2.7.2 in 0.0s (expected 0.3s) [362/1275]
+[   45.2s] start substitute cargo-src-generic-array-0.14.7 (net) on daemon
+[   45.0s] done  substitute cargo-src-miette-derive-7.6.0 in 0.0s (expected 0.3s) [363/1275]
+[   45.2s] start substitute cargo-src-block-buffer-0.12.1 (net) on daemon
+[   45.1s] done  build      cargo-package-futures-channel-0.3.34 in 1.0s (expected 0.3s, staged in 0.7s: 2 copied in 0.0s, 1 substituted in 0.5s) [364/1275]
+place cargo-package-rand_core-0.9.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 59)
+[   45.2s] start build      cargo-package-rand_core-0.9.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.1s] done  substitute cargo-src-toml_datetime-1.1.1+spec-1.1.0 in 0.2s (expected 0.3s) [365/1275]
+[   45.2s] start substitute cargo-src-tonic-prost-build-0.14.9 (net) on daemon
+[   45.2s] done  build      cargo-package-brotli-decompressor-6.4.1 in 1.9s (expected 0.2s, staged in 1.5s: 3 copied in 1.4s, 0 substituted in 0.0s) [366/1275]
+place cargo-package-toml_datetime-1.1.1+spec-1.1.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 59)
+[   45.2s] start build      cargo-package-toml_datetime-1.1.1+spec-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.2s] done  substitute cargo-src-crossterm_winapi-0.9.1 in 0.1s (expected 0.3s) [367/1275]
+[   45.3s] start substitute cargo-src-version_check-0.9.5 (net) on daemon
+[   45.3s] done  substitute cargo-src-generic-array-0.14.7 in 0.1s (expected 0.3s) [368/1275]
+[   45.3s] start substitute cargo-src-tonic-build-0.14.9 (net) on daemon
+[   45.3s] done  substitute cargo-src-block-buffer-0.12.1 in 0.1s (expected 0.3s) [369/1275]
+[   45.3s] start substitute cargo-src-sha1-0.11.0 (net) on daemon
+[   45.3s] done  substitute cargo-src-version_check-0.9.5 in 0.0s (expected 0.3s) [370/1275]
+[   45.3s] start substitute cargo-src-crypto-common-0.2.2 (net) on daemon
+[   45.3s] done  substitute cargo-src-sha1-0.11.0 in 0.0s (expected 0.3s) [371/1275]
+[   45.4s] start substitute cargo-src-multimap-0.10.1 (net) on daemon
+[   45.3s] done  substitute ichormoon-gauntlet-0.1.0 in 8.9s (expected 0.3s) [372/1275]
+[   45.4s] start substitute scryfall (net) on daemon
+[   45.3s] done  substitute cargo-src-crypto-common-0.2.2 in 0.0s (expected 0.3s) [373/1275]
+[   45.4s] start substitute cargo-src-cpufeatures-0.3.1 (net) on daemon
+[   45.4s] done  build      builder.pl in 8.2s (expected 1.0s, staged in 7.9s: 769 copied in 2.1s, 27 substituted in 2.1s) [374/1275]
+place cargo-package-windows-sys-0.101.0: *local=wait 0.0+ship 0.0+run 0.3+harm 0.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 69.8+run 0.6 (slack 59)
+place cargo-package-toml_datetime-1.1.3+spec-1.1.0: *local=wait 0.0+ship 0.0+run 0.4+harm 0.1 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 69.8+run 0.6 (slack 59)
+[   45.4s] start build      cargo-package-windows-sys-0.101.0 (1.0 cores) on daemon
+[   45.4s] start build      cargo-package-toml_datetime-1.1.3+spec-1.1.0 (1.0 cores) on daemon
+[   45.5s] done  build      cargo-package-dashu-base-0.6.1 in 1.1s (expected 0.3s, staged in 0.8s: 2 copied in 0.0s, 1 substituted in 0.6s) [375/1275]
+place cargo-package-version_check-0.9.5: local=wait 0.0+ship 0.0+run 0.4+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 59)
+[   45.5s] start build      cargo-package-version_check-0.9.5 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.5s] done  build      cargo-package-num-integer-0.1.47 in 0.6s (expected 0.3s, staged in 0.3s: 2 copied in 0.0s, 1 substituted in 0.1s) [376/1275]
+[   45.5s] done  build      cargo-package-async-trait-0.1.92 in 1.2s (expected 0.3s, staged in 0.9s: 2 copied in 0.1s, 1 substituted in 0.6s) [377/1275]
+place cargo-package-generic-array-0.14.7: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 59)
+[   45.6s] start build      cargo-package-generic-array-0.14.7 (1.5 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.6s] done  substitute scryfall in 0.2s (expected 0.3s) [378/1275]
+[   45.6s] start substitute home-manager-path (net) on daemon
+[   45.6s] done  substitute cargo-src-multimap-0.10.1 in 0.3s (expected 0.3s) [379/1275]
+[   45.7s] start substitute cargo-src-lazy_static-1.5.1 (net) on daemon
+[   45.6s] done  substitute libxml2-2.11.5.tar.gz in 1.2s (expected 1.7s) [380/1275]
+[   45.7s] start substitute cargo-src-cpufeatures-0.2.17 (net) on daemon
+[   45.6s] done  substitute cargo-src-tonic-build-0.14.9 in 0.3s (expected 0.3s) [381/1275]
+[   45.7s] start substitute cargo-src-atomic-waker-1.1.2 (net) on daemon
+[   45.6s] done  build      001-fix-rpath.patch in 8.4s (expected 1.0s, staged in 8.2s: 769 copied in 2.4s, 27 substituted in 1.9s) [382/1275]
+[   45.6s] done  substitute cargo-src-cpufeatures-0.3.1 in 0.2s (expected 0.3s) [383/1275]
+[   45.7s] start substitute cargo-src-httpdate-1.0.3 (net) on daemon
+[   45.6s] done  substitute cargo-src-tonic-prost-build-0.14.9 in 0.4s (expected 0.3s) [384/1275]
+[   45.7s] start substitute cargo-src-alloc-no-stdlib-3.0.0 (net) on daemon
+[   45.6s] done  substitute glslang-12201278a1a05c0ce0b6eb6026c65cd3e9247aa041b1c260324bf29cee559dd23ba1.tar.gz in 1.0s (expected 1.6s) [385/1275]
+[   45.7s] start substitute cargo-src-time-core-0.1.9 (net) on daemon
+[   45.7s] done  build      cargo-package-digest-0.10.7 in 0.7s (expected 0.3s) [386/1275]
+[   45.7s] done  build      cargo-package-signal-hook-registry-1.4.8 in 0.7s (expected 0.3s) [387/1275]
+[   45.7s] done  substitute cargo-src-atomic-waker-1.1.2 in 0.0s (expected 0.3s) [388/1275]
+[   45.8s] start substitute cargo-src-crypto-common-0.1.7 (net) on daemon
+[   45.7s] done  build      cargo-package-foldhash-0.2.0 in 0.7s (expected 0.3s) [389/1275]
+place cargo-package-digest-0.11.3: *local=wait 0.0+ship 0.0+run 0.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 65)
+[   45.8s] start build      cargo-package-digest-0.11.3 (0.4 cores) on daemon
+[   45.8s] done  substitute cargo-src-cpufeatures-0.2.17 in 0.1s (expected 0.3s) [390/1275]
+[   45.8s] start substitute cargo-src-form_urlencoded-1.2.2 (net) on daemon
+[   45.8s] done  substitute cargo-src-alloc-no-stdlib-3.0.0 in 0.0s (expected 0.3s) [391/1275]
+[   45.8s] start substitute cargo-src-openssl-probe-0.2.1 (net) on daemon
+[   45.8s] done  substitute cargo-src-httpdate-1.0.3 in 0.1s (expected 0.3s) [392/1275]
+[   45.9s] start substitute cargo-src-logos-derive-0.16.1 (net) on daemon
+[   45.8s] done  build      cargo-package-rand_chacha-0.9.0 in 0.7s (expected 0.3s) [393/1275]
+place cargo-package-cpufeatures-0.2.17: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 65)
+[   45.9s] start build      cargo-package-cpufeatures-0.2.17 (1.0 cores) on daemon
+[   45.8s] done  substitute cargo-src-time-core-0.1.9 in 0.0s (expected 0.3s) [394/1275]
+[   45.9s] start substitute cargo-src-futures-sink-0.3.34 (net) on daemon
+[   45.8s] done  substitute cargo-src-crypto-common-0.1.7 in 0.0s (expected 0.3s) [395/1275]
+[   45.9s] start substitute cargo-src-tonic-prost-0.14.9 (net) on daemon
+[   45.8s] done  build      cargo-package-icu_normalizer-2.4.0 in 2.3s (expected 0.2s, staged in 1.8s: 3 copied in 1.2s, 0 substituted in 0.0s) [396/1275]
+place cargo-package-time-core-0.1.9: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 65)
+place cargo-package-convert_case-0.10.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 65)
+[   45.9s] start build      cargo-package-time-core-0.1.9 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.9s] start build      cargo-package-convert_case-0.10.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.8s] done  substitute cargo-src-tokio-rustls-0.26.6 in 1.8s (expected 0.3s) [397/1275]
+[   45.9s] start substitute cargo-src-http-body-1.1.0 (net) on daemon
+[   45.8s] done  substitute cargo-src-logos-0.16.1 in 1.7s (expected 0.3s) [398/1275]
+[   46.0s] start substitute cargo-src-want-0.3.2 (net) on daemon
+[   45.9s] done  substitute cargo-src-form_urlencoded-1.2.2 in 0.0s (expected 0.3s) [399/1275]
+[   46.0s] start substitute cargo-src-cty-0.2.2 (net) on daemon
+[   45.9s] done  build      cacert-extra-certificates-bundle.crt in 8.5s (expected 1.0s, staged in 8.3s: 769 copied in 2.7s, 26 substituted in 1.1s) [400/1275]
+[   45.9s] done  build      catalog-legacy-uris.patch in 8.7s (expected 1.0s, staged in 8.5s: 769 copied in 2.7s, 27 substituted in 2.1s) [401/1275]
+[   45.9s] done  build      cacert-blocklist.txt in 8.7s (expected 1.0s, staged in 8.5s: 769 copied in 2.8s, 26 substituted in 2.2s) [402/1275]
+place cargo-package-form_urlencoded-1.2.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 65)
+[   46.0s] start build      cargo-package-form_urlencoded-1.2.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   45.9s] done  substitute cargo-src-num-complex-0.4.6 in 2.0s (expected 0.3s) [403/1275]
+[   46.1s] start substitute cargo-src-sync_wrapper-1.0.2 (net) on daemon
+[   45.9s] done  substitute cargo-src-futures-sink-0.3.34 in 0.1s (expected 0.3s) [404/1275]
+[   46.1s] start substitute cargo-src-tower-service-0.3.3 (net) on daemon
+[   46.0s] done  build      cargo-package-rand_core-0.9.5 in 0.8s (expected 0.3s, staged in 0.4s: 2 copied in 0.2s, 1 substituted in 0.1s) [405/1275]
+place cargo-package-num-complex-0.4.6: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 65)
+[   46.1s] start build      cargo-package-num-complex-0.4.6 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.0s] done  substitute cargo-src-openssl-probe-0.2.1 in 0.1s (expected 0.3s) [406/1275]
+[   46.1s] start substitute cargo-src-alloc-stdlib-0.3.0 (net) on daemon
+[   46.0s] done  substitute cargo-src-http-body-1.1.0 in 0.0s (expected 0.3s) [407/1275]
+[   46.1s] start substitute cargo-src-tower-layer-0.3.3 (net) on daemon
+[   46.0s] done  substitute cargo-src-find-msvc-tools-0.1.12 in 2.1s (expected 0.3s) [408/1275]
+[   46.1s] start substitute cargo-src-mimalloc-0.1.52 (net) on daemon
+[   46.0s] done  substitute cargo-src-want-0.3.2 in 0.0s (expected 0.3s) [409/1275]
+[   46.2s] start substitute cargo-src-try-lock-0.2.5 (net) on daemon
+[   46.0s] done  substitute cargo-src-pastey-0.2.3 in 1.4s (expected 0.3s) [410/1275]
+[   46.2s] start substitute cargo-src-crunchy-0.2.4 (net) on daemon
+[   46.0s] done  substitute cargo-src-tonic-prost-0.14.9 in 0.1s (expected 0.3s) [411/1275]
+[   46.2s] start substitute cargo-package-regex-automata-0.4.18 (net) on daemon
+[   46.0s] done  substitute cargo-src-either-1.19.0 in 1.6s (expected 0.3s) [412/1275]
+[   46.2s] start substitute cargo-package-tracing-0.1.44 (net) on daemon
+[   46.1s] done  substitute cargo-src-relative-path-1.9.3 in 1.6s (expected 0.3s) [413/1275]
+[   46.2s] start substitute cargo-package-windows_i686_gnullvm-0.52.6 (net) on daemon
+[   46.1s] done  substitute cargo-src-sync_wrapper-1.0.2 in 0.0s (expected 0.3s) [414/1275]
+[   46.3s] start substitute cargo-package-windows_aarch64_gnullvm-0.52.6 (net) on daemon
+[   46.1s] done  substitute gcc-15.3.0 in 9.9s (expected 16.8s) [415/1275]
+[   46.3s] start substitute perl-5.42.3 (net) on daemon
+[   46.1s] done  build      cargo-package-toml_datetime-1.1.3+spec-1.1.0 in 0.7s (expected 0.3s) [416/1275]
+place cargo-package-either-1.19.0: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 54)
+[   46.3s] start build      cargo-package-either-1.19.0 (1.0 cores) on daemon
+[   46.2s] done  substitute cargo-src-alloc-stdlib-0.3.0 in 0.0s (expected 0.3s) [417/1275]
+[   46.3s] start substitute cargo-package-windows_x86_64_gnullvm-0.52.6 (net) on daemon
+[   46.2s] done  substitute cargo-src-tower-service-0.3.3 in 0.1s (expected 0.3s) [418/1275]
+[   46.4s] start substitute cargo-package-zstd-sys-2.2.0+zstd.1.6.0 (net) on daemon
+[   46.2s] done  substitute cargo-src-try-lock-0.2.5 in 0.0s (expected 0.3s) [419/1275]
+[   46.4s] start substitute cargo-package-libc-0.2.191 (net) on daemon
+[   46.2s] done  substitute cargo-src-crunchy-0.2.4 in 0.0s (expected 0.3s) [420/1275]
+[   46.4s] start substitute cargo-package-nix-0.31.3 (net) on daemon
+[   46.2s] done  substitute cargo-src-tower-layer-0.3.3 in 0.1s (expected 0.3s) [421/1275]
+[   46.4s] start substitute cargo-package-syn-2.0.119 (net) on daemon
+[   46.3s] done  substitute cargo-src-rustls-native-certs-0.8.5 in 1.7s (expected 0.3s) [422/1275]
+[   46.4s] start substitute cargo-package-rustix-1.1.4 (net) on daemon
+[   46.3s] done  build      cargo-package-toml_datetime-1.1.1+spec-1.1.0 in 1.0s (expected 0.3s, staged in 0.5s: 2 copied in 0.1s, 1 substituted in 0.4s) [423/1275]
+place cargo-package-pastey-0.2.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 54)
+[   46.5s] start build      cargo-package-pastey-0.2.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.3s] done  build      cargo-package-generic-array-0.14.7 in 0.7s (expected 0.2s, staged in 0.3s: 2 copied in 0.0s, 1 substituted in 0.1s) [424/1275]
+place cargo-package-crunchy-0.2.4: local=wait 0.0+ship 0.0+run 0.3+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 54)
+[   46.5s] start build      cargo-package-crunchy-0.2.4 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.3s] done  build      kpsewhich in 8.9s (expected 1.0s, staged in 8.6s: 769 copied in 3.0s, 26 substituted in 1.3s) [425/1275]
+[   46.4s] done  build      cargo-package-digest-0.11.3 in 0.6s (expected 0.6s) [426/1275]
+place cargo-package-crypto-common-0.1.7: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 54)
+[   46.6s] start build      cargo-package-crypto-common-0.1.7 (1.0 cores) on daemon
+[   46.4s] done  substitute gcc-15.2.0 in 9.6s (expected 11.0s) [427/1275]
+[   46.6s] start substitute perl-5.42.0 (net) on daemon
+[   46.4s] done  build      cargo-package-version_check-0.9.5 in 0.9s (expected 0.3s, staged in 0.5s: 2 copied in 0.0s, 1 substituted in 0.4s) [428/1275]
+place cargo-package-crossterm_winapi-0.9.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.6s] start build      cargo-package-crossterm_winapi-0.9.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.4s] done  build      catalog-legacy-uris.patch in 9.2s (expected 1.0s, staged in 8.8s: 769 copied in 3.0s, 27 substituted in 2.1s) [429/1275]
+place cargo-package-http-body-util-0.1.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.6s] start build      cargo-package-http-body-util-0.1.5 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.4s] done  build      locales-setup-hook.sh in 9.3s (expected 1.0s, staged in 9.1s: 769 copied in 3.3s, 26 substituted in 2.1s) [430/1275]
+[   46.4s] done  substitute cargo-package-tracing-0.1.44 in 0.2s (expected 0.5s) [431/1275]
+[   46.7s] start substitute cargo-package-regex-syntax-0.8.11 (net) on daemon
+[   46.4s] done  build      remove-hatch-plugins.patch in 9.1s (expected 1.0s, staged in 8.8s: 769 copied in 3.2s, 27 substituted in 1.1s) [432/1275]
+[   46.5s] done  build      pytest-hook in 9.2s (expected 1.0s, staged in 8.9s: 769 copied in 3.1s, 26 substituted in 2.2s) [433/1275]
+[   46.5s] done  build      setup-hook.sh in 9.3s (expected 1.0s, staged in 9.1s: 769 copied in 3.2s, 26 substituted in 2.1s) [434/1275]
+place cargo-package-http-body-1.1.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.7s] start build      cargo-package-http-body-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.5s] done  build      setup-hook.sh in 9.2s (expected 1.0s, staged in 9.1s: 769 copied in 3.4s, 26 substituted in 2.4s) [435/1275]
+[   46.5s] done  substitute cargo-package-zstd-sys-2.2.0+zstd.1.6.0 in 0.1s (expected 0.4s) [436/1275]
+[   46.8s] start substitute cargo-package-zlib-rs-0.6.8 (net) on daemon
+[   46.5s] done  build      cargo-package-cpufeatures-0.2.17 in 0.6s (expected 0.3s) [437/1275]
+place cargo-package-cpufeatures-0.3.1: *local=wait 0.0+ship 0.0+run 0.6 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.4 (slack 53)
+[   46.8s] start build      cargo-package-cpufeatures-0.3.1 (1.0 cores) on daemon
+[   46.5s] done  build      exec in 9.1s (expected 1.0s, staged in 8.5s: 769 copied in 2.9s, 26 substituted in 1.1s) [438/1275]
+[   46.6s] done  substitute cargo-package-rustix-1.1.4 in 0.1s (expected 0.4s) [439/1275]
+[   46.8s] start substitute cargo-package-winnow-1.0.4 (net) on daemon
+[   46.6s] done  build      cargo-package-windows-sys-0.101.0 in 1.1s (expected 0.3s) [440/1275]
+place cargo-package-block-buffer-0.12.1: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.8s] start build      cargo-package-block-buffer-0.12.1 (1.0 cores) on daemon
+[   46.6s] done  substitute cargo-package-libc-0.2.191 in 0.2s (expected 0.4s) [441/1275]
+[   46.9s] start substitute cargo-package-rayon-1.12.0 (net) on daemon
+[   46.6s] done  build      remove-references-to in 9.4s (expected 1.0s, staged in 9.2s: 769 copied in 3.4s, 26 substituted in 2.7s) [442/1275]
+[   46.7s] done  build      cargo-package-time-core-0.1.9 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.1s, 1 substituted in 0.3s) [443/1275]
+place cargo-package-unicase-2.9.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.9s] start build      cargo-package-unicase-2.9.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.7s] done  build      cargo-package-form_urlencoded-1.2.2 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [444/1275]
+place cargo-package-either-1.18.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   46.9s] start build      cargo-package-either-1.18.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.7s] done  build      cargo-package-convert_case-0.10.0 in 0.8s (expected 0.3s, staged in 0.6s: 2 copied in 0.0s, 1 substituted in 0.5s) [445/1275]
+place cargo-package-tower-service-0.3.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   46.9s] start build      cargo-package-tower-service-0.3.3 (1.3 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   46.8s] done  build      cargo-package-either-1.19.0 in 0.5s (expected 0.3s) [446/1275]
+place cargo-package-openssl-probe-0.2.1: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.0s] start build      cargo-package-openssl-probe-0.2.1 (1.0 cores) on daemon
+[   46.8s] done  substitute cargo-package-windows_aarch64_gnullvm-0.52.6 in 0.6s (expected 0.4s) [447/1275]
+[   47.0s] start substitute cargo-package-aho-corasick-1.1.5 (net) on daemon
+[   46.9s] done  substitute cargo-package-windows_i686_gnullvm-0.52.6 in 0.7s (expected 0.5s) [448/1275]
+[   47.0s] start substitute cargo-package-futures-util-0.3.34 (net) on daemon
+[   46.9s] done  substitute cargo-src-lazy_static-1.5.1 in 1.2s (expected 0.3s) [449/1275]
+[   47.0s] start substitute cargo-package-libm-0.2.16 (net) on daemon
+[   46.9s] done  substitute cargo-package-regex-automata-0.4.18 in 0.7s (expected 0.5s) [450/1275]
+[   47.0s] start substitute cargo-package-hashbrown-0.15.5 (net) on daemon
+[   46.9s] done  build      cargo-package-crunchy-0.2.4 in 0.4s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [451/1275]
+place cargo-package-lazy_static-1.5.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.1s] start build      cargo-package-lazy_static-1.5.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.0s] done  substitute cargo-package-windows_x86_64_gnullvm-0.52.6 in 0.6s (expected 0.4s) [452/1275]
+[   47.1s] start substitute cargo-package-regex-1.13.1 (net) on daemon
+[   47.0s] done  build      cargo-package-crypto-common-0.1.7 in 0.4s (expected 0.3s) [453/1275]
+place cargo-package-crypto-common-0.2.2: *local=wait 0.0+ship 0.0+run 0.4 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 1.0 (slack 53)
+[   47.1s] start build      cargo-package-crypto-common-0.2.2 (1.0 cores) on daemon
+[   47.0s] done  build      cargo-package-http-body-util-0.1.5 in 0.4s (expected 0.3s, staged in 0.1s: 2 copied in 0.0s, 1 substituted in 0.1s) [454/1275]
+place cargo-package-alloc-stdlib-0.3.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.1s] start build      cargo-package-alloc-stdlib-0.3.0 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.1s] done  build      cargo-package-crossterm_winapi-0.9.1 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.1s, 1 substituted in 0.2s) [455/1275]
+place cargo-package-find-msvc-tools-0.1.12: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   47.1s] start build      cargo-package-find-msvc-tools-0.1.12 (1.4 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.1s] done  substitute cargo-package-nix-0.31.3 in 0.7s (expected 0.4s) [456/1275]
+[   47.2s] start substitute cargo-package-idna-1.1.0 (net) on daemon
+[   47.1s] done  build      cargo-package-http-body-1.1.0 in 0.4s (expected 0.3s, staged in 0.1s: 2 copied in 0.0s, 1 substituted in 0.1s) [457/1275]
+place cargo-package-rand_core-0.10.1: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 53)
+[   47.2s] start build      cargo-package-rand_core-0.10.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.2s] done  substitute cargo-package-syn-2.0.119 in 0.7s (expected 0.4s) [458/1275]
+[   47.2s] start substitute cargo-package-serde_json-1.0.154 (net) on daemon
+[   47.2s] done  substitute cargo-package-hashbrown-0.15.5 in 0.2s (expected 0.3s) [459/1275]
+[   47.2s] start substitute cargo-package-http-1.5.0 (net) on daemon
+[   47.2s] done  substitute cargo-package-regex-syntax-0.8.11 in 0.6s (expected 0.4s) [460/1275]
+[   47.3s] start substitute cargo-package-mio-1.2.3 (net) on daemon
+[   47.2s] done  substitute cargo-package-idna-1.1.0 in 0.1s (expected 0.3s) [461/1275]
+[   47.3s] start substitute cargo-package-hashbrown-0.17.1 (net) on daemon
+[   47.3s] done  substitute cargo-src-logos-derive-0.16.1 in 1.4s (expected 0.3s) [462/1275]
+[   47.3s] start substitute cargo-package-derive_more-impl-2.1.1 (net) on daemon
+[   47.3s] done  substitute cargo-src-cty-0.2.2 in 1.3s (expected 0.3s) [463/1275]
+[   47.3s] start substitute cargo-package-base64-0.23.1 (net) on daemon
+[   47.3s] done  build      cargo-package-cpufeatures-0.3.1 in 0.5s (expected 0.7s) [464/1275]
+place cargo-package-cty-0.2.2: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 53)
+[   47.4s] start build      cargo-package-cty-0.2.2 (1.0 cores) on daemon
+[   47.3s] done  substitute cargo-package-serde_json-1.0.154 in 0.1s (expected 0.3s) [465/1275]
+[   47.4s] start substitute cargo-package-typenum-1.20.1 (net) on daemon
+[   47.3s] done  build      cargo-package-unicase-2.9.0 in 0.4s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [466/1275]
+place cargo-package-logos-0.16.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.4s] start build      cargo-package-logos-0.16.1 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.4s] done  substitute cargo-package-hashbrown-0.17.1 in 0.1s (expected 0.3s) [467/1275]
+[   47.4s] start substitute cargo-package-memchr-2.8.3 (net) on daemon
+[   47.4s] done  substitute cargo-package-zlib-rs-0.6.8 in 0.6s (expected 0.4s) [468/1275]
+[   47.4s] start substitute cargo-package-serde-1.0.229 (net) on daemon
+[   47.4s] done  build      cargo-package-either-1.18.0 in 0.4s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [469/1275]
+place cargo-package-hyper-timeout-0.5.2: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   47.4s] start build      cargo-package-hyper-timeout-0.5.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.4s] done  build      cargo-package-block-buffer-0.12.1 in 0.5s (expected 0.3s) [470/1275]
+place cargo-package-jobserver-0.1.35: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 53)
+[   47.5s] start build      cargo-package-jobserver-0.1.35 (1.0 cores) on daemon
+[   47.4s] done  substitute cargo-package-winnow-1.0.4 in 0.6s (expected 0.3s) [471/1275]
+[   47.5s] start substitute cargo-package-rand-0.10.4 (net) on daemon
+[   47.4s] done  substitute cargo-package-base64-0.23.1 in 0.1s (expected 0.3s) [472/1275]
+[   47.5s] start substitute cargo-package-base64-0.22.1 (net) on daemon
+[   47.5s] done  build      cargo-package-tower-service-0.3.3 in 0.5s (expected 0.2s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.2s) [473/1275]
+place cargo-package-httpdate-1.0.3: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.5s] start build      cargo-package-httpdate-1.0.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.5s] done  substitute cargo-package-futures-util-0.3.34 in 0.5s (expected 0.3s) [474/1275]
+[   47.5s] start substitute cargo-package-bytes-1.12.1 (net) on daemon
+[   47.5s] done  substitute cargo-package-aho-corasick-1.1.5 in 0.5s (expected 0.3s) [475/1275]
+[   47.5s] start substitute cargo-package-miniz_oxide-0.9.1 (net) on daemon
+[   47.6s] done  substitute cargo-package-rand-0.10.4 in 0.1s (expected 0.3s) [476/1275]
+[   47.6s] start substitute cargo-package-indexmap-2.14.2 (net) on daemon
+[   47.6s] done  substitute cargo-src-mimalloc-0.1.52 in 1.4s (expected 0.3s) [477/1275]
+[   47.6s] start substitute cargo-package-tar-0.4.46 (net) on daemon
+[   47.6s] done  substitute cargo-package-serde-1.0.229 in 0.1s (expected 0.3s) [478/1275]
+[   47.6s] start substitute cargo-package-miniz_oxide-0.8.9 (net) on daemon
+[   47.6s] done  build      cargo-package-openssl-probe-0.2.1 in 0.6s (expected 0.3s) [479/1275]
+place cargo-package-mimalloc-0.1.52: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 53)
+[   47.7s] start build      cargo-package-mimalloc-0.1.52 (1.0 cores) on daemon
+[   47.6s] done  substitute cargo-package-regex-1.13.1 in 0.5s (expected 0.3s) [480/1275]
+[   47.7s] start substitute cargo-package-wasm-bindgen-0.2.126 (net) on daemon
+[   47.6s] done  build      cargo-package-alloc-stdlib-0.3.0 in 0.5s (expected 0.3s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [481/1275]
+place cargo-package-pkg-config-0.3.34: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 53)
+[   47.7s] start build      cargo-package-pkg-config-0.3.34 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   47.7s] done  build      cargo-package-rand_core-0.10.1 in 0.5s (expected 0.2s, staged in 0.2s: 2 copied in 0.0s, 1 substituted in 0.1s) [482/1275]
+place cargo-package-sync_wrapper-1.0.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   47.7s] start build      cargo-package-sync_wrapper-1.0.2 (1.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.1s] done  build      cargo-package-hyper-timeout-0.5.2 in 0.7s (expected 0.2s, staged in 0.3s: 2 copied in 0.0s, 1 substituted in 0.2s) [483/1275]
+place cargo-package-sha1-0.11.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   48.1s] start build      cargo-package-sha1-0.11.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.2s] done  build      cargo-package-num-complex-0.4.6 in 2.1s (expected 0.3s, staged in 1.8s: 2 copied in 0.1s, 1 substituted in 1.7s) [484/1275]
+place cargo-package-prost-derive-0.14.6: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 53)
+[   48.2s] start build      cargo-package-prost-derive-0.14.6 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.3s] done  build      cargo-package-httpdate-1.0.3 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.4s) [485/1275]
+place cargo-package-miette-derive-7.6.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 53)
+[   48.3s] start build      cargo-package-miette-derive-7.6.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.3s] done  build      cargo-package-sync_wrapper-1.0.2 in 0.6s (expected 0.2s, staged in 0.3s: 2 copied in 0.0s, 1 substituted in 0.2s) [486/1275]
+place cargo-package-toml_writer-1.1.2+spec-1.1.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 53)
+[   48.3s] start build      cargo-package-toml_writer-1.1.2+spec-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.3s] done  build      cargo-package-pkg-config-0.3.34 in 0.6s (expected 0.3s, staged in 0.3s: 2 copied in 0.0s, 1 substituted in 0.2s) [487/1275]
+place cargo-package-security-framework-sys-2.17.0: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 53)
+[   48.3s] start build      cargo-package-security-framework-sys-2.17.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   48.5s] done  substitute zig-0.16.0 in 15.2s (expected 20.5s) [488/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.5s] start substitute cargo-package-r-efi-6.0.0 (net) on daemon
+[   48.5s] done  substitute cargo-package-miniz_oxide-0.9.1 in 1.0s (expected 0.3s) [489/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.6s] start substitute cargo-package-serde_derive-1.0.229 (net) on daemon
+[   48.5s] done  substitute cargo-package-base64-0.22.1 in 1.0s (expected 0.3s) [490/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.6s] start substitute cargo-package-serde_core-1.0.229 (net) on daemon
+[   48.5s] done  substitute cargo-package-memchr-2.8.3 in 1.1s (expected 0.3s) [491/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.6s] start substitute cargo-package-tracing-core-0.1.36 (net) on daemon
+[   48.5s] done  substitute cargo-package-bytes-1.12.1 in 1.0s (expected 0.3s) [492/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.6s] start substitute cargo-package-proc-macro2-1.0.107 (net) on daemon
+[   48.5s] done  substitute cargo-package-miniz_oxide-0.8.9 in 0.9s (expected 0.3s) [493/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 54)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 54)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 54)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 54)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 54)
+[   48.6s] start substitute cargo-package-zstd-safe-8.4.0 (net) on daemon
+[   48.5s] done  build      cargo-package-cty-0.2.2 in 1.2s (expected 0.3s) [494/1275]
+place cargo-package-logos-derive-0.16.1: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.6s] start build      cargo-package-logos-derive-0.16.1 (1.0 cores) on daemon
+[   48.5s] done  substitute cargo-package-derive_more-impl-2.1.1 in 1.2s (expected 0.3s) [495/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.6s] start substitute cargo-package-log-0.4.34 (net) on daemon
+[   48.5s] done  build      cargo-package-jobserver-0.1.35 in 1.1s (expected 0.3s) [496/1275]
+place cargo-package-try-lock-0.2.5: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start build      cargo-package-try-lock-0.2.5 (1.0 cores) on daemon
+[   48.6s] done  substitute cargo-package-rayon-1.12.0 in 1.7s (expected 0.3s) [497/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start substitute cargo-package-prettyplease-0.2.37 (net) on daemon
+[   48.6s] done  substitute cargo-package-http-1.5.0 in 1.3s (expected 0.3s) [498/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start substitute cargo-package-unicode-ident-1.0.24 (net) on daemon
+[   48.6s] done  substitute cargo-package-tar-0.4.46 in 1.0s (expected 0.3s) [499/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start substitute cargo-package-getrandom-0.4.3 (net) on daemon
+[   48.6s] done  substitute cargo-package-indexmap-2.14.2 in 1.0s (expected 0.3s) [500/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start substitute cargo-package-r-efi-5.3.0 (net) on daemon
+[   48.6s] done  build      cargo-package-crypto-common-0.2.2 in 1.5s (expected 0.5s) [501/1275]
+place cargo-package-tower-layer-0.3.3: *local=wait 0.0+ship 0.0+run 0.3 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.6 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.7s] start build      cargo-package-tower-layer-0.3.3 (1.0 cores) on daemon
+[   48.6s] done  substitute cargo-package-mio-1.2.3 in 1.3s (expected 0.3s) [502/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-zstd-0.14.5 (net) on daemon
+[   48.6s] done  substitute cargo-package-typenum-1.20.1 in 1.2s (expected 0.3s) [503/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-anyhow-1.0.104 (net) on daemon
+[   48.6s] done  substitute cargo-package-libm-0.2.16 in 1.6s (expected 0.3s) [504/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-httparse-1.10.1 (net) on daemon
+[   48.6s] done  substitute cargo-package-wasm-bindgen-0.2.126 in 0.9s (expected 0.3s) [505/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-parking_lot-0.12.5 (net) on daemon
+[   48.6s] done  substitute cargo-package-proc-macro2-1.0.107 in 0.1s (expected 0.3s) [506/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-tempfile-3.27.0 (net) on daemon
+[   48.7s] done  substitute cargo-package-zstd-safe-8.4.0 in 0.0s (expected 0.3s) [507/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-ahash-0.8.12 (net) on daemon
+[   48.7s] done  substitute cargo-package-tracing-core-0.1.36 in 0.1s (expected 0.3s) [508/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.8s] start substitute cargo-package-getrandom-0.3.4 (net) on daemon
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.9s] done  build      cargo-package-pastey-0.2.3 in 2.4s (expected 0.3s, staged in 2.1s: 2 copied in 0.1s, 1 substituted in 2.0s) [509/1275]
+place cargo-package-tonic-prost-0.14.9: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   48.9s] start build      cargo-package-tonic-prost-0.14.9 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.0s] done  build      cargo-package-miette-derive-7.6.0 in 0.7s (expected 0.2s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [510/1275]
+place cargo-package-multimap-0.10.1: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   49.0s] start build      cargo-package-multimap-0.10.1 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.0s] done  build      cargo-package-prost-derive-0.14.6 in 0.7s (expected 0.2s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [511/1275]
+place cargo-package-static_assertions-1.1.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.7 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.7 (slack 49)
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.2+run 1.7 (slack 49)
+[   49.0s] start build      cargo-package-static_assertions-1.1.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.0s] done  build      cargo-package-sha1-0.11.0 in 0.9s (expected 0.2s, staged in 0.6s: 2 copied in 0.0s, 1 substituted in 0.5s) [512/1275]
+place cargo-package-rustls-native-certs-0.8.5: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 48)
+[   49.0s] start build      cargo-package-rustls-native-certs-0.8.5 (1.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.0s] done  substitute cargo-package-prettyplease-0.2.37 in 0.4s (expected 0.3s) [513/1275]
+[   49.1s] start substitute cargo-package-tracing-attributes-0.1.31 (net) on daemon
+[   49.1s] done  substitute cargo-package-r-efi-5.3.0 in 0.3s (expected 0.3s) [514/1275]
+[   49.1s] start substitute cargo-package-getrandom-0.2.17 (net) on daemon
+[   49.1s] done  build      cargo-package-mimalloc-0.1.52 in 1.4s (expected 0.3s) [515/1275]
+place cargo-package-tonic-prost-build-0.14.9: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.1s] start build      cargo-package-tonic-prost-build-0.14.9 (1.0 cores) on daemon
+[   49.1s] done  substitute cargo-package-zstd-0.14.5 in 0.3s (expected 0.3s) [516/1275]
+[   49.1s] start substitute cargo-package-rustls-pki-types-1.15.1 (net) on daemon
+[   49.1s] done  substitute cargo-package-getrandom-0.3.4 in 0.3s (expected 0.3s) [517/1275]
+[   49.1s] start substitute cargo-package-once_cell-1.21.4 (net) on daemon
+[   49.1s] done  substitute perl-5.42.3 in 2.8s (expected 4.1s) [518/1275]
+[   49.2s] start substitute cargo-package-parking_lot_core-0.9.12 (net) on daemon
+[   49.1s] done  substitute cargo-package-tracing-attributes-0.1.31 in 0.0s (expected 0.3s) [519/1275]
+[   49.2s] start substitute cargo-package-arrayvec-0.7.8 (net) on daemon
+[   49.1s] done  substitute cargo-package-getrandom-0.2.17 in 0.0s (expected 0.3s) [520/1275]
+[   49.2s] start substitute cargo-package-semver-1.0.28 (net) on daemon
+[   49.2s] done  build      cargo-package-toml_writer-1.1.2+spec-1.1.0 in 0.9s (expected 0.2s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.5s) [521/1275]
+place cargo-package-md-5-0.11.0: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.2s] start build      cargo-package-md-5-0.11.0 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.2s] done  build      cargo-package-security-framework-sys-2.17.0 in 0.9s (expected 0.2s, staged in 0.6s: 2 copied in 0.1s, 1 substituted in 0.5s) [522/1275]
+place cargo-package-pin-project-internal-1.1.13: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.2s] start build      cargo-package-pin-project-internal-1.1.13 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.2s] done  substitute cargo-package-log-0.4.34 in 0.6s (expected 0.3s) [523/1275]
+[   49.2s] start substitute cargo-package-pin-project-lite-0.2.17 (net) on daemon
+[   49.4s] done  substitute cargo-package-unicode-ident-1.0.24 in 0.7s (expected 0.3s) [524/1275]
+[   49.4s] start substitute cargo-package-quote-1.0.47 (net) on daemon
+[   49.4s] done  build      cargo-package-logos-derive-0.16.1 in 0.8s (expected 0.3s) [525/1275]
+place cargo-package-futures-sink-0.3.34: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.5s] start build      cargo-package-futures-sink-0.3.34 (1.0 cores) on daemon
+[   49.5s] done  substitute cargo-package-ahash-0.8.12 in 0.6s (expected 0.3s) [526/1275]
+[   49.5s] start substitute cargo-package-redox_syscall-0.5.18 (net) on daemon
+[   49.5s] done  build      cargo-package-try-lock-0.2.5 in 0.8s (expected 0.3s) [527/1275]
+place cargo-package-alloc-no-stdlib-3.0.0: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.5s] start build      cargo-package-alloc-no-stdlib-3.0.0 (1.0 cores) on daemon
+[   49.5s] done  substitute cargo-package-parking_lot-0.12.5 in 0.7s (expected 0.3s) [528/1275]
+[   49.5s] start substitute cargo-package-core-foundation-sys-0.8.7 (net) on daemon
+[   49.5s] done  substitute cargo-package-quote-1.0.47 in 0.1s (expected 0.3s) [529/1275]
+[   49.5s] start substitute cargo-package-thiserror-2.0.20 (net) on daemon
+[   49.5s] done  build      cargo-package-tower-layer-0.3.3 in 0.7s (expected 0.3s) [530/1275]
+place cargo-package-tokio-rustls-0.26.6: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.5s] start build      cargo-package-tokio-rustls-0.26.6 (1.0 cores) on daemon
+[   49.6s] done  substitute cargo-package-core-foundation-sys-0.8.7 in 0.0s (expected 0.3s) [531/1275]
+[   49.6s] start substitute cargo-package-wasi-0.11.1+wasi-snapshot-preview1 (net) on daemon
+[   49.6s] done  substitute cargo-package-wasi-0.11.1+wasi-snapshot-preview1 in 0.0s (expected 0.3s) [532/1275]
+[   49.6s] start substitute cargo-package-num-rational-0.4.2 (net) on daemon
+[   49.7s] done  substitute cargo-package-once_cell-1.21.4 in 0.5s (expected 0.3s) [533/1275]
+[   49.7s] start substitute cargo-package-zmij-1.0.23 (net) on daemon
+[   49.7s] done  build      cargo-package-tonic-prost-build-0.14.9 in 0.6s (expected 0.3s) [534/1275]
+place cargo-package-tonic-build-0.14.9: *local=wait 0.0+ship 0.0+run 0.2 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.7s] start build      cargo-package-tonic-build-0.14.9 (1.0 cores) on daemon
+[   49.7s] done  substitute cargo-package-rustls-pki-types-1.15.1 in 0.6s (expected 0.3s) [535/1275]
+[   49.7s] start substitute cargo-package-fixedbitset-0.5.7 (net) on daemon
+[   49.7s] done  build      cargo-package-multimap-0.10.1 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [536/1275]
+place cargo-package-want-0.3.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.7s] start build      cargo-package-want-0.3.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.7s] done  build      cargo-package-tonic-prost-0.14.9 in 0.8s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [537/1275]
+place cargo-package-schannel-0.1.29: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.7s] start build      cargo-package-schannel-0.1.29 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.7s] done  build      cargo-package-static_assertions-1.1.0 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.3s) [538/1275]
+place cargo-package-tokio-macros-2.7.2: local=wait 0.0+ship 0.0+run 0.3+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.5 (slack 48)
+[   49.7s] start build      cargo-package-tokio-macros-2.7.2 (1.1 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.9s] done  build      cargo-package-lazy_static-1.5.1 in 2.9s (expected 0.3s, staged in 2.6s: 2 copied in 0.0s, 1 substituted in 2.5s) [539/1275]
+place cargo-package-atomic-waker-1.1.2: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.4 (slack 48)
+[   50.0s] start build      cargo-package-atomic-waker-1.1.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.9s] done  build      cargo-package-pin-project-internal-1.1.13 in 0.7s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.4s) [540/1275]
+place cargo-package-relative-path-1.9.3: local=wait 0.0+ship 0.0+run 0.2+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 48)
+[   50.0s] start build      cargo-package-relative-path-1.9.3 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   49.9s] done  build      cargo-package-md-5-0.11.0 in 0.7s (expected 0.3s, staged in 0.5s: 2 copied in 0.0s, 1 substituted in 0.4s) [541/1275]
+place cargo-package-bitflags-1.3.2: local=wait 0.0+ship 0.0+run 0.2+harm 0.0 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.3 (slack 48)
+[   50.0s] start build      cargo-package-bitflags-1.3.2 (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] done  build      cargo-package-find-msvc-tools-0.1.12 in 3.1s (expected 0.2s, staged in 2.8s: 2 copied in 0.1s, 1 substituted in 2.7s) [542/1275]
+place wuffs: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.7+run 1.6 (slack 49)
+place libxml2: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.6 (slack 49)
+place jetbrains_mono: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.6 (slack 49)
+place breakpad: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.3+run 1.7 (slack 49)
+place gettext: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 11.0+run 1.7 (slack 49)
+place harfbuzz: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 10.8+run 1.8 (slack 49)
+[   50.3s] start build      wuffs (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] start build      libxml2 (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] start build      jetbrains_mono (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] start build      breakpad (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] start build      gettext (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.3s] start build      harfbuzz (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.5s] done  build      cargo-package-want-0.3.2 in 0.8s (expected 0.3s, staged in 0.5s: 2 copied in 0.0s, 1 substituted in 0.4s) [543/1275]
+place glslang: local=wait 0.0+ship 0.0+run 0.9+harm 0.1 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 9.9+run 1.6 (slack 49)
+[   50.5s] start build      glslang (0.2 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   50.5s] done  build      cargo-package-schannel-0.1.29 in 0.8s (expected 0.3s, staged in 0.4s: 2 copied in 0.0s, 1 substituted in 0.4s) [544/1275]
+[   50.5s] done  build      cargo-package-tokio-macros-2.7.2 in 0.8s (expected 0.3s, staged in 0.5s: 2 copied in 0.0s, 1 substituted in 0.4s) [545/1275]
+[   50.7s] done  build      cargo-package-logos-0.16.1 in 3.3s (expected 0.3s, staged in 3.1s: 2 copied in 0.0s, 1 substituted in 3.0s) [546/1275]
+[   50.8s] done  build      cargo-package-atomic-waker-1.1.2 in 0.8s (expected 0.2s, staged in 0.6s: 2 copied in 0.0s, 1 substituted in 0.5s) [547/1275]
+[   51.5s] done  build      cargo-package-bitflags-1.3.2 in 1.5s (expected 0.2s, staged in 1.2s: 2 copied in 0.0s, 1 substituted in 1.1s) [548/1275]
+[   52.2s] done  build      pythoncheck.sh in 8.3s (expected 1.0s, staged in 8.1s: 470 copied in 0.5s, 37 substituted in 6.9s) [549/1275]
+place pythoncheck.sh: local=wait 0.0+ship 0.0+run 0.3 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.1 (slack 49)
+[   52.2s] start build      pythoncheck.sh (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   52.3s] done  build      pythoncheck.sh in 8.4s (expected 1.0s, staged in 8.2s: 450 copied in 0.6s, 37 substituted in 6.5s) [550/1275]
+place pythoncheck.sh: local=wait 0.0+ship 0.0+run 0.3 *ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 0.0+run 0.1 (slack 49)
+[   52.3s] start build      pythoncheck.sh (1.0 cores) on ssh-ng://callisto.tailaf2719.ts.net
+[   52.3s] done  build      pythoncheck.sh in 0.2s (expected 0.1s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [551/1275]
+[   52.4s] done  build      pythoncheck.sh in 0.2s (expected 0.1s, staged in 0.1s: 1 copied in 0.0s, 0 substituted in 0.0s) [552/1275]
+[   52.8s] done  build      cargo-package-rustls-native-certs-0.8.5 in 3.8s (expected 0.3s, staged in 3.5s: 2 copied in 0.0s, 1 substituted in 3.5s) [553/1275]
+[   53.7s] done  build      cargo-package-relative-path-1.9.3 in 3.7s (expected 0.2s, staged in 3.3s: 2 copied in 0.0s, 1 substituted in 3.2s) [554/1275]
+[   61.3s] done  substitute home-manager-path in 15.7s (expected 0.3s) [555/1275]
+[   61.3s] start substitute home-manager-generation (net) on daemon
+[   61.3s] done  substitute cargo-package-parking_lot_core-0.9.12 in 12.2s (expected 0.3s) [556/1275]
+[   61.3s] start substitute perl-5.42.3-env (net) on daemon
+[   61.3s] done  substitute cargo-package-arrayvec-0.7.8 in 12.2s (expected 0.3s) [557/1275]
+[   61.3s] start substitute cargo-package-lock_api-0.4.14 (net) on daemon
+[   61.4s] done  build      cargo-package-tonic-build-0.14.9 in 11.7s (expected 0.3s) [558/1275]
+[   61.4s] done  build      cargo-package-alloc-no-stdlib-3.0.0 in 11.9s (expected 0.3s) [559/1275]
+[   61.4s] done  build      cargo-package-futures-sink-0.3.34 in 11.9s (expected 0.3s) [560/1275]
+[   61.4s] done  substitute cargo-package-pin-project-lite-0.2.17 in 12.1s (expected 0.3s) [561/1275]
+[   61.4s] start substitute cargo-package-sha2-0.10.9 (net) on daemon
+[   61.4s] done  substitute icu-2a51536 in 27.2s (expected 12.0s) [562/1275]
+[   61.4s] start substitute cargo-package-crossbeam-deque-0.8.8 (net) on daemon
+[   61.4s] done  substitute ghc-9.12.4.20261102-doc in 28.7s (expected 22.5s) [563/1275]
+[   61.4s] start substitute ghc-9.12.4.20261102 (net) on daemon
+[   61.4s] done  substitute cargo-package-num-rational-0.4.2 in 11.8s (expected 0.3s) [564/1275]
+[   61.4s] start substitute colour-2.3.7-doc (net) on daemon
+[   61.4s] done  substitute protobuf-36.2-debug in 23.5s (expected 20.7s) [565/1275]
+[   61.4s] start substitute prettyprinter-1.7.2-doc (net) on daemon
+[   61.4s] done  substitute perl-5.42.0 in 14.8s (expected 3.4s) [566/1275]
+[   61.4s] start substitute tagged-0.8.10-doc (net) on daemon
+[   61.4s] done  substitute clang-23.1.5-lib in 28.1s (expected 23.2s) [567/1275]
+[   61.4s] start substitute splitmix-0.1.3.2-doc (net) on daemon
+[   61.4s] done  substitute cargo-package-zmij-1.0.23 in 11.7s (expected 0.3s) [568/1275]
+[   61.4s] start substitute primitive-0.9.1.0-doc (net) on daemon
+[   61.4s] done  substitute gradle-9.9.3 in 27.7s (expected 33.6s) [569/1275]
+[   61.4s] start substitute vector-stream-0.1.0.1-doc (net) on daemon
+[   61.4s] done  substitute cargo-package-redox_syscall-0.5.18 in 11.9s (expected 0.3s) [570/1275]
+[   61.4s] start substitute clang-23.1.5 (net) on daemon
+[   61.4s] done  substitute protobuf-36.2-debug in 23.6s (expected 20.7s) [571/1275]
+place protobuf-36.2: *local=wait 0.0+ship 0.0+run 0.9 ssh:callisto.tailaf2719.ts.net=wait 0.0+ship 7.7+run 0.7 (slack 38)
+[   61.4s] start substitute zlib-0.7.1.1-doc (net) on daemon
+[   61.4s] start build      protobuf-36.2 (0.2 cores) on daemon
+[   61.4s] done  substitute cargo-package-thiserror-2.0.20 in 11.9s (expected 0.3s) [572/1275]
+[   61.4s] start substitute cargo-package-zeroize-1.9.0 (net) on daemon
+[   61.5s] done  build      cargo-package-tokio-rustls-0.26.6 in 11.9s (expected 0.3s) [573/1275]
+[   61.6s] done  build      protobuf-36.2 in 0.1s (expected 1.0s) [574/1275]
+[   61.6s] done  substitute cargo-package-fixedbitset-0.5.7 in 11.9s (expected 0.3s) [575/1275]
+[   61.6s] start substitute highway-66486a10623fa0d72fe91260f96c892e41aceb06.tar.gz (net) on daemon
+[   63.8s] done  build      jetbrains_mono in 13.6s (expected 1.0s, staged in 12.0s: 182 copied in 0.7s, 29 substituted in 10.1s) [576/1275]
+[   65.2s] evaluation broke off: 34098 derivations handed over, the first at 30.4s (2781 valid, 28068 never asked about, 1870 cached, 56 held, 1323 run); 5 roots; 3415 of 3415 planned jobs not needed; planning took 57.3s, 34.53s of it after the last line
+[   65.5s] done  build      wuffs in 15.2s (expected 1.0s, staged in 12.1s: 182 copied in 0.8s, 29 substituted in 10.1s) [577/3415]
+[   65.7s] done  build      libxml2 in 15.5s (expected 1.0s, staged in 11.9s: 182 copied in 0.6s, 29 substituted in 9.7s) [578/3415]
+[   65.9s] done  build      breakpad in 15.6s (expected 1.0s, staged in 11.8s: 182 copied in 0.5s, 29 substituted in 10.1s) [579/3415]
+[   66.5s] done  build      glslang in 15.9s (expected 1.0s, staged in 11.8s: 182 copied in 0.7s, 29 substituted in 9.7s) [580/3415]
+[   74.8s] done  build      harfbuzz in 24.5s (expected 1.0s, staged in 11.9s: 182 copied in 0.6s, 29 substituted in 9.7s) [581/3415]
+[   77.8s] done  build      gettext in 27.5s (expected 1.0s, staged in 11.8s: 182 copied in 0.5s, 29 substituted in 9.6s) [582/3415]

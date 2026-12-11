@@ -1,2 +1,9 @@
 /target
 /result*
+# bench/update.sh working files: store-path snapshots for restoring the stores
+bench/results/*/before-*.txt
+bench/results/*/held-*.txt
+bench/results/*/added-*.txt
+bench/results/*/before-*.new
+# narinfo caches a bench copies in
+bench/results/*/cache/

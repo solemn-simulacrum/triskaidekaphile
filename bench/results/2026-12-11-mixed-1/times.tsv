@@ -1,0 +1,8 @@
+warmup	nix-pool-full	2651.7	ok	callisto.tailaf2719.ts.net
+warmup	triskaidekaphile-pool	2246.4	ok	callisto.tailaf2719.ts.net
+r1	nix-pool-full	2048.9	ok	callisto.tailaf2719.ts.net
+r1	triskaidekaphile-pool	2059.4	ok	callisto.tailaf2719.ts.net
+r2	triskaidekaphile-pool	2195.8	ok	callisto.tailaf2719.ts.net
+r2	nix-pool-full	2025.8	ok	callisto.tailaf2719.ts.net
+r3	nix-pool-full	2014.7	ok	callisto.tailaf2719.ts.net
+r3	triskaidekaphile-pool	1998.0	ok	callisto.tailaf2719.ts.net
