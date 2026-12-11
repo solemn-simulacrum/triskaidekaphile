@@ -69,7 +69,26 @@ See [Milestone 2 status](#milestone-2-status).
 
 ## Bench numbers
 
-**Short version: across three machines, triskaidekaphile is 15% faster than
+**A real deploy** (`bench/update.sh`): the owner's own nixconf at a commit
+not yet deployed (new pins), the systems of five hosts, from the start of
+evaluation to every toplevel built, on luna with Callisto as builder;
+iets `eval-jobs` then `triskaidekaphile build`, against `nix build` of the
+same toplevels. Each run starts from the same store: what the run before
+added is deleted again.
+
+| set | rounds | `nix build` | iets + triskaidekaphile |
+|---|---|---|---|
+| `update-5` | 3 | 389.3 s | **278.8 s** (all 3 won) |
+| `update-4` | 3 | 364.4 s | **318.0 s** (all 3 won) |
+| `update-3` | 4 | **367.1 s** | 424.2 s (1 of 4 won) |
+
+Over all ten rounds 348.7 s against 373.0. It is almost all substitution
+(about 710 paths); what wins it is downloading NARs directly, many at once,
+for the paths where that pays: with prefetching off it took 431 s, with
+every path prefetched 479 s. luna's other work moves single rounds by
+around 100 s either way.
+
+**Short version, synthetic bench: across three machines, triskaidekaphile is 15% faster than
 `nix build` given every machine at its full size (Nix takes 1.18x as long),
 and 39% faster than `nix build` with the build pool as it is configured
 here, where saturn, a desktop, is listed at 4 jobs (1.65x). Across two

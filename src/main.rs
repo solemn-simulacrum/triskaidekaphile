@@ -479,16 +479,10 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
                 _ => None,
             })
             .collect();
-        // EXPERIMENT: TRISKAIDEKAPHILE_PREFETCH=all takes every substitute.
-        // The model below has no term for what the daemon costs per path
-        // besides download and unpack; on a 5-host update its substitutions
-        // averaged 8.5 s each against about 4 for a prefetch and import
-        // (update-3 r1), and turning prefetch off cost 36% (update-4).
-        let worth = if std::env::var("TRISKAIDEKAPHILE_PREFETCH").is_ok_and(|v| v == "all") {
-            candidates.clone()
-        } else {
-            plan::worth_prefetching(&plan, &candidates, down, unpack)
-        };
+        // Not all of them: on a 5-host deploy, prefetching every substitute
+        // took 479 s against 279 for the model's choice and 431 for none
+        // (bench/results/2026-12-11-update-5, 2026-12-10-update-4)
+        let worth = plan::worth_prefetching(&plan, &candidates, down, unpack);
         let paths: Vec<_> = worth.keys().cloned().collect();
         if !paths.is_empty() {
             let subs = triskaidekaphile::prefetch::configured(&agent);
