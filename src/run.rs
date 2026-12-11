@@ -64,6 +64,9 @@ pub struct Report {
     pub return_home: Staged,
     /// Executors that stopped answering during the run.
     pub lost: Vec<String>,
+    /// Machines that came during the run: away at its start, or back after
+    /// leaving.
+    pub joined: Vec<String>,
     /// Jobs placed again after their connection broke.
     pub requeued: usize,
     /// Extra runs of a running job on other machines, and how many of
@@ -115,6 +118,16 @@ fn find_lost(executors: &[Executor], sched: &Scheduler) -> Vec<ExecutorId> {
     })
 }
 
+/// The executors that answer, as the scheduler last heard.
+fn up(sched: &Scheduler) -> Vec<ExecutorId> {
+    sched
+        .executors()
+        .iter()
+        .filter(|v| v.health == Health::Up)
+        .map(|v| v.id)
+        .collect()
+}
+
 /// Takes `e` out of the run. What only it held is gone, so every finished
 /// job whose outputs are now nowhere, and that something still needs (an
 /// unfinished job, or the caller as a root), is run again.
@@ -128,6 +141,7 @@ fn lose(
     t0: Instant,
 ) -> usize {
     sched.lose(e);
+    executors[e.ix()].went_away();
     let mut h = holdings.lock().expect("holdings");
     h.forget(e);
     let outputs = |n: NodeId| -> Vec<StorePath> {
@@ -171,7 +185,7 @@ fn lose(
         reopen.extend(more);
     }
     eprintln!(
-        "[{:7.1}s] lost executor {}; {} finished jobs to run again",
+        "[{:7.1}s] {} stopped answering; {} finished jobs to run again, and it joins again when it answers",
         t0.elapsed().as_secs_f64(),
         executors[e.ix()].name,
         reopen.len()
@@ -519,6 +533,7 @@ fn substitutes(plan: &Plan, from: usize) -> impl Iterator<Item = (StorePath, u64
 /// way swamp the estimate.
 fn survey(
     executors: &[Executor],
+    which: &[ExecutorId],
     local: &Executor,
     holdings: &Mutex<Holdings>,
     paths: BTreeSet<StorePath>,
@@ -543,17 +558,15 @@ fn survey(
         }
         Err(err) => eprintln!("triskaidekaphile: asking the local daemon for path sizes: {err}"),
     }
-    for (i, e) in executors.iter().enumerate() {
+    for &id in which {
+        let e = &executors[id.ix()];
         let valid = e.checkout().and_then(|mut c| {
             let v = c.query_valid_paths(&all, false);
             e.give_back(c);
             v
         });
         match valid {
-            Ok(v) => holdings
-                .lock()
-                .expect("holdings")
-                .mark(ExecutorId::from_ix(i), v),
+            Ok(v) => holdings.lock().expect("holdings").mark(id, v),
             Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
         }
     }
@@ -577,6 +590,10 @@ impl Driver<'_> {
         let prefetch = prefetch.as_ref();
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
+        for (i, e) in executors.iter().enumerate().filter(|(_, e)| !e.reached) {
+            sched.lose(ExecutorId::from_ix(i));
+            e.went_away();
+        }
         let holdings = Mutex::new(Holdings::new(executors.len()));
         let sources = Sources {
             executors,
@@ -609,7 +626,7 @@ impl Driver<'_> {
                         .collect::<Vec<_>>()
                 })
                 .collect();
-            survey(executors, local, &holdings, all);
+            survey(executors, &up(&sched), local, &holdings, all);
         }
 
         let t0 = Instant::now();
@@ -682,7 +699,7 @@ impl Driver<'_> {
                                         .collect::<Vec<_>>()
                                 })
                                 .collect();
-                            survey(executors, local, &holdings, paths);
+                            survey(executors, &up(&sched), local, &holdings, paths);
                         }
                     }
                     if let Some(unwanted) = unwanted {
@@ -692,6 +709,36 @@ impl Driver<'_> {
                             break;
                         }
                     }
+                }
+                // A machine that is away (shut, asleep, never on) is asked
+                // now and then, off this thread, and takes work once it
+                // answers: someone opening a laptop to help is how a pool
+                // grows.
+                for (i, e) in executors.iter().enumerate() {
+                    let id = ExecutorId::from_ix(i);
+                    if sched.executors()[i].health != Health::Away {
+                        continue;
+                    }
+                    if !e.answered() {
+                        e.look_for();
+                        continue;
+                    }
+                    sched.join(id);
+                    let all: BTreeSet<StorePath> = (0..plan.nodes.len())
+                        .flat_map(|n| {
+                            need_of(&mut needs, plan, drvs, NodeId(n as u32))
+                                .iter()
+                                .cloned()
+                                .collect::<Vec<_>>()
+                        })
+                        .collect();
+                    survey(executors, &[id], local, &holdings, all);
+                    report.joined.push(e.name.clone());
+                    eprintln!(
+                        "[{:7.1}s] {} answers; it takes work",
+                        t0.elapsed().as_secs_f64(),
+                        e.name
+                    );
                 }
                 // what each machine has free now, its owner's use and any
                 // build over-running its charge taken out
@@ -1034,6 +1081,7 @@ impl Driver<'_> {
                 assert!(
                     sched.running() > 0
                         || executors.iter().any(|e| e.watch.is_some())
+                        || up(&sched).len() < executors.len()
                         || feed.is_some(),
                     "scheduler admitted nothing and nothing runs"
                 );

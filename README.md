@@ -365,7 +365,8 @@ The builds come from Determinate Nix's `QueryActiveBuilds` (the data
 behind its `nix ps`); upstream Nix can't list its builds, and such a
 machine shows its load alone. A build with no live process for over a
 minute is marked wedged (`docs/explanation/executors.md`). Watching keeps
-no machine awake.
+no machine awake. A machine that is off shows as away, not as an error:
+`ps` gives it 3 s, and `top` picks it up within 15 s of it waking.
 
 ## Building
 

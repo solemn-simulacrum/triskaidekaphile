@@ -28,8 +28,10 @@
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::cost::Resources;
 
@@ -243,14 +245,21 @@ pub fn overcommitted(total: Resources) -> Resources {
 /// The sampler running on a machine, and its latest readings.
 pub struct Watch {
     recent: Arc<Mutex<VecDeque<Reading>>>,
-    child: Mutex<Child>,
+    /// The sampler running now, if the machine answers.
+    child: Arc<Mutex<Option<Child>>>,
+    stopped: Arc<AtomicBool>,
 }
+
+/// How long after its sampler ended a machine is asked again. A laptop shut
+/// or a desktop asleep is how a pool is, not a fault, and it comes back.
+const SAMPLER_AGAIN: Duration = Duration::from_secs(15);
 
 impl Watch {
     /// Starts the sampler with `argv` in front of it: `["sh", "-c"]` for this
-    /// machine, or an ssh command line. With `notify_for`, the machine's
-    /// owner is told when builds for that host start there.
-    pub fn start(argv: &[String], notify_for: Option<&str>) -> std::io::Result<Watch> {
+    /// machine, or an ssh command line, and starts it again whenever it ends,
+    /// until dropped. With `notify_for`, the machine's owner is told when
+    /// builds for that host start there.
+    pub fn start(argv: &[String], notify_for: Option<&str>) -> Watch {
         let script = match notify_for {
             // single quotes, so neither shell on the way expands the name
             Some(from) => format!(
@@ -259,34 +268,59 @@ impl Watch {
             ),
             None => SAMPLER.to_string(),
         };
-        let mut child = Command::new(&argv[0])
-            .args(&argv[1..])
-            .arg(script)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
-        let out = child.stdout.take().expect("piped");
         let recent = Arc::new(Mutex::new(VecDeque::new()));
-        let feed = recent.clone();
+        let child = Arc::new(Mutex::new(None));
+        let stopped = Arc::new(AtomicBool::new(false));
+        let (feed, running, stop) = (recent.clone(), child.clone(), stopped.clone());
+        let argv = argv.to_vec();
         thread::spawn(move || {
-            for line in BufReader::new(out).lines().map_while(Result::ok) {
-                if let Some(r) = Reading::parse(&line) {
-                    let mut q = feed.lock().expect("readings");
-                    q.push_back(r);
-                    while q.len() > WINDOW {
-                        q.pop_front();
+            while !stop.load(Ordering::Relaxed) {
+                let spawned = Command::new(&argv[0])
+                    .args(&argv[1..])
+                    .arg(&script)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn();
+                if let Ok(mut c) = spawned {
+                    let out = c.stdout.take().expect("piped");
+                    *running.lock().expect("sampler") = Some(c);
+                    // dropped while it spawned: Drop found nothing to kill
+                    if stop.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    for line in BufReader::new(out).lines().map_while(Result::ok) {
+                        if let Some(r) = Reading::parse(&line) {
+                            let mut q = feed.lock().expect("readings");
+                            q.push_back(r);
+                            while q.len() > WINDOW {
+                                q.pop_front();
+                            }
+                        }
+                    }
+                    if let Some(mut c) = running.lock().expect("sampler").take() {
+                        let _ = c.kill();
+                        let _ = c.wait();
                     }
                 }
+                // the sampler ended: its last readings would go stale, so
+                // they go, and the machine is taken as if never read
+                feed.lock().expect("readings").clear();
+                let again = Instant::now() + SAMPLER_AGAIN;
+                while Instant::now() < again && !stop.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(200));
+                }
             }
-            // the sampler ended: its last readings would go stale, so they
-            // go, and the machine is taken as if never read
-            feed.lock().expect("readings").clear();
+            if let Some(mut c) = running.lock().expect("sampler").take() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
         });
-        Ok(Watch {
+        Watch {
             recent,
-            child: Mutex::new(child),
-        })
+            child,
+            stopped,
+        }
     }
 
     pub fn capacity(&self, total: Resources, used: Resources, lending: Lending) -> Resources {
@@ -305,9 +339,11 @@ impl Watch {
 
 impl Drop for Watch {
     fn drop(&mut self) {
-        let mut c = self.child.lock().expect("sampler");
-        let _ = c.kill();
-        let _ = c.wait();
+        self.stopped.store(true, Ordering::Relaxed);
+        if let Some(mut c) = self.child.lock().expect("sampler").take() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
     }
 }
 
@@ -434,7 +470,7 @@ mod tests {
 
     #[test]
     fn the_sampler_reads_this_machine() {
-        let w = Watch::start(&["sh".into(), "-c".into()], None).unwrap();
+        let w = Watch::start(&["sh".into(), "-c".into()], None);
         let t = std::time::Instant::now();
         while w.recent.lock().unwrap().is_empty() {
             assert!(t.elapsed().as_secs() < 10, "no reading from the sampler");
@@ -442,5 +478,19 @@ mod tests {
         }
         let q = w.recent.lock().unwrap();
         assert!(q[0].build_mem_mb > 0);
+    }
+
+    /// A machine that is off now is asked again, and dropping the watch
+    /// stops the asking.
+    #[test]
+    fn the_sampler_comes_back_and_stops_when_dropped() {
+        let w = Watch::start(&["false".into()], None);
+        thread::sleep(Duration::from_millis(300));
+        assert!(w.recent.lock().unwrap().is_empty());
+        let child = w.child.clone();
+        let stopped = w.stopped.clone();
+        drop(w);
+        assert!(stopped.load(Ordering::Relaxed));
+        assert!(child.lock().unwrap().is_none());
     }
 }

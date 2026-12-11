@@ -3,9 +3,9 @@
 //! daemon worker that does one thing at a time.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -33,9 +33,27 @@ pub struct Executor {
     /// `nix-daemon.service` (a chroot store), which would read as its
     /// owner's: there the charges are all there is.
     pub watch: Option<crate::load::Watch>,
+    /// Whether it answered when the run opened it. One that did not was
+    /// planned for from its remembered description and starts away.
+    pub reached: bool,
     idle: Mutex<Vec<Connection>>,
     gate: Gate,
+    look: Arc<Mutex<Look>>,
 }
+
+/// The run's asking after a machine that is away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Look {
+    /// Last asked at `since`, or never.
+    Waiting { since: Option<Instant> },
+    /// A probe is out.
+    Asking,
+    /// It answered, and the driver has yet to take it back.
+    Answered,
+}
+
+/// How often a machine that is away is asked whether it is back.
+pub const LOOK_EVERY: Duration = Duration::from_secs(15);
 
 /// How many new ssh connections to one machine may be mid-handshake at
 /// once. sshd's default `MaxStartups 10:30:100` starts dropping
@@ -166,9 +184,54 @@ impl Executor {
             speed: 1.0,
             role: Role::Dedicated,
             watch: None,
+            reached: true,
             idle: Mutex::new(Vec::new()),
             gate,
+            look: Arc::new(Mutex::new(Look::Waiting { since: None })),
         }
+    }
+
+    /// Asks, without waiting, whether the machine answers, unless it was
+    /// asked within `LOOK_EVERY` or a probe is still out. Off a thread of
+    /// its own, so a run that ends isn't held up by a machine's connect
+    /// timeout.
+    pub fn look_for(&self) {
+        let mut look = self.look.lock().expect("look");
+        match *look {
+            Look::Waiting { since } if since.is_none_or(|t| t.elapsed() >= LOOK_EVERY) => {}
+            _ => return,
+        }
+        *look = Look::Asking;
+        let (back, transport) = (self.look.clone(), self.transport.clone());
+        thread::spawn(move || {
+            let answered = Connection::open(&transport).is_ok();
+            *back.lock().expect("look") = if answered {
+                Look::Answered
+            } else {
+                Look::Waiting {
+                    since: Some(Instant::now()),
+                }
+            };
+        });
+    }
+
+    /// Whether the machine answered `look_for`; true once per answer.
+    pub fn answered(&self) -> bool {
+        let mut look = self.look.lock().expect("look");
+        if *look != Look::Answered {
+            return false;
+        }
+        *look = Look::Waiting { since: None };
+        true
+    }
+
+    /// It stopped answering (or never did): its idle connections go, and
+    /// it is next asked after `LOOK_EVERY`.
+    pub fn went_away(&self) {
+        self.forget_idle();
+        *self.look.lock().expect("look") = Look::Waiting {
+            since: Some(Instant::now()),
+        };
     }
 
     pub fn is_spare(&self) -> bool {
@@ -527,8 +590,34 @@ pub fn describe_ssh(host: &str) -> Result<Machine, String> {
             err.lines().last().unwrap_or("failed")
         ));
     }
-    Machine::parse(&String::from_utf8_lossy(&out.stdout))
-        .ok_or_else(|| format!("{host} did not say its cores and memory"))
+    let text = String::from_utf8_lossy(&out.stdout);
+    let m =
+        Machine::parse(&text).ok_or_else(|| format!("{host} did not say its cores and memory"))?;
+    if let Some(p) = remembered_path(host) {
+        // a run goes on without it; the next one just can't plan for this
+        // machine while it is off
+        let _ = p.parent().map(std::fs::create_dir_all);
+        let _ = std::fs::write(&p, text.as_bytes());
+    }
+    Ok(m)
+}
+
+/// Where an ssh host's last description is kept: a machine that is off
+/// when a run starts is planned for as it was last seen, and joins the run
+/// when it answers.
+fn remembered_path(host: &str) -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
+    Some(
+        base.join("triskaidekaphile/machines")
+            .join(host.replace('/', "_")),
+    )
+}
+
+/// An ssh host as it was last described, if it ever was.
+pub fn remembered(host: &str) -> Option<Machine> {
+    Machine::parse(&std::fs::read_to_string(remembered_path(host)?).ok()?)
 }
 
 fn parse_mem_total_kb(meminfo: &str) -> Option<u64> {
@@ -605,6 +694,43 @@ mod tests {
         );
         assert_eq!(ssh_host("daemon"), None);
         assert_eq!(ssh_host("unix:///s"), None);
+    }
+
+    /// A machine that does not answer is asked off the caller's thread,
+    /// then not again until `LOOK_EVERY` has passed.
+    #[test]
+    fn an_away_machine_is_asked_now_and_then() {
+        let e = Executor::new(
+            "unix:///nonexistent/daemon-socket".into(),
+            Transport::parse("unix:///nonexistent/daemon-socket").unwrap(),
+            Resources::default(),
+            Platform::default(),
+        );
+        e.went_away();
+        e.look_for();
+        assert!(matches!(*e.look.lock().unwrap(), Look::Waiting { .. }));
+        *e.look.lock().unwrap() = Look::Waiting { since: None };
+        e.look_for();
+        let t = Instant::now();
+        while *e.look.lock().unwrap() == Look::Asking {
+            assert!(
+                t.elapsed() < Duration::from_secs(5),
+                "the probe never came back"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!e.answered());
+        let asked = *e.look.lock().unwrap();
+        e.look_for();
+        assert_eq!(
+            *e.look.lock().unwrap(),
+            asked,
+            "asked again within LOOK_EVERY"
+        );
+
+        *e.look.lock().unwrap() = Look::Answered;
+        assert!(e.answered());
+        assert!(!e.answered(), "one answer, taken once");
     }
 
     #[test]

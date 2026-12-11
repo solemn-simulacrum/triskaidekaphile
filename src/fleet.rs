@@ -188,6 +188,11 @@ pub enum Builds {
         daemon: String,
     },
     Known(Vec<Build>),
+    /// The machine doesn't answer: shut, asleep, or off the network. A pool
+    /// of people's machines is like that, so this is not an error.
+    Away {
+        why: String,
+    },
 }
 
 /// An active build with the rates worked out from the last reading.
@@ -259,7 +264,8 @@ pub struct Host {
     /// Busy and Nix cores, oldest first.
     pub history: VecDeque<(f32, f32)>,
     pub builds: Builds,
-    /// The last thing that went wrong, cleared by the next success.
+    /// Something wrong here other than the machine being away, such as
+    /// its sampler failing to start.
     pub error: Option<String>,
     pub daemon_version: Option<String>,
 }
@@ -323,63 +329,72 @@ impl Fleet {
     }
 }
 
+/// How long after a machine's stats feed ended it is asked again: a laptop
+/// that opens shows up in a `top` that was already running.
+const STATS_AGAIN: Duration = Duration::from_secs(15);
+
 fn spawn_stats(t: &Target, host: Arc<Mutex<Host>>) -> Arc<Mutex<Option<Child>>> {
     let slot = Arc::new(Mutex::new(None));
     let held = slot.clone();
     let shell = t.shell.clone();
     let url = t.url.clone();
     thread::spawn(move || {
-        let child = Command::new(&shell[0])
-            .args(&shell[1..])
-            .arg(STATS)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn();
-        let mut child = match child {
-            Ok(c) => c,
-            Err(e) => {
-                host.lock().unwrap_or_else(|e| e.into_inner()).error = Some(format!("stats: {e}"));
-                return;
-            }
-        };
-        let out = child.stdout.take().expect("piped");
-        *held.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
-        let mut last: Option<Snapshot> = None;
-        let mut cur = Snapshot::default();
-        for line in BufReader::new(out).lines().map_while(Result::ok) {
-            if let Some(name) = line.strip_prefix("host ") {
-                // the same machine can be watched over ssh and grpc at once
-                let via = if url.starts_with("grpc://") {
-                    " (grpc)"
-                } else {
-                    ""
-                };
-                host.lock().unwrap_or_else(|e| e.into_inner()).hostname =
-                    Some(format!("{}{via}", name.trim()));
-                continue;
-            }
-            if line != "end" {
-                cur.line(&line);
-                continue;
-            }
-            let snap = std::mem::take(&mut cur);
-            if let Some(prev) = &last
-                && let Some(s) = Stats::between(prev, &snap)
-            {
-                let mut h = host.lock().unwrap_or_else(|e| e.into_inner());
-                h.history.push_back((s.busy, s.nix));
-                while h.history.len() > HISTORY {
-                    h.history.pop_front();
+        loop {
+            let child = Command::new(&shell[0])
+                .args(&shell[1..])
+                .arg(STATS)
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn();
+            let mut child = match child {
+                Ok(c) => c,
+                Err(e) => {
+                    host.lock().unwrap_or_else(|e| e.into_inner()).error =
+                        Some(format!("stats: {e}"));
+                    return;
                 }
-                h.stats = Some(s);
+            };
+            let out = child.stdout.take().expect("piped");
+            *held.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
+            let mut last: Option<Snapshot> = None;
+            let mut cur = Snapshot::default();
+            for line in BufReader::new(out).lines().map_while(Result::ok) {
+                if let Some(name) = line.strip_prefix("host ") {
+                    // the same machine can be watched over ssh and grpc at once
+                    let via = if url.starts_with("grpc://") {
+                        " (grpc)"
+                    } else {
+                        ""
+                    };
+                    host.lock().unwrap_or_else(|e| e.into_inner()).hostname =
+                        Some(format!("{}{via}", name.trim()));
+                    continue;
+                }
+                if line != "end" {
+                    cur.line(&line);
+                    continue;
+                }
+                let snap = std::mem::take(&mut cur);
+                if let Some(prev) = &last
+                    && let Some(s) = Stats::between(prev, &snap)
+                {
+                    let mut h = host.lock().unwrap_or_else(|e| e.into_inner());
+                    h.history.push_back((s.busy, s.nix));
+                    while h.history.len() > HISTORY {
+                        h.history.pop_front();
+                    }
+                    h.stats = Some(s);
+                }
+                last = Some(snap);
             }
-            last = Some(snap);
+            if let Some(mut c) = held.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            host.lock().unwrap_or_else(|e| e.into_inner()).stats = None;
+            thread::sleep(STATS_AGAIN);
         }
-        let mut h = host.lock().unwrap_or_else(|e| e.into_inner());
-        h.stats = None;
-        h.error
-            .get_or_insert_with(|| "stats: the machine stopped answering".into());
     });
     slot
 }
@@ -406,7 +421,8 @@ fn spawn_builds(t: &Target, host: Arc<Mutex<Host>>, every: Duration) {
                         conn = Some(c);
                     }
                     Err(e) => {
-                        host.lock().unwrap_or_else(|e| e.into_inner()).error = Some(e.to_string());
+                        host.lock().unwrap_or_else(|e| e.into_inner()).builds =
+                            Builds::Away { why: e.to_string() };
                         thread::sleep(Duration::from_secs(5));
                         continue;
                     }
@@ -428,12 +444,10 @@ fn spawn_builds(t: &Target, host: Arc<Mutex<Host>>, every: Duration) {
                     let builds = rates(list, now, &mut seen, &mut seen_proc);
                     let mut h = host.lock().unwrap_or_else(|e| e.into_inner());
                     h.builds = Builds::Known(builds);
-                    if h.error.as_deref().is_some_and(|e| e.starts_with("daemon")) {
-                        h.error = None;
-                    }
                 }
                 Err(e) => {
-                    host.lock().unwrap_or_else(|e| e.into_inner()).error = Some(e.to_string());
+                    host.lock().unwrap_or_else(|e| e.into_inner()).builds =
+                        Builds::Away { why: e.to_string() };
                     conn = None;
                 }
             }

@@ -824,7 +824,7 @@ mod tests {
                 p.place(NodeId(0), &v),
                 Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
             ));
-            v[1].health = Health::Lost;
+            v[1].health = Health::Away;
             assert_eq!(p.place(NodeId(0), &v), Placement::Nowhere);
         }
         // a required feature no machine offers

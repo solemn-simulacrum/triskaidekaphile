@@ -66,20 +66,36 @@ somewhere else, and the roots move home at the end.
 A pool of everyday machines is never all up. On 2026-12-09, of five, luna
 and Callisto were; saturn, ganymede and mars were asleep or off.
 
-- **At the start**, every store is opened at once, and one that cannot be
-  described or does not finish a handshake is left out with a warning. Only
-  home must answer. ssh gets `BatchMode`, a 10 s connect timeout and
-  keepalives every 10 s (`worker::SSH_OPTIONS`), so a missing machine costs
-  10 s, not a hang, and one that vanishes during a long, silent build drops
-  its connection within 30 s.
+A machine being off is normal, not an error: the point of a pool is that
+someone can open a laptop and have it help with a build already running.
+
+- **At the start**, every store is opened at once. Only home must answer,
+  and the run waits at most 3 s (`OPEN_GRACE`) for the rest. A machine
+  that has not answered by then is **away**: it is planned for from the
+  description it gave the last time it answered (kept under
+  `$XDG_STATE_HOME/triskaidekaphile/machines/`), and joins when it answers.
+  A machine never described before is left out. Waiting out ssh's 10 s
+  connect timeout instead would cost every run 10 s while one laptop was
+  shut. ssh gets `BatchMode`, a 10 s connect timeout and keepalives every
+  10 s (`worker::SSH_OPTIONS`), so one that vanishes during a long, silent
+  build drops its connection within 30 s.
 - **During the run**, a job whose connection breaks is not failed. The daemon
   saying no (a failing build) fails the job; a broken connection, in the
   build or in staging, puts it back. Every idle connection is closed and
   every other executor is probed with a new one. One that does not answer
-  is lost: it gets no more work, and what it held is forgotten. Each
+  is away: it gets no more work, and what it held is forgotten. Each
   finished job whose outputs were only there, and that something still
   needs, runs again; whatever waited on it waits again. A job is put back
   at most 3 times.
+- **Joining.** A machine that is away is asked every 15 s (`LOOK_EVERY`),
+  off the driver's thread, whether it answers. When it does, the run asks
+  what it already holds and places work there like any other machine. Its
+  load sampler restarts by itself every 15 s too. In a test with callisto
+  blocked for the first 10 s of a 24-job run, it joined at 18.6 s and ran
+  6 of the jobs. A machine that joins late gets no temp roots, so a path
+  collected under a job there fails that job's staging, and the job is
+  placed again. A job that only an away machine can build (its system or
+  features) still fails rather than waiting for it.
 - **Not too many handshakes at once.** A run opens one connection per job
   it starts, about 20 to saturn at t=0. sshd's default `MaxStartups
   10:30:100` drops unauthenticated connections past 10; one job's staging

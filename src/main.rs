@@ -163,7 +163,6 @@ fn parse_args() -> Result<Args, String> {
 /// daemon, so a store that cannot be reached is found here and not in the
 /// middle of a run.
 fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Executor, String> {
-    let transport = Transport::parse(url)?;
     let (machine, iops) = match executor::ssh_host(url) {
         Some(host) => {
             // not asked over ssh yet: a remote disk never binds
@@ -174,19 +173,37 @@ fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Ex
             executor::disk_iops_under(&local_store_dir(url)),
         ),
     };
-    let cap = machine.capacity(net_slots, disk_iops.unwrap_or(iops));
-    let speed = machine.speed();
-    let mut e = Executor::new(url.to_string(), transport, cap, machine.platform);
-    e.speed = speed;
-    e.physical_cores = machine.physical_cores;
+    let e = executor_for(url, &machine, net_slots, disk_iops.unwrap_or(iops))?;
     let c = e.checkout().map_err(|err| format!("{url}: {err}"))?;
     e.give_back(c);
+    Ok(e)
+}
+
+/// An executor for `machine` at `url`, not yet asked anything.
+fn executor_for(
+    url: &str,
+    machine: &executor::Machine,
+    net_slots: u32,
+    disk_iops: u32,
+) -> Result<Executor, String> {
+    let transport = Transport::parse(url)?;
+    let mut e = Executor::new(
+        url.to_string(),
+        transport,
+        machine.capacity(net_slots, disk_iops),
+        machine.platform.clone(),
+    );
+    e.speed = machine.speed();
+    e.physical_cores = machine.physical_cores;
     Ok(e)
 }
 
 /// `, Nix 2.x, trusted`. Copying an unsigned path in and adding a
 /// substituter both need `trusted`.
 fn daemon_line(e: &Executor) -> String {
+    if !e.reached {
+        return ", away: it joins when it answers".into();
+    }
     match e.checkout() {
         Ok(c) => {
             let trust = match c.trusted {
@@ -202,76 +219,119 @@ fn daemon_line(e: &Executor) -> String {
     }
 }
 
-/// Every store at once, since an unreachable host costs its connect timeout.
-/// Home must answer; any other store that does not is left out, so a pool
-/// of machines that come and go is used as it is today.
+/// How long a run waits at its start for machines other than home. Past
+/// it, one that has not answered is planned for as last seen and joins when
+/// it answers: a laptop that is shut costs the run nothing, where waiting
+/// out ssh's connect timeout would cost every run 10 s.
+const OPEN_GRACE: Duration = Duration::from_secs(3);
+
+/// Every store at once. Home must answer. Any other that does not answer
+/// within `OPEN_GRACE` starts away, planned for from its remembered
+/// description; one never seen is left out.
 fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
-    let urls: Vec<(&String, bool)> = args
+    let urls: Vec<(String, bool)> = args
         .stores
         .iter()
-        .map(|u| (u, false))
-        .chain(args.spares.iter().map(|u| (u, true)))
+        .map(|u| (u.clone(), false))
+        .chain(args.spares.iter().map(|u| (u.clone(), true)))
         .collect();
-    let opened: Vec<Result<Executor, String>> = std::thread::scope(|s| {
-        let handles: Vec<_> = urls
-            .iter()
-            .map(|&(url, spare)| {
-                s.spawn(move || {
-                    let mut e = open_executor(url, args.net_slots, args.disk_iops)?;
-                    // only where builds run in nix-daemon.service, which is
-                    // how the sampler tells them from the owner's work: the
-                    // system daemon, or a host's over plain ssh
-                    let argv = match executor::ssh_host(url) {
-                        Some(host) if !url.contains("remote-store=") => {
-                            Some(triskaidekaphile::worker::ssh_argv(&host))
-                        }
-                        None if matches!(url.as_str(), "daemon" | "local") || url.starts_with("unix://") => {
-                            Some(vec!["sh".into(), "-c".into()])
-                        }
-                        _ => None,
-                    };
-                    match argv {
-                        Some(argv) => {
-                            // a desktop's owner is told builds started there,
-                            // and for whom
-                            let from = spare.then(|| {
-                                std::fs::read_to_string("/proc/sys/kernel/hostname")
-                                    .map(|h| h.trim().to_string())
-                                    .unwrap_or_default()
-                            });
-                            let watch = triskaidekaphile::load::Watch::start(&argv, from.as_deref())
-                                .map_err(|err| format!("{url}: starting its load sampler: {err}"))?;
-                            e.watch = Some(watch);
-                        }
-                        None if spare => {
-                            return Err(format!(
-                                "{url}: a spare machine must be its system daemon (no remote-store), \
-                                 whose builds can be told from its owner's work"
-                            ));
-                        }
-                        None => {}
-                    }
-                    if spare {
-                        e.role = executor::Role::Spare;
-                    }
-                    Ok(e)
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|h| h.join().expect("opening an executor"))
-            .collect()
-    });
+    let t0 = std::time::Instant::now();
+    let (tx, rx) = std::sync::mpsc::channel();
+    for (i, (url, _)) in urls.iter().enumerate() {
+        let (tx, url) = (tx.clone(), url.clone());
+        let (net_slots, disk_iops) = (args.net_slots, args.disk_iops);
+        // not scoped: a machine that never answers is left behind, not
+        // waited on
+        std::thread::spawn(move || {
+            let _ = tx.send((i, open_executor(&url, net_slots, disk_iops)));
+        });
+    }
+    drop(tx);
+    let mut opened: Vec<Option<Result<Executor, String>>> = urls.iter().map(|_| None).collect();
+    loop {
+        let waiting = opened.iter().filter(|o| o.is_none()).count();
+        if waiting == 0 {
+            break;
+        }
+        let wait = if opened[0].is_none() {
+            Duration::from_secs(3600)
+        } else {
+            match OPEN_GRACE.checked_sub(t0.elapsed()) {
+                Some(left) => left,
+                None => break,
+            }
+        };
+        match rx.recv_timeout(wait) {
+            Ok((i, r)) => opened[i] = Some(r),
+            Err(_) => break,
+        }
+    }
     let mut executors = Vec::new();
-    for (i, r) in opened.into_iter().enumerate() {
-        match r {
+    for (i, ((url, spare), r)) in urls.iter().zip(opened).enumerate() {
+        let e = match r {
+            Some(Ok(e)) => e,
+            Some(Err(e)) if i == 0 => return Err(format!("home store: {e}")),
+            None if i == 0 => return Err("home store: no answer".into()),
+            why => {
+                let why = match why {
+                    Some(Err(e)) => e,
+                    _ => format!("no answer in {} s", OPEN_GRACE.as_secs()),
+                };
+                let Some(machine) = executor::ssh_host(url).and_then(|h| executor::remembered(&h))
+                else {
+                    eprintln!("triskaidekaphile: leaving out {url}, never seen: {why}");
+                    continue;
+                };
+                let mut e = executor_for(url, &machine, args.net_slots, executor::SSD_IOPS)?;
+                e.reached = false;
+                eprintln!("triskaidekaphile: {url} is away ({why}); it joins when it answers");
+                e
+            }
+        };
+        match watched(e, url, *spare) {
             Ok(e) => executors.push(e),
-            Err(e) if i == 0 => return Err(format!("home store: {e}")),
-            Err(e) => eprintln!("triskaidekaphile: leaving out {}: {e}", urls[i].0),
+            Err(err) if i == 0 => return Err(format!("home store: {err}")),
+            Err(err) => eprintln!("triskaidekaphile: leaving out {url}: {err}"),
         }
     }
     Ok(executors)
+}
+
+/// `e` with its load sampler and role. The sampler runs only where builds
+/// run in nix-daemon.service, which is how it tells them from the owner's
+/// work: the system daemon, or a host's over plain ssh.
+fn watched(mut e: Executor, url: &str, spare: bool) -> Result<Executor, String> {
+    let argv = match executor::ssh_host(url) {
+        Some(host) if !url.contains("remote-store=") => {
+            Some(triskaidekaphile::worker::ssh_argv(&host))
+        }
+        None if matches!(url, "daemon" | "local") || url.starts_with("unix://") => {
+            Some(vec!["sh".into(), "-c".into()])
+        }
+        _ => None,
+    };
+    match argv {
+        Some(argv) => {
+            // a desktop's owner is told builds started there, and for whom
+            let from = spare.then(|| {
+                std::fs::read_to_string("/proc/sys/kernel/hostname")
+                    .map(|h| h.trim().to_string())
+                    .unwrap_or_default()
+            });
+            e.watch = Some(triskaidekaphile::load::Watch::start(&argv, from.as_deref()));
+        }
+        None if spare => {
+            return Err(format!(
+                "{url}: a spare machine must be its system daemon (no remote-store), \
+                 whose builds can be told from its owner's work"
+            ));
+        }
+        None => {}
+    }
+    if spare {
+        e.role = executor::Role::Spare;
+    }
+    Ok(e)
 }
 
 /// Where a local store's files are: a chroot store's root, else the store.
@@ -431,15 +491,14 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
         return triskaidekaphile::tui::top(fleet).map_err(|e| format!("top: {e}"));
     }
     // two readings make a rate: wait for every host's second answer, or
-    // its failure; past ssh's 10 s ConnectTimeout, so an offline machine
-    // reports why
+    // its failure, or for PS_WAIT
     let t = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(1300));
     while t.elapsed() < triskaidekaphile::tui::PS_WAIT
         && fleet
             .snapshot()
             .iter()
-            .any(|h| matches!(h.builds, Builds::Pending) && h.error.is_none())
+            .any(|h| matches!(h.builds, Builds::Pending))
     {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
@@ -670,7 +729,10 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     }
     let keep: Vec<store::path::StorePath> = keep.into_iter().collect();
     let mut roots = Vec::new();
-    for (i, e) in executors.iter().enumerate() {
+    // one that joins later goes without: what it holds is only a cache to
+    // this run, and a path collected under a job fails that job's staging,
+    // which goes again
+    for (i, e) in executors.iter().enumerate().filter(|(_, e)| e.reached) {
         let held = e
             .checkout()
             .and_then(|mut c| c.add_temp_roots(&keep).map(|()| c));
@@ -890,9 +952,12 @@ fn finish(
         report.failed.len(),
         report.skipped
     );
+    if !report.joined.is_empty() {
+        eprintln!("joined during the run: {}", report.joined.join(", "));
+    }
     if !report.lost.is_empty() || report.requeued > 0 {
         eprintln!(
-            "lost {} executor(s){}; {} job(s) placed again",
+            "{} executor(s) stopped answering{}; {} job(s) placed again",
             report.lost.len(),
             if report.lost.is_empty() {
                 String::new()

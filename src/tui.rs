@@ -232,7 +232,11 @@ fn draw_host(f: &mut Frame, area: Rect, h: &Host) {
         return;
     }
     let Some(s) = &h.stats else {
-        let msg = h.error.clone().unwrap_or_else(|| "connecting…".into());
+        let msg = match (&h.builds, &h.error) {
+            (Builds::Away { why }, _) => format!("away · {why}"),
+            (_, Some(e)) => e.clone(),
+            _ => "connecting…".into(),
+        };
         f.render_widget(
             Paragraph::new(Span::styled(msg, Style::new().fg(DIM))),
             inner,
@@ -594,8 +598,10 @@ fn draw_footer(f: &mut Frame, area: Rect, hosts: &[Host], list: &[Item], app: &A
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
-/// How long `ps` waits for every machine to answer.
-pub const PS_WAIT: Duration = Duration::from_secs(12);
+/// How long `ps` waits for every machine to answer. Not ssh's 10 s connect
+/// timeout: a machine that is off is normal in a pool, and every `ps` would
+/// wait on it.
+pub const PS_WAIT: Duration = Duration::from_secs(3);
 
 /// The terminal's width when printing to one; piped output is left whole,
 /// as with ps(1).
@@ -630,14 +636,20 @@ pub fn ps(hosts: &[Host], now: SystemTime, width: Option<usize>) -> String {
             .as_ref()
             .map(|s| format!("{:.1}/{} cores busy, nix {:.1}", s.busy, s.cores(), s.nix))
             .unwrap_or_default();
-        out.push_str(&format!("{} {load}\n", h.name()));
+        out.push_str(format!("{} {load}", h.name()).trim_end());
+        out.push('\n');
         match &h.builds {
             Builds::Pending => {
                 let why = h
                     .error
                     .clone()
-                    .unwrap_or_else(|| format!("no answer in {} s", PS_WAIT.as_secs()));
-                out.push_str(&format!("  ({why})\n"));
+                    .map(|e| format!("({e})"))
+                    .unwrap_or_else(|| format!("away (no answer in {} s)", PS_WAIT.as_secs()));
+                out.push_str(&format!("  {why}\n"));
+            }
+            Builds::Away { why } => {
+                out.push_str(&fit(format!("  away ({why})"), width));
+                out.push('\n');
             }
             Builds::Unsupported { daemon } => {
                 out.push_str(&format!(
@@ -731,7 +743,9 @@ mod tests {
         callisto.history = (0..100).map(|_| (0.3, 0.0)).collect();
         callisto.builds = Builds::Known(Vec::new());
         let mut saturn = Host::new(Target::new("ssh-ng://saturn.example", true));
-        saturn.error = Some("daemon: connection timed out".into());
+        saturn.builds = Builds::Away {
+            why: "ssh: connect to host saturn.example port 22: Connection timed out".into(),
+        };
         let hosts = vec![luna, callisto, saturn];
 
         let mut terminal = ratatui::Terminal::new(TestBackend::new(140, 42)).unwrap();
@@ -758,8 +772,21 @@ mod tests {
         assert!(text.contains("builds · 1 · sort cpu"));
         assert!(text.contains("tk-top-sample-1796985949"));
         assert!(text.contains("saturn (spare)"));
-        assert!(text.contains("daemon: connection timed out"));
+        assert!(text.contains("away · ssh: connect"));
         assert!(text.contains("sleep 40"));
+        // away is how a pool is, not a fault: nothing about it in red
+        let footer = buf.area.height - 1;
+        let footer: String = (0..buf.area.width)
+            .map(|x| buf[(x, footer)].symbol())
+            .collect();
+        assert!(!footer.contains("saturn"), "{footer}");
+
+        let printed = ps(&hosts, now, Some(60));
+        assert!(
+            printed.contains("saturn (spare)\n  away (ssh: connect to host saturn.example port…\n")
+                || printed.contains("saturn\n  away (ssh: connect"),
+            "{printed}"
+        );
     }
 
     #[test]

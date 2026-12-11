@@ -60,9 +60,10 @@ pub struct Run {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Health {
     Up,
-    /// Stopped answering during the run. Its stores' contents are out of
-    /// reach, and it gets no more work.
-    Lost,
+    /// Not answering: off when the run started, or stopped answering
+    /// during it. A laptop shut is how a pool is, not a fault. Its stores'
+    /// contents are out of reach and it gets no work until it `join`s.
+    Away,
 }
 
 /// What an executor has and what is in use, as the placer sees it.
@@ -385,7 +386,12 @@ impl Scheduler {
     /// `e` stopped answering. Its running jobs come back through `requeue`
     /// as they report.
     pub fn lose(&mut self, e: ExecutorId) {
-        self.executors[e.ix()].health = Health::Lost;
+        self.executors[e.ix()].health = Health::Away;
+    }
+
+    /// `e` answers again, holding nothing the run knows of yet.
+    pub fn join(&mut self, e: ExecutorId) {
+        self.executors[e.ix()].health = Health::Up;
     }
 
     /// A running job that did not fail on its own account (its executor, or
