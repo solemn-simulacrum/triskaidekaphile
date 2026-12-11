@@ -482,6 +482,77 @@ enough to put a number on stream against batch; the admission rule is
 the bigger lever by far, and it's on the execution side (handed over in
 the report).
 
+## Round three: a real deploy
+
+2026-12-11. `bench/update.sh` is a real deploy: nixconf's `update` branch,
+five hosts' toplevels, about 710 substituted paths and nothing of note
+built, because CI pushed the systems. update-3 had Nix beat iets
+eval-jobs plus `triskaidekaphile build` 367 s to 424 on the mean, with
+triskaidekaphile starting late: 36 s of evaluation, then 11 to 29 s of
+re-reading 34,098 `.drv` files.
+
+### What was wrong with the stream planner
+
+- **The "new over new" inference was unsound** (removed in bdef1c8, by the
+  execution side): a miss in every cache is not "nobody built it".
+  `allowSubstitutes = false` derivations miss everywhere, and CI pushes
+  runtime closures, not build-time inputs. It planned 1,389 builds against
+  Nix's 189.
+- **Bets on `allowSubstitutes = false`**: every such derivation not valid
+  was built as it arrived. On a deploy CI built, all of them sit under
+  cached toplevels: 1,372 builds and 3,300 planned jobs no root needed
+  (the "1372 run" against "0 builds needed" in the dry run's counts).
+  Removed: nothing is planned before a root wants it. What arrives is read,
+  checked against the home store and matched with remembered cache hits,
+  so a root resolves quickly when it comes; the during-evaluation asking
+  and the bottom-up asks went with the inference they served.
+- **Remembered misses**: kept an hour, as Nix's negative TTL, and trusted
+  by the planner. A deploy is evaluated right when CI pushes its systems,
+  and a stale miss turns a substitute into a build. Misses are now kept a
+  minute (enough for one run asking twice), and the planner takes only
+  remembered hits.
+
+### Not re-reading what iets wrote
+
+- `.drv` files are read by 16 threads (`store::load_with`), for `build` and
+  `plan` too.
+- The feed carries the derivation: `{"drv": PATH, "aterm": TEXT}`, parsed
+  from the line. iets has the ATerm in memory (`DrvInfo::aterm`).
+- iets' `eval-jobs` speaks the feed now (iets `drv-feed` branch), when run
+  as one process (`--max-memory-size 0`; with worker processes it warns
+  and ignores `IETS_DRV_FEED`): each derivation with its ATerm as it is
+  made, each job as a `want` once its line is out, `eof` at the end. So
+  the stream gets each host's toplevel as soon as that host is evaluated,
+  and the substitutions of the first host can start while the others are
+  still evaluating.
+- `bench/update.sh` has a `tk-stream` variant for it.
+
+### Dry-run counts on the workload
+
+Not measured yet: luna ran benchmarks from 00:38 on (update-5, then
+mixed-1 for hours), and the dry runs evaluate five hosts. The script is
+ready (`/tmp/tk-eval/upd-dry.sh VARIANT`, then `report`): main's binary
+and this branch on eval-jobs lines, this branch on the iets feed, and the
+batch planner, each from a copy of the same narinfo cache. Before, as
+reported by the execution side on main's binary: "1372 run" on arrival,
+"dry run: 0 builds or fetches needed", "5278 jobs planned, 3300 not
+needed"; the batch planner: 0 builds, 1,986 substitutes, the toplevels
+substituted whole. The unit tests now pin what the dry run should show:
+nothing planned before a root, a remembered miss asked again, a cached
+toplevel over local-only inputs substituted with nothing unwanted.
+
+### The iets source bug
+
+Not fixed. iets checks that a locked flake input's store path exists on
+every evaluation (`source::remote::ensure_readable`) and refetches if not,
+so it isn't that. The likely place is `builtins::store_hooks::locate_in`:
+when a source's entry has vanished from iets' own input store, it falls
+back to the `/nix/store` path ("a build has usually filled it by then");
+if luna's GC removed that too, the next copy fails with ENOENT where Nix
+would fetch again. Refetching there needs the fetch's attributes, which
+`locate` doesn't have. No run kept the error text, so this is a reading,
+not a reproduction.
+
 ## What's next
 
 1. **iets eval-jobs over many attributes**, where streaming should pay
@@ -490,12 +561,11 @@ the report).
 2. **Startup**: remember the substituter list between runs; ask the
    execution side whether the speed probe can run after the first jobs
    start.
-3. **The batch planner** could take v3's ideas (remembered answers, new
-   over new, both ends), so `build` gets them too.
+3. **The batch planner** could take remembered hits, so `build` asks
+   less (not the inference: it was unsound).
 4. **Cold lookups**: ask fewer substituters about a path that looks new
    (one 404 from the highest-priority cache that has the closure's other
-   paths is strong evidence), and don't resolve the inputs of an
-   `allowSubstitutes = false` bet until something wants it.
+   paths is strong evidence).
 5. **IFD**, only if an IFD-heavy project becomes a target.
 6. **`BuildDerivation`**, if staging `.drv` closures to remote machines
    shows up in pool traces (execution side).
