@@ -229,6 +229,18 @@ impl Transport {
                 let mut argv = argv.clone();
                 let at = argv.len() - 1;
                 let mut opts = vec!["--option".to_string(), "cores".into(), o.cores.to_string()];
+                // the proxy forwards its command line only (see `parse`)
+                if let Some((_, ttl)) = o
+                    .overrides
+                    .iter()
+                    .find(|(k, _)| k == "narinfo-cache-negative-ttl")
+                {
+                    opts.extend([
+                        "--option".to_string(),
+                        "narinfo-cache-negative-ttl".into(),
+                        ttl.clone(),
+                    ]);
+                }
                 if !o.substitute {
                     opts.extend(["--option".to_string(), "substitute".into(), "false".into()]);
                 }
@@ -299,9 +311,16 @@ impl Default for Options {
             max_jobs: 1,
             cores: 0,
             substitute: true,
-            // triskaidekaphile places builds, so the daemon must not hand them to
-            // its own remote builders behind our back
-            overrides: vec![("builders".into(), String::new())],
+            overrides: vec![
+                // triskaidekaphile places builds, so the daemon must not hand
+                // them to its own remote builders behind our back
+                ("builders".into(), String::new()),
+                // triskaidekaphile asked the caches itself just now; a miss
+                // the daemon remembers from up to an hour ago (Nix's
+                // default) would fail a substitution the plan rests on. A
+                // CI push after a first miss did that to a whole `tri build`.
+                ("narinfo-cache-negative-ttl".into(), "0".into()),
+            ],
         }
     }
 }
@@ -1246,8 +1265,16 @@ mod tests {
             panic!()
         };
         assert_eq!(
-            argv[argv.len() - 4..],
-            ["--option", "cores", "6", "--stdio"]
+            argv[argv.len() - 7..],
+            [
+                "--option",
+                "cores",
+                "6",
+                "--option",
+                "narinfo-cache-negative-ttl",
+                "0",
+                "--stdio"
+            ]
         );
         let o = Options {
             substitute: false,
@@ -1258,11 +1285,14 @@ mod tests {
             panic!()
         };
         assert_eq!(
-            argv[argv.len() - 7..],
+            argv[argv.len() - 10..],
             [
                 "--option",
                 "cores",
                 "6",
+                "--option",
+                "narinfo-cache-negative-ttl",
+                "0",
                 "--option",
                 "substitute",
                 "false",
