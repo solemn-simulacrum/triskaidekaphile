@@ -18,5 +18,6 @@ pub mod sched;
 pub mod stage;
 pub mod store;
 pub mod stream;
+pub mod telemetry;
 pub mod tui;
 pub mod worker;

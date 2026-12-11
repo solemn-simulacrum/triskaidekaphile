@@ -139,6 +139,9 @@ DRV paths
   and one reading `/proc` snapshots through a small script, rates worked
   out here. `worker/active.rs` is the `QueryActiveBuilds` reply, typed.
 - `tui.rs`: `top`'s screen (ratatui) and `ps`'s text.
+- `telemetry.rs`: each run's trace (a `TkRun` span, a span per job) and
+  gauges, over OTLP/HTTP JSON to the machine's collector, and a JSON copy
+  under `$XDG_STATE_HOME/triskaidekaphile/runs/`.
 - `main.rs`: the command line.
 
 ## Where the explanations are

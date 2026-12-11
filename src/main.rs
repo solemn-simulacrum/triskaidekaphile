@@ -519,7 +519,11 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// When the process started, for a run's whole time.
+static STARTED: std::sync::OnceLock<std::time::SystemTime> = std::sync::OnceLock::new();
+
 fn main() -> ExitCode {
+    STARTED.get_or_init(std::time::SystemTime::now);
     let argv: Vec<String> = std::env::args().collect();
     if let Some(cmd @ ("ps" | "top")) = argv.get(1).map(String::as_str) {
         return match watch(cmd, &argv[2..]) {
@@ -770,7 +774,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     }
     .run();
     drop(roots);
-    finish(&args, &report, &plan, &mut history, &caches)
+    finish(&args, &report, &plan, &executors, &mut history, &caches)
 }
 
 /// Builds what an evaluator hands over on stdin while it evaluates
@@ -838,7 +842,7 @@ fn stream_main(
             report.unwanted
         );
     }
-    let code = finish(args, &report, &plan, history, &caches)?;
+    let code = finish(args, &report, &plan, executors, history, &caches)?;
     Ok(if fed.failures.is_empty() {
         code
     } else {
@@ -932,9 +936,27 @@ fn finish(
     args: &Args,
     report: &triskaidekaphile::run::Report,
     plan: &Plan,
+    executors: &[Executor],
     history: &mut History,
     caches: &triskaidekaphile::prefetch::Caches<'_>,
 ) -> Result<ExitCode, String> {
+    triskaidekaphile::telemetry::export(
+        &triskaidekaphile::telemetry::Run {
+            cmd: match args.cmd {
+                Cmd::Stream => "stream",
+                _ => "build",
+            },
+            purpose: triskaidekaphile::telemetry::Run::purpose_from_env(),
+            started: *STARTED.get().expect("set in main"),
+            ended: std::time::SystemTime::now(),
+            executors: executors
+                .iter()
+                .map(|e| (e.name.clone(), e.reached))
+                .collect(),
+            planned: plan.nodes.len(),
+        },
+        report,
+    );
     if let Err(e) = caches.save() {
         eprintln!("triskaidekaphile: cannot save the narinfo cache: {e}");
     }

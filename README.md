@@ -368,6 +368,26 @@ minute is marked wedged (`docs/explanation/executors.md`). Watching keeps
 no machine awake. A machine that is off shows as away, not as an error:
 `ps` gives it 3 s, and `top` picks it up within 15 s of it waking.
 
+## What each run reports
+
+Every `build` and `stream` run sends its numbers where the fleet's already
+go: OTLP/HTTP to `OTEL_EXPORTER_OTLP_ENDPOINT`, else the collector on
+`127.0.0.1:4318` (`OTEL_SDK_DISABLED=true` turns it off). It sends a trace
+for Tempo: a `TkRun` span, with a `TkBuild`, `TkSubstitute`, `TkFetch`,
+`TkImport` or `TkPrefetch` span per job, carrying where it ran, its
+expected and actual time, staging, cpu and memory. It sends gauges for
+Prometheus:
+`tk_run_duration_seconds` (the whole process, evaluation included),
+`tk_run_jobs_duration_seconds`, `tk_run_before_jobs_seconds`,
+`tk_run_first_job_seconds`, `tk_run_planned`, `tk_run_failed`,
+`tk_run_requeued`, `tk_run_executors{state}`, and per kind and executor
+`tk_run_class_{jobs,duration_seconds,expected_seconds,stage_seconds,cpu_seconds}`.
+All are labelled `cmd`, `ok` and `purpose`
+(`TRISKAIDEKAPHILE_PURPOSE`: `deploy` from nixconf's `just deploy`, else
+`adhoc`). The last 500 runs are also kept as JSON under
+`$XDG_STATE_HOME/triskaidekaphile/runs/`. A run never waits more than a
+few seconds on any of it, and never fails for it.
+
 ## Building
 
 ```sh
