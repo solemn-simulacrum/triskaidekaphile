@@ -12,6 +12,10 @@
 #   tk      iets eval-jobs over the same toplevels, then triskaidekaphile
 #           build of their .drv files with --store ssh-ng:// for each host
 #   tk-noprefetch  tk with --no-prefetch (TK_UPDATE_VARIANTS picks the set)
+#   tk-stream  iets eval-jobs in one process with IETS_DRV_FEED, piped into
+#           triskaidekaphile stream with the same stores: each derivation
+#           (with its ATerm) as iets makes it, each host's toplevel as its
+#           evaluation finishes
 #
 # Repeating a real workload needs the store back where it was: before the
 # first run the valid paths of luna and of every builder are listed, and
@@ -127,6 +131,12 @@ run() {
       drvs=$("$iets" eval-jobs --impure -E "$expr" 2>"$log.eval" | jq -r '.drvPath // empty')
       # shellcheck disable=SC2086
       "$tk" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
+        || status=FAILED
+      ;;
+    tk-stream)
+      # one process: eval-jobs' worker processes cannot share one feed
+      IETS_DRV_FEED=/dev/fd/3 "$iets" eval-jobs --max-memory-size 0 --impure -E "$expr" 3>&1 >/dev/null 2>"$log.eval" \
+        | "$tk" stream --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
         || status=FAILED
       ;;
   esac

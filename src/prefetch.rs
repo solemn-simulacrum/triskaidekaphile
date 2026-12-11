@@ -284,10 +284,13 @@ pub fn ask_all(
 
 /// What substituters said about paths, kept between runs, as the daemon
 /// keeps it: its cache made its plan of an empty store take 0.6 s against
-/// 9.2 s for asking every cache afresh. A hit is kept for 30 days and a miss
-/// for an hour, Nix's own `narinfo-cache-positive-ttl` and
-/// `narinfo-cache-negative-ttl`: a hit never changes (a store path is its
-/// content) unless a cache collects it, while a miss may be pushed any time.
+/// 9.2 s for asking every cache afresh. A hit is kept for 30 days, Nix's
+/// `narinfo-cache-positive-ttl`: a hit never changes (a store path is its
+/// content) unless a cache collects it. A miss is kept for a minute, which
+/// covers one run asking twice, and not an hour as Nix's
+/// `narinfo-cache-negative-ttl` does: a miss may be pushed any time, and a
+/// deploy is evaluated right when CI pushes its systems, where a stale miss
+/// turns a substitute into a build.
 pub struct Seen {
     path: std::path::PathBuf,
     entries: BTreeMap<String, SeenEntry>,
@@ -309,7 +312,7 @@ struct SeenHit {
 }
 
 const HIT_TTL_S: u64 = 30 * 24 * 3600;
-const MISS_TTL_S: u64 = 3600;
+const MISS_TTL_S: u64 = 60;
 
 fn unix_now() -> u64 {
     std::time::SystemTime::now()
@@ -495,20 +498,20 @@ impl<'a> Caches<'a> {
         out
     }
 
-    /// What was heard before about each of `paths`, asking nobody:
-    /// `Some(info)` a hit, `None` a miss. A path not heard about, or every
-    /// path when the caches cannot be asked from here, is left out.
-    pub fn remembered(
-        &self,
-        paths: &[StorePath],
-    ) -> BTreeMap<StorePath, Option<crate::worker::Substitutable>> {
+    /// The paths of `paths` a cache was heard to have, asking nobody. A
+    /// miss is left out, as is everything when the caches cannot be asked
+    /// from here: a planner asks again about what it would otherwise build.
+    pub fn remembered(&self, paths: &[StorePath]) -> BTreeMap<StorePath, crate::worker::Substitutable> {
         if self.subs.is_none() {
             return BTreeMap::new();
         }
         let seen = self.seen.lock().expect("seen");
         paths
             .iter()
-            .filter_map(|p| seen.get(p).map(|a| (p.clone(), a)))
+            .filter_map(|p| match seen.get(p) {
+                Some(Some(info)) => Some((p.clone(), info)),
+                _ => None,
+            })
             .collect()
     }
 
@@ -702,7 +705,8 @@ mod tests {
         let mut back = Seen::load(&file);
         assert_eq!(back.get(&p), Some(Some(info)));
         assert_eq!(back.get(&q), Some(None));
-        // two hours on: the miss is forgotten, the hit kept
+        // two hours on (and a minute is enough): the miss is forgotten, the
+        // hit kept
         back.entries.values_mut().for_each(|e| e.at -= 7200);
         back.save().unwrap();
         let later = Seen::load(&file);
