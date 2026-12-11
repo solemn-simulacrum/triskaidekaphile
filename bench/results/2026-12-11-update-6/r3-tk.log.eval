@@ -1,0 +1,270 @@
+warning: unknown setting 'otlp'
+warning: unknown setting 'otlp-endpoint'
+iets: input 'narHash=sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=&type=tarball&url=https://github.com/hercules-ci/flake-parts/archive/63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc.tar.gz' is not in the store (/nix/store/p1p1anj46zd0kmrpn4pa1l89qzxxs07n-source), fetching it
+iets: input 'narHash=sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=&type=tarball&url=https://github.com/hercules-ci/flake-parts/archive/63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc.tar.gz' is not in the store (/nix/store/p1p1anj46zd0kmrpn4pa1l89qzxxs07n-source), fetching it
+iets: input 'narHash=sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=&type=tarball&url=https://github.com/hercules-ci/flake-parts/archive/63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc.tar.gz' is not in the store (/nix/store/p1p1anj46zd0kmrpn4pa1l89qzxxs07n-source), fetching it
+iets: input 'narHash=sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=&type=tarball&url=https://github.com/hercules-ci/flake-parts/archive/63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc.tar.gz' is not in the store (/nix/store/p1p1anj46zd0kmrpn4pa1l89qzxxs07n-source), fetching it
+iets: input 'narHash=sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=&type=tarball&url=https://github.com/vic/import-tree/archive/eb1b52eaecc57f7c136d07ae8a93e724dfecac46.tar.gz' is not in the store (/nix/store/qmfsk97pj6aczmbna0mqk2465ihkl98x-source), fetching it
+iets: input 'narHash=sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=&type=tarball&url=https://github.com/vic/import-tree/archive/eb1b52eaecc57f7c136d07ae8a93e724dfecac46.tar.gz' is not in the store (/nix/store/qmfsk97pj6aczmbna0mqk2465ihkl98x-source), fetching it
+iets: input 'narHash=sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=&type=tarball&url=https://github.com/vic/import-tree/archive/eb1b52eaecc57f7c136d07ae8a93e724dfecac46.tar.gz' is not in the store (/nix/store/qmfsk97pj6aczmbna0mqk2465ihkl98x-source), fetching it
+iets: input 'narHash=sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=&type=tarball&url=https://github.com/vic/import-tree/archive/eb1b52eaecc57f7c136d07ae8a93e724dfecac46.tar.gz' is not in the store (/nix/store/qmfsk97pj6aczmbna0mqk2465ihkl98x-source), fetching it
+iets: input 'narHash=sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=&type=tarball&url=https://github.com/nix-community/disko/archive/4c5311618475463ea759d4a6f8db95e135e665e4.tar.gz' is not in the store (/nix/store/n7kw3fpk18y6ccp11c05ibdw3f04yv58-source), fetching it
+iets: input 'narHash=sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=&type=tarball&url=https://github.com/nix-community/disko/archive/4c5311618475463ea759d4a6f8db95e135e665e4.tar.gz' is not in the store (/nix/store/n7kw3fpk18y6ccp11c05ibdw3f04yv58-source), fetching it
+iets: input 'narHash=sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=&type=tarball&url=https://github.com/nix-community/home-manager/archive/24e60be4c1e46ad242ef55631be1eabcb5f4065e.tar.gz' is not in the store (/nix/store/snazpb6d5byyipj8gw11jxnnrw4a96w2-source), fetching it
+iets: input 'narHash=sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=&type=tarball&url=https://github.com/nix-community/disko/archive/4c5311618475463ea759d4a6f8db95e135e665e4.tar.gz' is not in the store (/nix/store/n7kw3fpk18y6ccp11c05ibdw3f04yv58-source), fetching it
+iets: input 'narHash=sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=&type=tarball&url=https://github.com/nix-community/home-manager/archive/24e60be4c1e46ad242ef55631be1eabcb5f4065e.tar.gz' is not in the store (/nix/store/snazpb6d5byyipj8gw11jxnnrw4a96w2-source), fetching it
+iets: input 'narHash=sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=&type=tarball&url=https://github.com/nix-community/home-manager/archive/24e60be4c1e46ad242ef55631be1eabcb5f4065e.tar.gz' is not in the store (/nix/store/snazpb6d5byyipj8gw11jxnnrw4a96w2-source), fetching it
+iets: input 'narHash=sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=&type=tarball&url=https://github.com/nix-community/home-manager/archive/24e60be4c1e46ad242ef55631be1eabcb5f4065e.tar.gz' is not in the store (/nix/store/snazpb6d5byyipj8gw11jxnnrw4a96w2-source), fetching it
+error: copying '/nix/store/d7njlkk2b9mg1qprivl73gpjq4gwh24z-source' to the store: No such file or directory (os error 2)
+       at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling the 'fetchTree' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling 'fetchLocked' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:169:5
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:572:16
+       … tack: the patched tree of 'stylix' is not in the store, run tack materialize or nix-build .tack -A _patched -o .tack/patched, or tack update stylix if the lock was edited by hand
+       … while calling the '__addErrorContext' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:570:13
+       … while calling 'fetchPatched' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:565:9
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1557:74
+       … while calling the '__pathExists' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1250:21
+       … while calling 'report' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1282:13
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1426:20
+       … while evaluating the attribute 'value' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1436:11
+       … while calling anonymous lambda at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1634:27
+       … while evaluating the attribute 'stylix.nixosModules.stylix'
+       … while calling the '__elemAt' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:36
+       … while calling the '__isFunction' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1147:5
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1144:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:431:12
+       … while calling 'loadModule' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:430:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:24
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:544:13
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:35
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while calling the '__genericClosure' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:602:11
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:601:9
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:596:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:17
+       … while evaluating the attribute 'modules' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:7
+       … while calling the '__length' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1142:19
+       … while calling the '__genList' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1144:5
+       … while calling 'reverseList' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1139:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:278:37
+       … while calling the 'map' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1012:13
+       … while calling the '__zipAttrsWith' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:916:9
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:24
+       … while evaluating the attribute 'matchedOptions' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:7
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:289:13
+       … while calling the '__seq' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:18
+       … while evaluating the attribute 'nixosConfigurations.saturn.config.system.build.toplevel' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:9
+error: copying '/nix/store/d7njlkk2b9mg1qprivl73gpjq4gwh24z-source' to the store: No such file or directory (os error 2)
+       at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling the 'fetchTree' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling 'fetchLocked' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:169:5
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:572:16
+       … tack: the patched tree of 'stylix' is not in the store, run tack materialize or nix-build .tack -A _patched -o .tack/patched, or tack update stylix if the lock was edited by hand
+       … while calling the '__addErrorContext' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:570:13
+       … while calling 'fetchPatched' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:565:9
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1557:74
+       … while calling the '__pathExists' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1250:21
+       … while calling 'report' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1282:13
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1426:20
+       … while evaluating the attribute 'value' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1436:11
+       … while calling anonymous lambda at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1634:27
+       … while evaluating the attribute 'stylix.nixosModules.stylix'
+       … while calling the '__elemAt' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:36
+       … while calling the '__isFunction' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1147:5
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1144:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:431:12
+       … while calling 'loadModule' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:430:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:24
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:544:13
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:35
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while calling the '__genericClosure' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:602:11
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:601:9
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:596:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:17
+       … while evaluating the attribute 'modules' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:7
+       … while calling the '__length' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1142:19
+       … while calling the '__genList' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1144:5
+       … while calling 'reverseList' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1139:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:278:37
+       … while calling the 'map' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1012:13
+       … while calling the '__zipAttrsWith' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:916:9
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:24
+       … while evaluating the attribute 'matchedOptions' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:7
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:289:13
+       … while calling the '__seq' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:18
+       … while evaluating the attribute 'nixosConfigurations.mars.config.system.build.toplevel' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:9
+error: copying '/nix/store/d7njlkk2b9mg1qprivl73gpjq4gwh24z-source' to the store: No such file or directory (os error 2)
+       at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling the 'fetchTree' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling 'fetchLocked' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:169:5
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:572:16
+       … tack: the patched tree of 'stylix' is not in the store, run tack materialize or nix-build .tack -A _patched -o .tack/patched, or tack update stylix if the lock was edited by hand
+       … while calling the '__addErrorContext' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:570:13
+       … while calling 'fetchPatched' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:565:9
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1557:74
+       … while calling the '__pathExists' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1250:21
+       … while calling 'report' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1282:13
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1426:20
+       … while evaluating the attribute 'value' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1436:11
+       … while calling anonymous lambda at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1634:27
+       … while evaluating the attribute 'stylix.nixosModules.stylix'
+       … while calling the '__elemAt' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:36
+       … while calling the '__isFunction' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1147:5
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1144:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:431:12
+       … while calling 'loadModule' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:430:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:24
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:544:13
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:35
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while calling the '__genericClosure' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:602:11
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:601:9
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:596:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:17
+       … while evaluating the attribute 'modules' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:7
+       … while calling the '__length' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1142:19
+       … while calling the '__genList' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1144:5
+       … while calling 'reverseList' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1139:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:278:37
+       … while calling the 'map' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1012:13
+       … while calling the '__zipAttrsWith' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:916:9
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:24
+       … while evaluating the attribute 'matchedOptions' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:7
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:289:13
+       … while calling the '__seq' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:18
+       … while evaluating the attribute 'nixosConfigurations.callisto.config.system.build.toplevel' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:9
+error: copying '/nix/store/d7njlkk2b9mg1qprivl73gpjq4gwh24z-source' to the store: No such file or directory (os error 2)
+       at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling the 'fetchTree' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling 'fetchLocked' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:169:5
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:572:16
+       … tack: the patched tree of 'stylix' is not in the store, run tack materialize or nix-build .tack -A _patched -o .tack/patched, or tack update stylix if the lock was edited by hand
+       … while calling the '__addErrorContext' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:570:13
+       … while calling 'fetchPatched' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:565:9
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1557:74
+       … while calling the '__pathExists' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1250:21
+       … while calling 'report' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1282:13
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1426:20
+       … while evaluating the attribute 'value' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1436:11
+       … while calling anonymous lambda at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1634:27
+       … while evaluating the attribute 'stylix.nixosModules.stylix'
+       … while calling the '__elemAt' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:36
+       … while calling the '__isFunction' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1147:5
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1144:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:431:12
+       … while calling 'loadModule' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:430:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:24
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:544:13
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:35
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while calling the '__genericClosure' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:602:11
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:601:9
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:596:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:17
+       … while evaluating the attribute 'modules' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:7
+       … while calling the '__length' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1142:19
+       … while calling the '__genList' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1144:5
+       … while calling 'reverseList' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1139:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:278:37
+       … while calling the 'map' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1012:13
+       … while calling the '__zipAttrsWith' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:916:9
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:24
+       … while evaluating the attribute 'matchedOptions' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:7
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:289:13
+       … while calling the '__seq' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:18
+       … while evaluating the attribute 'nixosConfigurations.luna.config.system.build.toplevel' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:9
+iets: input 'lastModified=1794427683&narHash=sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=&owner=numtide&repo=flake-utils&rev=cd489559845d81f673a12885576016c65cbe9363&type=github' is not in the store (/nix/store/ph1gvjwsm2l9qpsy5cz4dg7lm9ci5pyp-source), fetching it
+iets: input 'lastModified=1791244623&narHash=sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=&owner=nix-systems&repo=default&rev=d36eeed142f88b5a636f2e3856a53c61654cf29b&type=github' is not in the store (/nix/store/3wgddllhk35g2vr8ybjczx2lkqnrsjw5-source), fetching it
+error: copying '/nix/store/d7njlkk2b9mg1qprivl73gpjq4gwh24z-source' to the store: No such file or directory (os error 2)
+       at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling the 'fetchTree' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:215:7
+       … while calling 'fetchLocked' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:169:5
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:572:16
+       … tack: the patched tree of 'stylix' is not in the store, run tack materialize or nix-build .tack -A _patched -o .tack/patched, or tack update stylix if the lock was edited by hand
+       … while calling the '__addErrorContext' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:570:13
+       … while calling 'fetchPatched' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:565:9
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1557:74
+       … while calling the '__pathExists' builtin at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1250:21
+       … while calling 'report' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1282:13
+       … from call site at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1426:20
+       … while evaluating the attribute 'value' at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1436:11
+       … while calling anonymous lambda at /nix/store/cy89lc37991x80ra8vl7m0zn54qpw03s-source/.tack/default.nix:1634:27
+       … while evaluating the attribute 'stylix.nixosModules.stylix'
+       … while calling the '__elemAt' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:36
+       … while calling the '__isFunction' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1147:5
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/trivial.nix:1144:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:431:12
+       … while calling 'loadModule' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:430:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:546:24
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:544:13
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:35
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while evaluating the attribute 'disabled' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:11
+       … while calling the '__concatLists' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:586:22
+       … while calling the '__genericClosure' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:602:11
+       … while calling the '__catAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:601:9
+       … while calling anonymous lambda at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:596:9
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:17
+       … while evaluating the attribute 'modules' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:632:7
+       … while calling the '__length' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1142:19
+       … while calling the '__genList' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1144:5
+       … while calling 'reverseList' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/lists.nix:1139:5
+       … from call site at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:278:37
+       … while calling the 'map' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1012:13
+       … while calling the '__zipAttrsWith' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:916:9
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:24
+       … while evaluating the attribute 'matchedOptions' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:1049:7
+       … while calling the '__mapAttrs' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:289:13
+       … while calling the '__seq' builtin at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:18
+       … while evaluating the attribute 'nixosConfigurations.ganymede.config.system.build.toplevel' at /nix/store/5nkhmqz763hkvibmrjbwfapcvva1zmcx-source/lib/modules.nix:408:9
+eval-jobs: 0 jobs, 5 errors, 2.890s, 4 worker processes spawned

@@ -1,0 +1,4 @@
+executor daemon: 8 threads on 4 cores at speed 0.55, 25426 MiB, 24 net slots, 100000 disk ops/s, aarch64-linux i686-linux x86_64-linux, 2.35.6, trusted
+executor ssh-ng://callisto.tailaf2719.ts.net: 8 threads on 4 cores at speed 0.89, 12697 MiB, 24 net slots, 100000 disk ops/s, i686-linux x86_64-linux x86_64-v1-linux x86_64-v2-linux x86_64-v3-linux, 2.35.6, trusted
+[    0.0s] evaluation over: 0 derivations handed over, the first at 0.0s (0 valid, 0 never asked about, 0 cached, 0 held, 0 run); 0 roots; 0 of 0 planned jobs not needed; planning took 0.0s, 0.00s of it after the last line
+0 jobs in 0.1s, 0 failed, 0 skipped

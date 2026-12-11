@@ -1,0 +1,37 @@
+usage: triskaidekaphile plan   [options] DRV...
+       triskaidekaphile build  [options] DRV...
+       triskaidekaphile stream [options] < LINES
+       triskaidekaphile nah [MINUTES]
+
+stream: build while an evaluator is still evaluating. Reads one JSON object
+per line on stdin: {"drv": PATH} as each derivation is in the store,
+{"want": PATH, "outputs": [...]} for each root, then {"eof": true}.
+nix-eval-jobs lines ({"attr": ..., "drvPath": ...}) are roots too.
+docs/research/evaluator-protocol.md has the protocol and the iets side.
+
+nah: on a machine lending itself to builds, stop them and lend nothing for
+MINUTES (default 60; 0 lends again). What ran here starts over elsewhere.
+
+options:
+  --store URL       a store to build in; repeat for more executors. The first
+                    is home: the plan is made against it and the outputs end
+                    up there. (default: daemon)
+                    daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
+                    | grpc://host:port[?insecure=1] | /chroot/dir
+                    (a grpc host is still described and sampled over ssh)
+  --spare URL       a machine that lends only what its owner is not using
+                    (a desktop): it gets a job when no --store executor can
+                    start it now, within the cpu and memory free there,
+                    measured every 5 s; repeatable
+  --net-slots N     concurrent network jobs (default 24)
+  --disk-iops N     disk operations per second each executor sustains
+                    (default: 250 for a spinning disk under a local store,
+                    else unlimited)
+  --history FILE    learned costs (default $XDG_STATE_HOME/triskaidekaphile/history.json)
+  --nar-cache DIR   keep prefetched NARs in DIR (default: a temporary directory)
+  --no-prefetch     let the daemon download substitutes, references first
+  --trace FILE      write one JSON record per job (build only)
+  --quiet           no per-job lines
+  --dry-run         stream only: plan what comes in and say what would
+                    run and when it was known, but run nothing
+
