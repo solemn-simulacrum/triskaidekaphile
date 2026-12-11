@@ -82,6 +82,44 @@ with `d` and `u` learned per host. On luna an unpack is CPU-bound in the
 daemon at 20–36 MB/s, so the rule prefetches the small libraries that wait
 on long chains and lets `llvm-lib` and `rustc` stream.
 
+On a real deploy (five hosts' systems after a pin update, about 710
+substitutes, `bench/update.sh`), the rule's choice was what won: 318 s and
+279 s against Nix's 364 and 389 (`update-4`, `update-5`). Prefetching none
+took 431 s, prefetching all 708 took 479. A prefetched NAR is written
+twice, into the NAR cache and then into the store, and with every path
+that second write cost more than downloading out of order saved. The NAR
+cache defaults to a temporary directory, which on luna is the root SSD
+that also holds `/nix/store`. Whether that write is why Nix won the same
+deploy in the day (`update-6`, `update-7`) is untested: `update-8` meant
+to try the cache in RAM, but `stream` never prefetches, and the run-to-run
+spread it found instead is larger than the day/night gap
+(`docs/explanation/bench.md`).
+
+**Building while it evaluates.** `triskaidekaphile stream` reads the
+evaluator's derivations as they are made, one JSON line each (`{"drv":
+PATH}`, `{"want": PATH}`, `{"eof": true}`, or nix-eval-jobs' own lines),
+and plans as they come, so substitutions start before the evaluation is
+over. iets with the derivation feed (`IETS_DRV_FEED`, the `drv-feed`
+branch of our iets fork) writes these, with each derivation's ATerm in the
+line so it is not read back from the store. Three rules came out of a real
+deploy, where the first version planned 1,372 builds for an update whose
+every system CI had already built:
+
+- Nothing is planned before a root wants it. A derivation arriving is read,
+  checked against home and matched against what the caches were heard to
+  say, no more.
+- A derivation is not taken for new because an input missed in the caches.
+  Missing from every cache is not "nobody built it": derivations that never
+  substitute (`allowSubstitutes = false`: setup hooks, config files) miss
+  everywhere, and CI pushes runtime closures, not build-time inputs.
+- A remembered miss is trusted for a minute, not an hour: a deploy is often
+  evaluated right after CI pushed its systems.
+
+An evaluation that names no roots fails: iets' eval-jobs, every attribute
+failed, sent only `eof` down the feed, and the run had ended "0 jobs, 0
+failed", a deploy that did nothing and said so successfully.
+`docs/research/evaluator-protocol.md` has the protocol and its rounds.
+
 ## What it costs
 
 - **A cold run is pessimistic.** With no history, a build that sets

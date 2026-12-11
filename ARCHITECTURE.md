@@ -64,7 +64,12 @@ DRV paths
   local chroot stores) and `Connection`, with the ops triskaidekaphile uses:
   `SetOptions`, `AddTempRoot`, `QueryValidPaths`, `QueryPathInfo`
   (pipelined), `QuerySubstitutablePathInfos`, `NarFromPath`,
-  `AddMultipleToStore` and `BuildPathsWithResults`. `cgroup.rs` puts each
+  `AddMultipleToStore` and `BuildPathsWithResults`. `with_options` puts
+  `cores` and `substitute = false` on a remote `nix-daemon --stdio` command
+  line, because the ssh proxy swallows `SetOptions`. `grpc.rs` is the third
+  transport: the same protocol through nix-grpc-store's `Connect` stream,
+  zstd per direction, one HTTP/2 channel per host shared by every
+  connection. `cgroup.rs` puts each
   local `nix-daemon --stdio` child in a cgroup and reads a job's cpu, peak
   memory and block I/O from it. `procfs.rs` is the cpu fallback: the daemon
   worker's reaped-children counters.
@@ -90,8 +95,14 @@ DRV paths
   A running job may have a second run on another executor (a backed-up
   straggler); either run can complete it. A placer function decides where a
   ready job goes. Tested by simulation.
-- `place.rs`: the multi-executor cost model, `wait + ship + run`, and the
-  rule that a spare machine only gets what the build machines cannot start.
+- `place.rs`: the multi-executor cost model. A candidate costs
+  `wait + ship + run × crowding`, crowding counted on physical cores. A
+  build short of cpu starts anyway, charged what is free. Lateness is
+  measured against the job's slack, `harm` is what a placement does to the
+  critical jobs already running, and `risk` is the host's overrun quantile
+  times how much the estimate's source is doubted. A spare machine only
+  gets what the build machines cannot start. The why and the numbers:
+  `docs/explanation/executors.md`.
 - `load.rs`: what a machine has free now. A sampler on each machine reports,
   every 5 s, the cpu its owner uses, the cpu the Nix daemon's builds use and
   the memory builds could have; a build machine lends all of that, a spare
@@ -105,17 +116,24 @@ DRV paths
 - `run.rs`: the driver. Admitted jobs run on scoped threads, completions
   come back on a channel, and history and the trace are written from the
   main thread. Every 5 s it also looks for stragglers, starts their second
-  runs, and cancels whichever run of a job loses. Given a feed, it takes
-  more of the plan between rounds.
+  runs, and cancels whichever run of a job loses. The head of the critical
+  path is hedged on a second machine when that is likely to finish sooner.
+  Builds and fetches run with `substitute = false`: the plan already
+  decided what substitutes. Given a feed, it takes more of the plan
+  between rounds.
 - `stream.rs`: `triskaidekaphile stream`, building while the evaluator
   still evaluates. The line protocol (`{"drv"}`, `{"want"}`, `{"eof"}`,
   and nix-eval-jobs lines), and a planner that reads each derivation as
-  it arrives and checks it against the home store: what Nix never
-  substitutes is built at once, the rest is asked about only once
-  something built or a root wants it, and at the end what no root needs
-  is dropped. The plan only ever gains nodes whose dependencies are older
+  it arrives. Nothing is planned before a root wants it; then its closure
+  is checked against the home store and the substituters, misses kept for
+  a minute. A miss does not make its dependents new. An evaluation that
+  ends without naming a root fails rather than succeeding with nothing.
+  The plan only ever gains nodes whose dependencies are older
   (`Plan::append`), so the scheduler takes them with `Scheduler::grow`.
   The design and the numbers: `docs/research/evaluator-protocol.md`.
+- `machines.rs`: the machines file, `/etc/triskaidekaphile/machines`
+  (`store URL` and `spare URL` lines), read when the command line names no
+  store. The NixOS module (`nix/module.nix`) writes it.
 - `main.rs`: the command line.
 
 ## Where the explanations are
@@ -127,6 +145,10 @@ DRV paths
 | How does the bench stay repeatable? | `docs/explanation/bench.md` |
 | What does more than one executor take? | `docs/explanation/executors.md` |
 | What was tried and measured, and why it went? | `docs/explanation/history.md` |
+| What does a build cost besides the build? | `docs/research/build-overheads.md` |
+| What could the evaluator tell the scheduler? | `docs/research/evaluator-protocol.md` |
+| Can dependents start before a build ends (cargo's pipelining)? | `docs/research/pipelined-derivations.md` |
+| How does the gRPC transport work? | `docs/explanation/grpc.md` |
 
 ## Conventions
 

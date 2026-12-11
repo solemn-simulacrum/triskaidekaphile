@@ -32,7 +32,10 @@ MINUTES (default 60; 0 lends again). What ran here starts over elsewhere.
 options:
   --store URL       a store to build in; repeat for more executors. The first
                     is home: the plan is made against it and the outputs end
-                    up there. (default: daemon)
+                    up there. With no --store or --spare, the machines file
+                    is read ($TRISKAIDEKAPHILE_MACHINES, else
+                    /etc/triskaidekaphile/machines: `store URL` and
+                    `spare URL` lines); without one, daemon.
                     daemon | unix:///socket | ssh-ng://host[?remote-store=URL]
                     | grpc://host:port[?insecure=1] | /chroot/dir
                     (a grpc host is still described and sampled over ssh)
@@ -128,8 +131,22 @@ fn parse_args() -> Result<Args, String> {
     }
     match (&a.cmd, a.drvs.is_empty()) {
         (Cmd::Stream, false) => return Err("stream reads its derivations from stdin".into()),
+        // stream never prefetches (`stream_main`), so the flags would be
+        // ignored, and an ignored flag made update-8's RAM cache an A/A test
+        (Cmd::Stream, _) if a.nar_cache.is_some() || !a.prefetch => {
+            return Err("stream never prefetches: --nar-cache and --no-prefetch are for build".into());
+        }
         (Cmd::Plan | Cmd::Build, true) => return Err(USAGE.into()),
         _ => {}
+    }
+    // no machines on the command line: the machines file, if there is one
+    // (a NixOS module writes it), so a plain `build DRV` uses the pool
+    if a.stores.is_empty()
+        && a.spares.is_empty()
+        && let Some(m) = triskaidekaphile::machines::Machines::read(&triskaidekaphile::machines::default_path())?
+    {
+        a.stores = m.stores;
+        a.spares = m.spares;
     }
     if a.stores.is_empty() {
         a.stores.push("daemon".into());

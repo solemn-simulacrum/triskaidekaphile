@@ -73,6 +73,52 @@ it, the last precompile set's spread is under 4 s per variant.
 
 - The network is shared. Other traffic on the link lands in some runs and
   not others, so the spread across rounds matters as much as the means.
-- It runs one machine. The multi-executor path is tested
-  (`executors.md`) but not benched, because the other build machines were
-  offline.
+- It runs one machine. The multi-executor benches below do the rest.
+
+## The benches since
+
+`bench/run.sh` above is the first, on one machine. The ones that came
+after, each against Nix on the same machines:
+
+| script | workload | what it is for |
+|---|---|---|
+| `bench/pool.sh` + `bench/wide.nix` | 27 salted nixpkgs builds in chains and leaves | scheduling across machines; synthetic, all autotools C |
+| `bench/pool.sh` + `bench/mixed.nix` | 12 of the owner's my-nixpkgs packages, salted: Go, Rust+npm, npm and bun, C++/Qt, repacks | a real mix; two ~2,000 s builds decide it on two machines |
+| `bench/e2e.sh` + `bench/nixos.nix` | a NixOS server's system over a salted libcap, from the start of evaluation | evaluator and scheduler together, on luna alone |
+| `bench/update.sh` | the owner's nixconf at a commit not yet deployed, five hosts' systems, from the start of evaluation | a real deploy: mostly substitution |
+
+`pool.sh` gives both sides the same machines, read again before every run
+(a set's hosts are fixed at its start, and each run waits until the pool
+lists them all), and waits until no build is left on any of them and no
+store maintenance (`nix-optimise`, `nix-gc`, `fstrim`) runs. Its
+`nix-pool-full` variant is Nix with every machine's max-jobs at its thread
+count: against the pool as nixconf deploys it (saturn at 4 jobs), Nix is
+handicapped by configuration, not scheduling (`full1`: 39% became 15%).
+
+`update.sh` repeats a real workload by putting the stores back: the valid
+paths of every machine are listed before the first run, and after each run
+what it added is deleted (`nix-store --delete` refuses anything still
+reachable, so nothing in use goes). Three things learned there:
+
+- Other work on the machine holds some of what a run added: luna runs other
+  sessions whose dev shells share nodejs and its libraries with a NixOS
+  closure. Those join the baseline, logged, rather than letting one variant
+  start with a head start (`update-2` r2 had 1,295 such paths, and Nix took
+  254 s against 806).
+- Flake sources stay. Deleting one that Nix's evaluation fetched left iets'
+  cache pointing at a path gone, and its next evaluation failed.
+- Both sides need the same caches: `nix build` on a flake applies its
+  `nixConfig` substituters, iets and anything else talking to the daemon
+  does not. nixconf now sets them system-wide (e96054ba).
+
+On the real deploy triskaidekaphile won at night by 13% and 28%
+(`update-4`, `update-5`) and Nix won in the day by 13-20% (`update-3`,
+`update-6`, `update-7`). That looked like the time of day, but
+triskaidekaphile's own spread is wider than the gap: six runs of one
+build of `stream` on the same set took 183.6 to 415.7 s, where Nix took
+340.5 to 355.7 (`update-8`). Three rounds can't separate day from night
+at that spread. In the slow runs nothing finishes for 20-60 s while 24
+substitutions run, then unrelated paths finish in the same second: they
+wait on something shared. The suspect is hestia, the fleet cache that
+serves CI's pushes out of ghcr.io ahead of cache.nixos.org. Until that
+spread is understood, a real-deploy result needs more rounds than three.

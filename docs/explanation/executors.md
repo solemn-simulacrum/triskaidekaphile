@@ -11,14 +11,23 @@ An executor is anything the worker protocol reaches:
 - `daemon` or `unix:///path`: a daemon's socket.
 - `ssh-ng://host`: `ssh host nix-daemon --stdio`, the same command Nix's
   ssh-ng store runs. `remote-program=` and `remote-store=` work as in Nix.
+- `grpc://host:port[?insecure=1]`: nix-grpc-store's daemon, the same worker
+  protocol through its `Connect` tunnel, every connection a stream on one
+  HTTP/2 link (`docs/explanation/grpc.md`).
 - `/dir` or `local?root=/dir`: a chroot store, served by a local
   `nix-daemon --stdio --store`.
 
-There is one `Connection` type over both transports. Capacity comes from the
-machine: `nproc` and `MemTotal`, read locally or once over ssh.
+There is one `Connection` type over every transport. Capacity comes from
+the machine: `nproc` (threads), its physical cores (each sysfs
+`core_cpus_list` once) and `MemTotal`, read locally or once over ssh.
 
 The first `--store` is home. The plan is made against it, and the roots'
-outputs end up there.
+outputs end up there. With no `--store` or `--spare` on the command line,
+the machines come from a file, `$TRISKAIDEKAPHILE_MACHINES` or
+`/etc/triskaidekaphile/machines`, one `store URL` or `spare URL` a line
+(`src/machines.rs`). The NixOS module writes it from
+`programs.triskaidekaphile.stores` and `.spares`, so on a configured host a
+plain `triskaidekaphile build DRV` uses the pool.
 
 ## Validity is per store
 
@@ -71,6 +80,22 @@ and Callisto were; saturn, ganymede and mars were asleep or off.
   finished job whose outputs were only there, and that something still
   needs, runs again; whatever waited on it waits again. A job is put back
   at most 3 times.
+- **Not too many handshakes at once.** A run opens one connection per job
+  it starts, about 20 to saturn at t=0. sshd's default `MaxStartups
+  10:30:100` drops unauthenticated connections past 10; one job's staging
+  failed, the probe opened into the same burst failed too, and saturn was
+  out of the run with 19 of its builds still going (`three2`, 3 of 5
+  rounds). So at most 6 handshakes go to one ssh machine at a time, and a
+  probe whose connection was reset at once tries again after 1 s and 2 s
+  (one that timed out is a machine gone). grpc connections are streams on
+  a link already authenticated, and are not gated: 40 opened in 85 ms.
+- **Kept awake while used.** The load sampler holds a block inhibitor on
+  sleep and idle for as long as it runs, so a desktop at its login screen
+  does not suspend under a run (GDM's greeter suspends after 15 minutes).
+  The inhibitor watches the sampler's pid rather than being killed by it,
+  since a local sampler is SIGKILLed. Over ssh, logind lets a user block
+  sleep only with a polkit rule; nixconf's build pool grants it to wheel
+  (2f9ac8e8). Without one it fails quietly and nothing changes.
 - **What a machine builds** is read from its own `nix config show`:
   `system`, `extra-platforms` and `system-features`. A job only goes where
   its system and `requiredSystemFeatures` are, as Nix decides for a remote
@@ -218,14 +243,70 @@ wait    until it has room for the job's charge, from its running jobs'
 ship    per missing path: 0.5 ms locally, 5 ms over ssh (a round trip)
         + bytes it must receive over the copy link
         + bytes it must substitute over its own link
-run     expected duration × the host's probed speed
+run     expected duration × the host's probed speed × crowding
 ```
 
-The lowest `wait + ship + run` wins. If that executor has no room now, the
-job waits for it. That is how a node stays where its inputs are when that is
-cheaper: an executor that built the input has nothing to ship. Ship counts
-paths and bytes, as the proposal measured. For typical nixpkgs paths the
-per-path cost is the larger term.
+**Crowding** is how much slower each build runs with what is charged there:
+1 up to the machine's physical cores, then in proportion. Physical cores,
+not threads: a hyperthread adds little to a core already compiling. Over
+1,461 builds of the bench logs, predicting one run's time from another's on
+the same machine, threads were off by 1.46x and cores by 1.42x (Callisto
+1.29x against 1.19x). Counting threads read saturn's 19 builds on 8 cores
+as hardly crowded, so its records looked slow next to luna's quiet ones.
+
+**Short of cpu, a build starts anyway.** Cpu is shared by time, so a
+build whose charge does not fit, with at least a core free and memory,
+network and disk fitting, starts now, charged what is free and costed at
+its full use. Waiting for its whole charge could take until the longest
+build there ends: moby, at the head of a NixOS rebuild's critical path,
+was charged all 8 of luna's cores and started at 115-123 s behind bind,
+where Nix started it at 38 s. With this, luna alone went from 3.6% slower
+than Nix to even (`local1`, `local2`).
+
+The choice is not simply the lowest `wait + ship + run`:
+
+- **Slack.** A job's slack is how much later it could finish without the
+  run finishing later: the highest rank still ahead less its own, at the
+  fastest machine's speed. Each job used to go where it finished first,
+  slack or not, which piled 19-22 builds on saturn while Callisto ran 0-2,
+  and the head of the critical path ran among them at twice its time
+  alone. A leaf finishing at 80 s instead of 40 costs the run nothing.
+- **Harm.** Placing a job past a machine's cores slows the critical jobs
+  already running there (rank within 10% of the top), each by
+  `overlap × (crowding after / before − 1)`.
+- **Doubt.** The cheapest of several estimates is most often the one that
+  guessed low, and the guesses are the estimates from other machines'
+  records. Every bad pick of the three-machine sets was a machine that had
+  never built a package beating one that had, by a few seconds, then taking
+  2-3x. So an estimate counts at a factor for where it came from
+  (`Source::doubt`): own record 1, another machine's carried over 1.5, a
+  shared or typical guess 2. And each host's overrun is learned online, the
+  80th percentile of actual over expected for builds from its own record
+  (`History::overrun`): estimates were as good everywhere in the middle,
+  and at the 90th percentile luna's ran 3.1x over, saturn's 2.2x.
+
+So a job costs `max(0, wait + ship + run × risk − slack) + harm`, with
+`risk = overrun × doubt`. With no slack, the risk counts relative to the
+other candidates' (a factor they all share changes nothing). The lowest
+cost wins, the earliest finish breaking ties. If that executor has no room
+now, the job waits for it. That is also how a node stays where its inputs
+are when that is cheaper: an executor that built the input has nothing to
+ship. Ship counts paths and bytes, as the proposal measured. For typical
+nixpkgs paths the per-path cost is the larger term.
+
+**The head of the critical path is hedged.** A job ranked within 3% of the
+top gets a second run at once on the next-best machine with room, if that
+one is expected to take at most 1.5x what the first still needs. The
+whole run waits on this job, and its estimate on a machine that never
+built it can be far off: ncurses went to luna at 57, 63 and 56 s predicted
+and took 182, 128 and 91 s while saturn, at 70-80 s, had room.
+
+Builds and fetches go to the daemon with `substitute = false`: the plan
+already asked the caches, and the daemon otherwise asked all nine
+substituters again, one after another, before every build, 1.1-1.4 s each.
+Over ssh that and `cores` go on the remote `nix-daemon --stdio` command
+line, since the proxy keeps `SetOptions` to itself; over grpc `SetOptions`
+reaches the daemon.
 
 What each store holds is asked once at the start, for every node's inputs,
 with one `QueryValidPaths` per executor. After that it is tracked as jobs and

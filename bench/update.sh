@@ -13,7 +13,8 @@
 #           build of their .drv files with --store ssh-ng:// for each host
 #   tk-noprefetch  tk with --no-prefetch (TK_UPDATE_VARIANTS picks the set)
 #   tk-old  tk with the triskaidekaphile at TK_OLD, an older build
-#   tk-stream-ram  tk-stream with prefetched NARs in /dev/shm
+#   tk-ram  tk with prefetched NARs in /dev/shm (only build prefetches:
+#           stream never does, which made update-8's tk-stream-ram an A/A)
 #   tk-stream  iets eval-jobs in one process with IETS_DRV_FEED, piped into
 #           triskaidekaphile stream with the same stores: each derivation
 #           (with its ATerm) as iets makes it, each host's toplevel as its
@@ -129,13 +130,23 @@ run() {
     nix)
       (cd "$checkout" && nix build --no-link --builders "$(IFS=';'; echo "${nix_builders[*]}")" "${attrs[@]}") >"$log" 2>&1 || status=FAILED
       ;;
-    tk | tk-noprefetch | tk-old)
+    tk | tk-noprefetch | tk-old | tk-ram)
       # eval-jobs to the end, then the batch planner: the stream planner
       # mis-planned this workload (stream.rs, 1,389 builds against Nix's 189)
       local drvs extra=()
       # the daemon substitutes everything itself, as Nix's does: prefetching
       # writes a NAR twice (cache dir, then the store), update-3
       [ "$variant" = tk-noprefetch ] && extra=(--no-prefetch)
+      # tk-ram: the NAR cache in RAM, not in the default temporary directory,
+      # which on luna is the root SSD that also holds /nix/store, so each
+      # prefetched NAR is written there, read back and written again
+      # (update-7's guess for the day's losses). Emptied before and after,
+      # since --nar-cache keeps what it downloaded.
+      local ram=/dev/shm/tk-bench-nars
+      if [ "$variant" = tk-ram ]; then
+        rm -rf "$ram"
+        extra=(--nar-cache "$ram")
+      fi
       # another build of triskaidekaphile, to tell its changes from the day's noise
       local bin=$tk
       [ "$variant" = tk-old ] && bin=$(realpath "${TK_OLD:?TK_OLD: the other triskaidekaphile}")
@@ -143,24 +154,13 @@ run() {
       # shellcheck disable=SC2086
       "$bin" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
         || status=FAILED
+      rm -rf "$ram"
       ;;
-    tk-stream | tk-stream-ram)
-      # tk-stream-ram: prefetched NARs in RAM, not in the default temporary
-      # directory, which on luna is the root SSD that also holds /nix/store:
-      # each prefetched NAR was written there, read back and written again,
-      # and in the day, with that disk busy, Nix won where at night
-      # triskaidekaphile had (update-4/5 against -6/7). Emptied before and
-      # after, since --nar-cache keeps what it downloaded.
-      local nars=() ram=/dev/shm/tk-bench-nars
-      if [ "$variant" = tk-stream-ram ]; then
-        rm -rf "$ram"
-        nars=(--nar-cache "$ram")
-      fi
+    tk-stream)
       # one process: eval-jobs' worker processes cannot share one feed
       IETS_DRV_FEED=/dev/fd/3 "$iets" eval-jobs --max-memory-size 0 --impure -E "$expr" 3>&1 >/dev/null 2>"$log.eval" \
-        | "$tk" stream "${nars[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
+        | "$tk" stream --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
         || status=FAILED
-      rm -rf "$ram"
       ;;
   esac
   t1=$(date +%s.%N)

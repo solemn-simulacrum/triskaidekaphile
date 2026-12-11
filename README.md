@@ -76,17 +76,22 @@ iets `eval-jobs` then `triskaidekaphile build`, against `nix build` of the
 same toplevels. Each run starts from the same store: what the run before
 added is deleted again.
 
-| set | rounds | `nix build` | iets + triskaidekaphile |
-|---|---|---|---|
-| `update-5` | 3 | 389.3 s | **278.8 s** (all 3 won) |
-| `update-4` | 3 | 364.4 s | **318.0 s** (all 3 won) |
-| `update-3` | 4 | **367.1 s** | 424.2 s (1 of 4 won) |
+| set | when | rounds | `nix build` | iets + `build` | iets + `stream` |
+|---|---|---|---|---|---|
+| `update-8` | 10:00-11:30 | 3 | 350.1 s | | **314.5 s** (6 runs, 4 won) |
+| `update-7` | 09:00-10:00 | 3 | **333.3 s** | 414.8 s (0 won) | 375.3 s (0 won) |
+| `update-6` | morning | 3 | **316.2 s** | 366.1 s (r1; r2 885.9, r3 failed) | 368.0 s (r1, r2) |
+| `update-5` | night | 3 | 389.3 s | **278.8 s** (all 3 won) | |
+| `update-4` | night | 3 | 364.4 s | **318.0 s** (all 3 won) | |
+| `update-3` | evening | 4 | **367.1 s** | 424.2 s (1 of 4 won) | |
 
-Over all ten rounds 348.7 s against 373.0. It is almost all substitution
-(about 710 paths); what wins it is downloading NARs directly, many at once,
-for the paths where that pays: with prefetching off it took 431 s, with
-every path prefetched 479 s. luna's other work moves single rounds by
-around 100 s either way.
+No clear winner yet. It is almost all substitution (about 710 paths).
+Nix's time is steady, 340.5 to 355.7 s in `update-8`; triskaidekaphile's
+swings, 183.6 to 415.7 s over six runs of one build on the same set, with
+windows where 24 substitutions run and none finish. That spread, not the
+mean, is the open problem (`docs/explanation/bench.md`). Prefetching NARs
+directly paid in batch mode: with it off `update-4` took 431 s, with every
+path prefetched 479 s, against 318 for the model's choice.
 
 **Short version, synthetic bench: across three machines, triskaidekaphile is 15% faster than
 `nix build` given every machine at its full size (Nix takes 1.18x as long),
@@ -302,6 +307,43 @@ Reachability on 2026-12-08:
 Before saturn came up, every multi-executor test used luna twice: the local
 daemon, plus `ssh-ng://luna.tailaf2719.ts.net?remote-store=<empty chroot
 store>`. That run is where staging to an empty store was measured.
+
+## On NixOS
+
+The flake has a package, an overlay and a module:
+
+```nix
+{
+  inputs.triskaidekaphile.url = "github:solemn-simulacrum/triskaidekaphile";
+  # in a nixosSystem's modules:
+  #   triskaidekaphile.nixosModules.default
+}
+```
+
+```nix
+programs.triskaidekaphile = {
+  enable = true;
+  # the first is home: the plan is made against it, the outputs end up there
+  stores = [ "daemon" "grpc://builder:50051?insecure=1" "ssh-ng://other-builder" ];
+  # desktops: only what their owner leaves idle
+  spares = [ "ssh-ng://desktop" ];
+  # optional: iets with the derivation feed, to build while it evaluates
+  evaluator = iets.packages.${pkgs.system}.default;
+};
+```
+
+The machines go to `/etc/triskaidekaphile/machines`, which every command
+reads when it is given no `--store` or `--spare`:
+
+```sh
+triskaidekaphile build $(nix-instantiate '<nixpkgs>' -A hello)
+iets eval-jobs --flake .#hydraJobs | triskaidekaphile stream
+```
+
+For an ssh store, the user running triskaidekaphile has to be a trusted
+user there. For a grpc one, the host runs nix-grpc-store's daemon with
+`trustClients`. Builds are placed, copied and fetched on whichever machine
+will finish them first, as measured on the way (`docs/explanation/`).
 
 ## Building
 
