@@ -594,8 +594,35 @@ fn draw_footer(f: &mut Frame, area: Rect, hosts: &[Host], list: &[Item], app: &A
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
+/// How long `ps` waits for every machine to answer.
+pub const PS_WAIT: Duration = Duration::from_secs(12);
+
+/// The terminal's width when printing to one; piped output is left whole,
+/// as with ps(1).
+pub fn terminal_width() -> Option<usize> {
+    use std::io::IsTerminal;
+    if !std::io::stdout().is_terminal() {
+        return None;
+    }
+    ratatui::crossterm::terminal::size()
+        .ok()
+        .map(|(w, _)| w as usize)
+}
+
+/// `line` cut to `width` characters, the cut marked.
+fn fit(line: String, width: Option<usize>) -> String {
+    match width {
+        Some(w) if line.chars().count() > w => {
+            let mut s: String = line.chars().take(w.saturating_sub(1)).collect();
+            s.push('…');
+            s
+        }
+        _ => line,
+    }
+}
+
 /// `triskaidekaphile ps`: the builds on every machine, once, as a tree.
-pub fn ps(hosts: &[Host], now: SystemTime) -> String {
+pub fn ps(hosts: &[Host], now: SystemTime, width: Option<usize>) -> String {
     let mut out = String::new();
     for h in hosts {
         let load = h
@@ -606,7 +633,10 @@ pub fn ps(hosts: &[Host], now: SystemTime) -> String {
         out.push_str(&format!("{} {load}\n", h.name()));
         match &h.builds {
             Builds::Pending => {
-                let why = h.error.clone().unwrap_or_else(|| "no answer".into());
+                let why = h
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| format!("no answer in {} s", PS_WAIT.as_secs()));
                 out.push_str(&format!("  ({why})\n"));
             }
             Builds::Unsupported { daemon } => {
@@ -633,15 +663,17 @@ pub fn ps(hosts: &[Host], now: SystemTime) -> String {
                     ));
                     for (depth, p) in b.info.tree() {
                         let rate = b.process_rates.get(&p.pid).copied().unwrap_or(0.0);
-                        out.push_str(&format!(
-                            "  {:<8} {:>5.0}% {:>9} {:>6}  {}└─ {}\n",
+                        let line = format!(
+                            "  {:<8} {:>5.0}% {:>9} {:>6}  {}└─ {}",
                             p.pid,
                             rate * 100.0,
                             "",
                             bytes(p.rss),
                             "   ".repeat(depth),
                             short_argv(&p.argv)
-                        ));
+                        );
+                        out.push_str(&fit(line, width));
+                        out.push('\n');
                     }
                 }
             }
@@ -762,5 +794,15 @@ mod tests {
         assert_eq!(meter(1.0, 2).content, "██");
         assert_eq!(meter(0.0, 2).content, "··");
         assert_eq!(meter(0.3, 2).content, "▋·");
+    }
+
+    #[test]
+    fn fit_cuts_to_the_terminal() {
+        assert_eq!(fit("rustc --crate-name x".into(), Some(8)), "rustc -…");
+        assert_eq!(fit("rustc".into(), Some(8)), "rustc");
+        assert_eq!(
+            fit("rustc --crate-name x".into(), None),
+            "rustc --crate-name x"
+        );
     }
 }

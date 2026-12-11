@@ -17,12 +17,14 @@ pub mod grpc;
 pub mod procfs;
 pub mod wire;
 
+use std::collections::VecDeque;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -470,6 +472,43 @@ pub struct Connection {
     options: Option<Options>,
     /// The last `STDERR_NEXT` lines, kept for an error message.
     pub log_tail: Vec<String>,
+    /// What a child transport (ssh) writes to stderr.
+    child_stderr: Option<Arc<ChildStderr>>,
+}
+
+/// A child transport's stderr: kept for the error when the handshake
+/// fails, and passed through afterwards unless muted, so a watcher drawing
+/// a screen isn't drawn over.
+#[derive(Default)]
+struct ChildStderr {
+    tail: Mutex<VecDeque<String>>,
+    live: AtomicBool,
+}
+
+impl ChildStderr {
+    fn follow(self: Arc<Self>, from: impl Read + Send + 'static) {
+        use std::io::BufRead;
+        std::thread::spawn(move || {
+            for line in BufReader::new(from).lines().map_while(|l| l.ok()) {
+                if self.live.load(Ordering::Relaxed) {
+                    eprintln!("{line}");
+                }
+                let mut tail = self.tail.lock().unwrap_or_else(|e| e.into_inner());
+                tail.push_back(line);
+                if tail.len() > 4 {
+                    tail.pop_front();
+                }
+            }
+        });
+    }
+
+    fn said(&self) -> String {
+        let tail = self.tail.lock().unwrap_or_else(|e| e.into_inner());
+        tail.iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join("; ")
+    }
 }
 
 impl Drop for Connection {
@@ -495,12 +534,21 @@ impl Drop for Connection {
 }
 
 impl Connection {
+    /// Stops passing the transport's stderr through, for a caller that
+    /// owns the screen.
+    pub fn mute(&self) {
+        if let Some(t) = &self.child_stderr {
+            t.live.store(false, Ordering::Relaxed);
+        }
+    }
+
     pub fn open(t: &Transport) -> Result<Connection> {
         // Opening a socket connection is serialised so the one new
         // nix-daemon process that appears is ours; see `procfs`.
         static FORKS: Mutex<()> = Mutex::new(());
         let mut fork_guard = None;
         let mut child = None;
+        let mut child_stderr = None;
         let (to, from, cut): (Box<dyn Write + Send>, Box<dyn Read + Send>, _) = match t {
             Transport::Unix(p) => {
                 let guard = FORKS.lock().unwrap_or_else(|e| e.into_inner());
@@ -520,11 +568,14 @@ impl Connection {
                     .args(&argv[1..])
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
-                    .stderr(Stdio::inherit())
+                    .stderr(Stdio::piped())
                     .spawn()
                     .map_err(|e| {
                         Error::Io(io::Error::new(e.kind(), format!("{}: {e}", argv[0])))
                     })?;
+                let tail = Arc::new(ChildStderr::default());
+                tail.clone().follow(c.stderr.take().expect("piped"));
+                child_stderr = Some(tail);
                 let i = c.stdin.take().expect("piped");
                 let o = c.stdout.take().expect("piped");
                 child = Some(c.id());
@@ -556,9 +607,28 @@ impl Connection {
             features: BTreeSet::new(),
             options: None,
             log_tail: Vec::new(),
+            child_stderr,
         };
-        c.handshake()?;
-        c.stderr_loop()?;
+        if let Err(e) = c.handshake().and_then(|()| c.stderr_loop()) {
+            return Err(match c.child_stderr.take() {
+                Some(t) => {
+                    // the child has exited or is about to; give its last
+                    // words a moment to arrive
+                    drop(c);
+                    std::thread::sleep(Duration::from_millis(50));
+                    match t.said() {
+                        said if said.is_empty() => e,
+                        // what ssh says (host down, key refused) is the
+                        // reason; the protocol error is only its echo
+                        said => Error::Io(io::Error::other(said)),
+                    }
+                }
+                None => e,
+            });
+        }
+        if let Some(t) = &c.child_stderr {
+            t.live.store(true, Ordering::Relaxed);
+        }
         if let Some((_guard, before)) = fork_guard {
             let new: Vec<u32> = procfs::daemon_pids().difference(&before).copied().collect();
             if let [pid] = new[..] {

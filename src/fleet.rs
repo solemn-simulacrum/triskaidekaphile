@@ -399,14 +399,14 @@ fn spawn_builds(t: &Target, host: Arc<Mutex<Host>>, every: Duration) {
                     .and_then(|t| Connection::open(&t))
                 {
                     Ok(c) => {
+                        c.mute();
                         host.lock()
                             .unwrap_or_else(|e| e.into_inner())
                             .daemon_version = Some(c.daemon_version.clone());
                         conn = Some(c);
                     }
                     Err(e) => {
-                        host.lock().unwrap_or_else(|e| e.into_inner()).error =
-                            Some(format!("daemon: {e}"));
+                        host.lock().unwrap_or_else(|e| e.into_inner()).error = Some(e.to_string());
                         thread::sleep(Duration::from_secs(5));
                         continue;
                     }
@@ -433,8 +433,7 @@ fn spawn_builds(t: &Target, host: Arc<Mutex<Host>>, every: Duration) {
                     }
                 }
                 Err(e) => {
-                    host.lock().unwrap_or_else(|e| e.into_inner()).error =
-                        Some(format!("daemon: {e}"));
+                    host.lock().unwrap_or_else(|e| e.into_inner()).error = Some(e.to_string());
                     conn = None;
                 }
             }

@@ -431,10 +431,11 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
         return triskaidekaphile::tui::top(fleet).map_err(|e| format!("top: {e}"));
     }
     // two readings make a rate: wait for every host's second answer, or
-    // its failure, 10 s at most
+    // its failure; past ssh's 10 s ConnectTimeout, so an offline machine
+    // reports why
     let t = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(1300));
-    while t.elapsed() < std::time::Duration::from_secs(10)
+    while t.elapsed() < triskaidekaphile::tui::PS_WAIT
         && fleet
             .snapshot()
             .iter()
@@ -444,7 +445,11 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
     }
     print!(
         "{}",
-        triskaidekaphile::tui::ps(&fleet.snapshot(), std::time::SystemTime::now())
+        triskaidekaphile::tui::ps(
+            &fleet.snapshot(),
+            std::time::SystemTime::now(),
+            triskaidekaphile::tui::terminal_width()
+        )
     );
     Ok(())
 }
