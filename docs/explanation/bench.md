@@ -119,6 +119,12 @@ build of `stream` on the same set took 183.6 to 415.7 s, where Nix took
 340.5 to 355.7 (`update-8`). Three rounds can't separate day from night
 at that spread. In the slow runs nothing finishes for 20-60 s while 24
 substitutions run, then unrelated paths finish in the same second: they
-wait on something shared. The suspect is hestia, the fleet cache that
-serves CI's pushes out of ghcr.io ahead of cache.nixos.org. Until that
-spread is understood, a real-deploy result needs more rounds than three.
+wait on something shared: luna's root SSD, where every path lands. A
+deploy unpacks 9 GiB there; the bench deletes as much after each run, and
+the drive (an 850 EVO, 85% full, trimmed weekly) then cleans up under the
+next run's writes, at 34-88 ms per write with IO stalling everything for
+43-67% of the run, Nix included (`bench/disk.py`). With `fstrim /`
+before each run (`TK_UPDATE_TRIM=1`, `update-9`), every run of both took
+57-68 s instead of 340-416: the deploy was bound by the drive's cleanup.
+A real-deploy set now trims before each run; without it, the order of
+the runs and the disk's state decide the result.

@@ -1,0 +1,8 @@
+/: 43 GiB (46178934784 bytes) trimmed
+/: 31,4 GiB (33665245184 bytes) trimmed
+/: 31,2 GiB (33548173312 bytes) trimmed
+/: 31,1 GiB (33417748480 bytes) trimmed
+/: 31,1 GiB (33422921728 bytes) trimmed
+/: 32,8 GiB (35270680576 bytes) trimmed
+/: 32,6 GiB (35015335936 bytes) trimmed
+/: 31,6 GiB (33900507136 bytes) trimmed

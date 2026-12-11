@@ -15,6 +15,7 @@
 #   tk-old  tk with the triskaidekaphile at TK_OLD, an older build
 #   tk-ram  tk with prefetched NARs in /dev/shm (only build prefetches:
 #           stream never does, which made update-8's tk-stream-ram an A/A)
+#   tk-stream-wide  tk-stream with --net-slots 64
 #   tk-stream  iets eval-jobs in one process with IETS_DRV_FEED, piped into
 #           triskaidekaphile stream with the same stores: each derivation
 #           (with its ATerm) as iets makes it, each host's toplevel as its
@@ -27,12 +28,13 @@
 # What a run substituted is substituted again by the next, from the same
 # caches; what it built is built again.
 #
-# TK_UPDATE_TRIM=1 trims luna's root (fstrim /, as root over ssh) before
-# each run. A run writes 9-13 GB to it and the restore deletes as much; on
+# Each run starts with luna's root trimmed (fstrim /, as root over ssh;
+# TK_UPDATE_TRIM=0 skips it). A run writes 9-13 GB to it and the restore deletes as much; on
 # luna's 85%-full Samsung 850 EVO, with TRIM weekly, the drive then cleans
 # up under the next run's writes (update-8: 34-88 ms per write, IO
 # full-stall 43-67% of the run). bench/disk.py reads each run's disk
-# numbers back from Prometheus.
+# numbers back from Prometheus. With the trim, every run of both took
+# 57-68 s instead of 340-416 (update-9).
 set -euo pipefail
 export LC_ALL=C
 
@@ -132,7 +134,7 @@ restore() {
 run() {
   local variant=$1 tag=$2 t0 t1 status=ok
   local log=$out/$tag-$variant.log
-  if [ -n "${TK_UPDATE_TRIM:-}" ]; then
+  if [ "${TK_UPDATE_TRIM:-1}" != 0 ]; then
     ssh -n -o BatchMode=yes root@luna fstrim -v / >>"$out/trim.txt" 2>&1 || echo "trim failed" >>"$out/trim.txt"
   fi
   t0=$(date +%s.%N)
@@ -166,10 +168,14 @@ run() {
         || status=FAILED
       rm -rf "$ram"
       ;;
-    tk-stream)
+    tk-stream | tk-stream-wide)
+      local wide=()
+      # update-9: on a trimmed disk, 24 slots (the default) ran full until
+      # the queue drained
+      [ "$variant" = tk-stream-wide ] && wide=(--net-slots 64)
       # one process: eval-jobs' worker processes cannot share one feed
       IETS_DRV_FEED=/dev/fd/3 "$iets" eval-jobs --max-memory-size 0 --impure -E "$expr" 3>&1 >/dev/null 2>"$log.eval" \
-        | "$tk" stream --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
+        | "$tk" stream "${wide[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
         || status=FAILED
       ;;
   esac

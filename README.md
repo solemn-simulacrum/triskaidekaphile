@@ -78,6 +78,7 @@ added is deleted again.
 
 | set | when | rounds | `nix build` | iets + `build` | iets + `stream` |
 |---|---|---|---|---|---|
+| `update-9` | 12:30-13:00, disk trimmed | 4 | **59.0 s** | | 63.8 s (1 of 4 won) |
 | `update-8` | 10:00-11:30 | 3 | 350.1 s | | **314.5 s** (6 runs, 4 won) |
 | `update-7` | 09:00-10:00 | 3 | **333.3 s** | 414.8 s (0 won) | 375.3 s (0 won) |
 | `update-6` | morning | 3 | **316.2 s** | 366.1 s (r1; r2 885.9, r3 failed) | 368.0 s (r1, r2) |
@@ -85,11 +86,13 @@ added is deleted again.
 | `update-4` | night | 3 | 364.4 s | **318.0 s** (all 3 won) | |
 | `update-3` | evening | 4 | **367.1 s** | 424.2 s (1 of 4 won) | |
 
-No clear winner yet. It is almost all substitution (about 710 paths).
-Nix's time is steady, 340.5 to 355.7 s in `update-8`; triskaidekaphile's
-swings, 183.6 to 415.7 s over six runs of one build on the same set, with
-windows where 24 substitutions run and none finish. That spread, not the
-mean, is the open problem (`docs/explanation/bench.md`). Prefetching NARs
+It is almost all substitution: about 1 GiB downloaded, 9 GiB unpacked
+into luna's store. Through `update-8` that write was the bottleneck: the
+root SSD, 85% full and trimmed weekly, cleaned up under it at 34-88 ms per
+write, and both tools took 5-6x longer than with a trim first
+(`update-9`), with triskaidekaphile's runs spreading from 183.6 to 415.7 s.
+On the trimmed disk Nix is 8% ahead, and triskaidekaphile's limit is its
+own 24 network slots (`docs/explanation/bench.md`). Prefetching NARs
 directly paid in batch mode: with it off `update-4` took 431 s, with every
 path prefetched 479 s, against 318 for the model's choice.
 
