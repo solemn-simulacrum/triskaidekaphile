@@ -494,12 +494,18 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
     // its failure, or for PS_WAIT
     let t = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(1300));
-    while t.elapsed() < triskaidekaphile::tui::PS_WAIT
-        && fleet
-            .snapshot()
-            .iter()
-            .any(|h| matches!(h.builds, Builds::Pending))
-    {
+    // and for a machine seen for the first time to be described, a few
+    // seconds more, once
+    let waiting = |fleet: &Fleet| {
+        let left = t.elapsed();
+        (left < triskaidekaphile::tui::PS_WAIT
+            && fleet
+                .snapshot()
+                .iter()
+                .any(|h| matches!(h.builds, Builds::Pending)))
+            || (left < triskaidekaphile::tui::PS_WAIT * 3 && fleet.remembering())
+    };
+    while waiting(&fleet) {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
     print!(

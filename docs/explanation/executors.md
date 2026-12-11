@@ -74,7 +74,10 @@ someone can open a laptop and have it help with a build already running.
   that has not answered by then is **away**: it is planned for from the
   description it gave the last time it answered (kept under
   `$XDG_STATE_HOME/triskaidekaphile/machines/`), and joins when it answers.
-  A machine never described before is left out. Waiting out ssh's 10 s
+  A machine never described before is left out of that run. So that a
+  machine on only now and then (a work laptop) is known before it next turns
+  up mid-run, `ps` and `top` also describe a machine the first time they
+  reach it. Waiting out ssh's 10 s
   connect timeout instead would cost every run 10 s while one laptop was
   shut. ssh gets `BatchMode`, a 10 s connect timeout and keepalives every
   10 s (`worker::SSH_OPTIONS`), so one that vanishes during a long, silent

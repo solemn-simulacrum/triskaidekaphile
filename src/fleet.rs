@@ -16,6 +16,7 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
@@ -292,6 +293,8 @@ impl Host {
 pub struct Fleet {
     pub hosts: Vec<Arc<Mutex<Host>>>,
     children: Vec<Arc<Mutex<Option<Child>>>>,
+    /// Descriptions being taken of machines seen for the first time.
+    remembering: Arc<AtomicUsize>,
 }
 
 impl Drop for Fleet {
@@ -311,13 +314,23 @@ impl Fleet {
     pub fn watch(targets: Vec<Target>, every: Duration) -> Fleet {
         let mut hosts = Vec::new();
         let mut children = Vec::new();
+        let remembering = Arc::new(AtomicUsize::new(0));
         for t in targets {
             let host = Arc::new(Mutex::new(Host::new(t.clone())));
-            children.push(spawn_stats(&t, host.clone()));
+            children.push(spawn_stats(&t, host.clone(), remembering.clone()));
             spawn_builds(&t, host.clone(), every);
             hosts.push(host);
         }
-        Fleet { hosts, children }
+        Fleet {
+            hosts,
+            children,
+            remembering,
+        }
+    }
+
+    /// Whether a machine seen for the first time is still being described.
+    pub fn remembering(&self) -> bool {
+        self.remembering.load(Ordering::Relaxed) > 0
     }
 
     /// A copy of every host's state.
@@ -333,12 +346,18 @@ impl Fleet {
 /// that opens shows up in a `top` that was already running.
 const STATS_AGAIN: Duration = Duration::from_secs(15);
 
-fn spawn_stats(t: &Target, host: Arc<Mutex<Host>>) -> Arc<Mutex<Option<Child>>> {
+fn spawn_stats(
+    t: &Target,
+    host: Arc<Mutex<Host>>,
+    remembering: Arc<AtomicUsize>,
+) -> Arc<Mutex<Option<Child>>> {
     let slot = Arc::new(Mutex::new(None));
     let held = slot.clone();
     let shell = t.shell.clone();
     let url = t.url.clone();
     thread::spawn(move || {
+        let mut unknown =
+            crate::executor::ssh_host(&url).filter(|h| crate::executor::remembered(h).is_none());
         loop {
             let child = Command::new(&shell[0])
                 .args(&shell[1..])
@@ -369,6 +388,18 @@ fn spawn_stats(t: &Target, host: Arc<Mutex<Host>>) -> Arc<Mutex<Option<Child>>> 
                     };
                     host.lock().unwrap_or_else(|e| e.into_inner()).hostname =
                         Some(format!("{}{via}", name.trim()));
+                    // A machine that is on rarely (a work laptop) may next
+                    // be on in the middle of a run, which can only take it
+                    // in if it was described before: so whoever sees it
+                    // first remembers it.
+                    if let Some(h) = unknown.take() {
+                        remembering.fetch_add(1, Ordering::Relaxed);
+                        let remembering = remembering.clone();
+                        thread::spawn(move || {
+                            let _ = crate::executor::describe_ssh(&h);
+                            remembering.fetch_sub(1, Ordering::Relaxed);
+                        });
+                    }
                     continue;
                 }
                 if line != "end" {
