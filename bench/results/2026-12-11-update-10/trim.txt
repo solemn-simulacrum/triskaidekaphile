@@ -1,0 +1,16 @@
+/: 31 GiB (33236905984 bytes) trimmed
+/: 32,1 GiB (34414829568 bytes) trimmed
+/: 30,9 GiB (33229381632 bytes) trimmed
+/: 32,7 GiB (35136380928 bytes) trimmed
+/: 31,9 GiB (34221834240 bytes) trimmed
+/: 31,3 GiB (33603645440 bytes) trimmed
+/: 31,5 GiB (33852567552 bytes) trimmed
+/: 32,1 GiB (34439143424 bytes) trimmed
+/: 31,3 GiB (33586360320 bytes) trimmed
+/: 32 GiB (34405793792 bytes) trimmed
+/: 30,4 GiB (32616804352 bytes) trimmed
+/: 31,7 GiB (34015494144 bytes) trimmed
+/: 31,9 GiB (34225487872 bytes) trimmed
+/: 32 GiB (34331873280 bytes) trimmed
+/: 31,7 GiB (34010681344 bytes) trimmed
+/: 32,2 GiB (34590810112 bytes) trimmed

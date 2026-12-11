@@ -1,0 +1,8 @@
+warning: unknown setting 'otlp'
+warning: unknown setting 'otlp-endpoint'
+waiting for the lock on '/home/cramt/.cache/iets/git/12cm4q3k1i61n4x17mnvwyxr5a7pn63fn4blcrracyzh557y40h0'
+waiting for the lock on '/home/cramt/.cache/iets/git/02l4h4m2ch96g398j11qhfqhxn3prlm9gdnb9b3b0rkmz73hi75p'
+waiting for the lock on '/home/cramt/.cache/iets/git/02l4h4m2ch96g398j11qhfqhxn3prlm9gdnb9b3b0rkmz73hi75p'
+waiting for the lock on '/home/cramt/.cache/iets/git/02l4h4m2ch96g398j11qhfqhxn3prlm9gdnb9b3b0rkmz73hi75p'
+eval-jobs: 5 jobs, 0 errors, 23.749s, peak RSS 7541 MB
+instantiate: 5 batches, 35687 paths queried, 0 added (0 MB), 0 roots, 0.768s

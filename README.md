@@ -78,6 +78,7 @@ added is deleted again.
 
 | set | when | rounds | `nix build` | iets + `build` | iets + `stream` |
 |---|---|---|---|---|---|
+| `update-10` | 13:10-14:15, disk trimmed | 4 | 62.4 s | 82.8 s (0 of 4 won) | **52.1 s** (4 of 4 won) |
 | `update-9` | 12:30-13:00, disk trimmed | 4 | **59.0 s** | | 63.8 s (1 of 4 won) |
 | `update-8` | 10:00-11:30 | 3 | 350.1 s | | **314.5 s** (6 runs, 4 won) |
 | `update-7` | 09:00-10:00 | 3 | **333.3 s** | 414.8 s (0 won) | 375.3 s (0 won) |
@@ -91,8 +92,10 @@ into luna's store. Through `update-8` that write was the bottleneck: the
 root SSD, 85% full and trimmed weekly, cleaned up under it at 34-88 ms per
 write, and both tools took 5-6x longer than with a trim first
 (`update-9`), with triskaidekaphile's runs spreading from 183.6 to 415.7 s.
-On the trimmed disk Nix is 8% ahead, and triskaidekaphile's limit is its
-own 24 network slots (`docs/explanation/bench.md`). Prefetching NARs
+On the trimmed disk, over 8 rounds, `stream` took 58.0 s and Nix 60.7
+(`update-9`, `update-10`): ahead, not by much, and the two sets differ by
+more than that. 64 network slots instead of 24 was slower, and batch mode
+(evaluate everything, then substitute) the slowest at 82.8 s. Prefetching NARs
 directly paid in batch mode: with it off `update-4` took 431 s, with every
 path prefetched 479 s, against 318 for the model's choice.
 
