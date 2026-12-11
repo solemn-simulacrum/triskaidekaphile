@@ -13,6 +13,7 @@
 #           build of their .drv files with --store ssh-ng:// for each host
 #   tk-noprefetch  tk with --no-prefetch (TK_UPDATE_VARIANTS picks the set)
 #   tk-old  tk with the triskaidekaphile at TK_OLD, an older build
+#   tk-stream-ram  tk-stream with prefetched NARs in /dev/shm
 #   tk-stream  iets eval-jobs in one process with IETS_DRV_FEED, piped into
 #           triskaidekaphile stream with the same stores: each derivation
 #           (with its ATerm) as iets makes it, each host's toplevel as its
@@ -143,11 +144,23 @@ run() {
       "$bin" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
         || status=FAILED
       ;;
-    tk-stream)
+    tk-stream | tk-stream-ram)
+      # tk-stream-ram: prefetched NARs in RAM, not in the default temporary
+      # directory, which on luna is the root SSD that also holds /nix/store:
+      # each prefetched NAR was written there, read back and written again,
+      # and in the day, with that disk busy, Nix won where at night
+      # triskaidekaphile had (update-4/5 against -6/7). Emptied before and
+      # after, since --nar-cache keeps what it downloaded.
+      local nars=() ram=/dev/shm/tk-bench-nars
+      if [ "$variant" = tk-stream-ram ]; then
+        rm -rf "$ram"
+        nars=(--nar-cache "$ram")
+      fi
       # one process: eval-jobs' worker processes cannot share one feed
       IETS_DRV_FEED=/dev/fd/3 "$iets" eval-jobs --max-memory-size 0 --impure -E "$expr" 3>&1 >/dev/null 2>"$log.eval" \
-        | "$tk" stream --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
+        | "$tk" stream "${nars[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" >"$log" 2>&1 \
         || status=FAILED
+      rm -rf "$ram"
       ;;
   esac
   t1=$(date +%s.%N)
