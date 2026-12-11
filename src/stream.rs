@@ -349,7 +349,11 @@ impl Planner {
                 .outputs
                 .path(o)
                 .ok_or_else(|| PlanError::NoSuchOutput(d.clone(), o.clone()))?;
-            self.plan.root_outputs.push(p.clone());
+            // iets' eval-jobs names each root twice, as a `want` and as
+            // its nix-eval-jobs line
+            if !self.plan.root_outputs.contains(p) {
+                self.plan.root_outputs.push(p.clone());
+            }
         }
         Ok(())
     }
@@ -724,7 +728,9 @@ pub fn feed(
             // failed, sends no error line down the feed, only `eof`, and
             // the run ended "0 jobs, 0 failed" with success: a deploy that
             // did nothing and said it was fine (update-6 r3).
-            if planner.roots.is_empty() {
+            // what the evaluator named, not what is left to run: a root
+            // already built plans no node (the second deploy of a config)
+            if planner.plan().root_outputs.is_empty() {
                 fed.failures
                     .push("the evaluator named no roots: nothing was evaluated to build".into());
             }
@@ -745,7 +751,7 @@ pub fn feed(
             let c = planner.counts();
             eprintln!(
                 "[{:7.1}s] evaluation {}: {} derivations handed over, the first at {:.1}s \
-                 ({} valid, {} never asked about, {} cached, {} held, {} run); {} roots; \
+                 ({} valid, {} never asked about, {} cached, {} held, {} run); {} root outputs; \
                  {} of {} planned jobs not needed; planning took {:.1}s, {:.2}s of it after the last line",
                 t0.elapsed().as_secs_f64(),
                 if broken.is_some() {
@@ -760,7 +766,7 @@ pub fn feed(
                 c.cached,
                 c.held,
                 c.run,
-                planner.roots.len(),
+                planner.plan().root_outputs.len(),
                 unwanted.len(),
                 planner.plan().nodes.len(),
                 busy.as_secs_f64(),
@@ -1337,6 +1343,27 @@ mod tests {
             matches!(e, Err(PlanError::BrokenClosure { .. })),
             "{:?}",
             e.err().map(|e| e.to_string())
+        );
+    }
+
+    /// A config deployed twice: the second time its root is already built,
+    /// and plans nothing, but it was still asked for.
+    #[test]
+    fn a_root_already_built_is_still_a_root() {
+        let mut g = Graph::default();
+        let app = g.add("app", false, &[]);
+        let mut s = FakeStore::default();
+        s.valid.insert(g.out(&app));
+        let mut p = Planner::default();
+        p.add(in_order(&g, &[&app]), &mut s).unwrap();
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert!(p.roots.is_empty(), "nothing to run");
+        assert_eq!(p.plan().root_outputs, vec![g.out(&app)]);
+        p.want(&app, &Wanted::All, &mut s).unwrap();
+        assert_eq!(
+            p.plan().root_outputs,
+            vec![g.out(&app)],
+            "named twice, one root"
         );
     }
 
