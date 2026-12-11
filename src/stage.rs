@@ -176,7 +176,9 @@ pub fn stage(
                 let ask: Vec<StorePath> = fresh
                     .iter()
                     .filter(|p| {
-                        !substitutable.contains(*p) && !no_sub.contains(*p) && !p.name().ends_with(".drv")
+                        !substitutable.contains(*p)
+                            && !no_sub.contains(*p)
+                            && !p.name().ends_with(".drv")
                     })
                     .cloned()
                     .collect();
@@ -184,14 +186,17 @@ pub fn stage(
                 caches
                     .ask(&ask)
                     .into_iter()
-                    .filter_map(|(p, a)| matches!(a, crate::prefetch::Answer::Cached(_)).then_some(p))
+                    .filter_map(|(p, a)| {
+                        matches!(a, crate::prefetch::Answer::Cached(_)).then_some(p)
+                    })
                     .collect()
             } else {
                 BTreeSet::new()
             };
-            let (subs, copies): (Vec<StorePath>, Vec<StorePath>) = fresh.into_iter().partition(|p| {
-                !no_sub.contains(p) && (substitutable.contains(p) || cached.contains(p))
-            });
+            let (subs, copies): (Vec<StorePath>, Vec<StorePath>) =
+                fresh.into_iter().partition(|p| {
+                    !no_sub.contains(p) && (substitutable.contains(p) || cached.contains(p))
+                });
             to_sub.extend(subs);
             let mut refs = BTreeSet::new();
             for (p, found) in find_all(src, on, copies, hold)? {
@@ -303,7 +308,10 @@ fn find_all(
     }
     // What triskaidekaphile knows a store holds is what it put or found there, and
     // can be short of the truth. Before giving up, every other store is asked.
-    for e in (0..src.executors.len()).map(ExecutorId::from_ix).filter(|&e| e != not) {
+    for e in (0..src.executors.len())
+        .map(ExecutorId::from_ix)
+        .filter(|&e| e != not)
+    {
         if pending.is_empty() {
             break;
         }

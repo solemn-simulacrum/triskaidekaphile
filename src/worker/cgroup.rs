@@ -66,7 +66,10 @@ fn remove_stale(parent: &Path) {
     };
     for e in entries.flatten() {
         let name = e.file_name();
-        let Some(pid) = name.to_str().and_then(|n| n.strip_prefix("triskaidekaphile-")) else {
+        let Some(pid) = name
+            .to_str()
+            .and_then(|n| n.strip_prefix("triskaidekaphile-"))
+        else {
             continue;
         };
         if !Path::new("/proc").join(pid).exists() {

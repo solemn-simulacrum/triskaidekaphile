@@ -412,7 +412,11 @@ impl Scheduler {
     /// running yet. The others keep going; whichever finishes first
     /// completes the job.
     pub fn race(&mut self, node: NodeId, on: ExecutorId, est: Estimate) {
-        assert_eq!(self.state[node.ix()], State::Running, "{node:?} raced while not running");
+        assert_eq!(
+            self.state[node.ix()],
+            State::Running,
+            "{node:?} raced while not running"
+        );
         assert!(
             self.runs[node.ix()].iter().all(|r| r.on != on),
             "{node:?} already runs on {on:?}"
@@ -467,7 +471,9 @@ impl Scheduler {
             for i in 0..self.dependents_of[n.ix()].len() {
                 let d = self.dependents_of[n.ix()][i];
                 match self.state[d.ix()] {
-                    State::Ready | State::Blocked { .. } if !nodes.contains(&d) => self.set_waiting(d),
+                    State::Ready | State::Blocked { .. } if !nodes.contains(&d) => {
+                        self.set_waiting(d)
+                    }
                     _ => {}
                 }
             }
@@ -905,7 +911,10 @@ mod tests {
         let mut s = two(&p, &ests);
         let on_1 = |n: NodeId, v: &[ExecutorView]| -> Placement {
             match v.iter().rev().find(|e| e.health == Health::Up) {
-                Some(e) => Placement::Run { on: e.id, est: ests[n.ix()] },
+                Some(e) => Placement::Run {
+                    on: e.id,
+                    est: ests[n.ix()],
+                },
                 None => Placement::Nowhere,
             }
         };
@@ -938,7 +947,10 @@ mod tests {
         assert!(s.drop_run(NodeId(0), ExecutorId(1)));
         assert_eq!(s.executors()[1].used.cpu_milli, 0);
         assert!(s.drop_run(NodeId(0), ExecutorId(0)));
-        assert!(!s.drop_run(NodeId(0), ExecutorId(2)), "a lone run is not dropped");
+        assert!(
+            !s.drop_run(NodeId(0), ExecutorId(2)),
+            "a lone run is not dropped"
+        );
         // raced again, and one run wins: every machine is free
         s.race(NodeId(0), ExecutorId(0), ests[0]);
         s.complete(NodeId(0), true);
@@ -984,14 +996,21 @@ mod tests {
 
     #[test]
     fn a_job_no_machine_can_take_fails_with_what_needed_it() {
-        let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[0]), ("c", K::Build, &[])]);
+        let p = plan_of(&[
+            ("a", K::Build, &[]),
+            ("b", K::Build, &[0]),
+            ("c", K::Build, &[]),
+        ]);
         let ests = [est(Lane::Cpu, 1000, 10); 3];
         let mut s = two(&p, &ests);
         let admitted = s.admit(|n, v| {
             if n == NodeId(0) {
                 Placement::Nowhere
             } else {
-                Placement::Run { on: v[0].id, est: ests[n.ix()] }
+                Placement::Run {
+                    on: v[0].id,
+                    est: ests[n.ix()],
+                }
             }
         });
         assert_eq!(admitted.len(), 1);
@@ -1002,12 +1021,15 @@ mod tests {
         assert!(s.finished());
     }
 
-
     #[test]
     fn new_ranks_reorder_what_is_ready() {
         let p = plan_of(&[("a", K::Build, &[]), ("b", K::Build, &[])]);
         let ests = [est(Lane::Cpu, 8000, 10), est(Lane::Cpu, 8000, 20)];
-        let mut s = Scheduler::new(&p, vec![Duration::from_secs(10), Duration::from_secs(20)], &[CAP]);
+        let mut s = Scheduler::new(
+            &p,
+            vec![Duration::from_secs(10), Duration::from_secs(20)],
+            &[CAP],
+        );
         // b first by rank; after learning a is the long one, a first
         s.set_ranks(vec![Duration::from_secs(50), Duration::from_secs(20)]);
         let a = s.admit(first_fit(|n, _| ests[n.ix()]));
@@ -1073,7 +1095,11 @@ mod tests {
             ("c", K::Build, &[0]),
         ]);
         let ests = [est(Lane::Cpu, 8000, 10); 3];
-        let mut s = Scheduler::new(&p, vec![Duration::from_secs(9), Duration::ZERO, Duration::ZERO], &[CAP]);
+        let mut s = Scheduler::new(
+            &p,
+            vec![Duration::from_secs(9), Duration::ZERO, Duration::ZERO],
+            &[CAP],
+        );
         assert_eq!(s.admit(first_fit(|n, _| ests[n.ix()])).len(), 1);
         s.unwant(&[NodeId(0), NodeId(1), NodeId(2)]);
         assert_eq!(s.state(NodeId(0)), State::Running);

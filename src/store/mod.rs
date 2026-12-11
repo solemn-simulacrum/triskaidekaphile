@@ -66,7 +66,11 @@ pub fn load_with(
         busy: usize,
         failed: Option<LoadError>,
     }
-    let start: BTreeSet<DrvPath> = roots.iter().filter(|r| !known.contains_key(*r)).cloned().collect();
+    let start: BTreeSet<DrvPath> = roots
+        .iter()
+        .filter(|r| !known.contains_key(*r))
+        .cloned()
+        .collect();
     let queue = Mutex::new(Queue {
         todo: start.iter().cloned().collect(),
         queued: start,
@@ -94,10 +98,14 @@ pub fn load_with(
                 }
             };
             let parsed = match given.get(&p) {
-                Some(text) => Derivation::parse(&p, text.as_bytes()).map_err(|e| LoadError::Drv(p.clone(), e)),
+                Some(text) => {
+                    Derivation::parse(&p, text.as_bytes()).map_err(|e| LoadError::Drv(p.clone(), e))
+                }
                 None => fs::read(p.to_string())
                     .map_err(|e| LoadError::Io(p.clone(), e))
-                    .and_then(|text| Derivation::parse(&p, &text).map_err(|e| LoadError::Drv(p.clone(), e))),
+                    .and_then(|text| {
+                        Derivation::parse(&p, &text).map_err(|e| LoadError::Drv(p.clone(), e))
+                    }),
             };
             let mut q = queue.lock().expect("queue");
             q.busy -= 1;
@@ -198,13 +206,15 @@ mod tests {
     #[test]
     fn an_aterm_in_hand_is_parsed_and_not_read() {
         // no such file exists; a missing input is still read, and fails
-        let fod = DrvPath::parse("/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-src.tar.gz.drv").unwrap();
+        let fod =
+            DrvPath::parse("/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-src.tar.gz.drv").unwrap();
         let text = r#"Derive([("out","/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-src.tar.gz","sha256","abcd")],[],[],"x86_64-linux","builtin:fetchurl",[],[("pname","src")])"#;
         let given = BTreeMap::from([(fod.clone(), text.to_string())]);
         let got = load_with(std::slice::from_ref(&fod), &BTreeMap::new(), &given).unwrap();
         assert_eq!(got.len(), 1);
         assert!(got[0].1.is_fixed_output());
-        let other = DrvPath::parse("/nix/store/4b0n63amyzy9c0lha7qvkn8lshdf4p3k-nowhere.drv").unwrap();
+        let other =
+            DrvPath::parse("/nix/store/4b0n63amyzy9c0lha7qvkn8lshdf4p3k-nowhere.drv").unwrap();
         assert!(matches!(
             load_with(&[other], &BTreeMap::new(), &given),
             Err(LoadError::Io(..))

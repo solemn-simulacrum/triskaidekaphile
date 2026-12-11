@@ -39,12 +39,20 @@ impl Machines {
             }
             let mut words = line.split_whitespace();
             let (Some(role), Some(url), None) = (words.next(), words.next(), words.next()) else {
-                return Err(format!("line {}: expected `store URL` or `spare URL`, got `{line}`", i + 1));
+                return Err(format!(
+                    "line {}: expected `store URL` or `spare URL`, got `{line}`",
+                    i + 1
+                ));
             };
             match role {
                 "store" => m.stores.push(url.to_string()),
                 "spare" => m.spares.push(url.to_string()),
-                _ => return Err(format!("line {}: `{role}` is neither store nor spare", i + 1)),
+                _ => {
+                    return Err(format!(
+                        "line {}: `{role}` is neither store nor spare",
+                        i + 1
+                    ));
+                }
             }
         }
         Ok(m)

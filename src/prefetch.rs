@@ -241,7 +241,10 @@ pub fn ask_all(
                     }
                     let hash = &paths[p].base_name()[..32];
                     requests.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let said = match agent.get(&format!("{}/{hash}.narinfo", subs[s].base)).call() {
+                    let said = match agent
+                        .get(&format!("{}/{hash}.narinfo", subs[s].base))
+                        .call()
+                    {
                         Ok(r) => match r.into_string().ok().and_then(|t| substitutable_of(&t)) {
                             Some(info) => Said::Has(info),
                             None => Said::Silent,
@@ -324,7 +327,9 @@ impl Seen {
     pub fn default_path() -> std::path::PathBuf {
         let base = std::env::var_os("XDG_CACHE_HOME")
             .map(std::path::PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))
+            .or_else(|| {
+                std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache"))
+            })
             .unwrap_or_else(|| std::path::PathBuf::from("."));
         base.join("triskaidekaphile/narinfo.json")
     }
@@ -337,7 +342,11 @@ impl Seen {
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
         entries.retain(|_, e| {
-            let ttl = if e.hit.is_some() { HIT_TTL_S } else { MISS_TTL_S };
+            let ttl = if e.hit.is_some() {
+                HIT_TTL_S
+            } else {
+                MISS_TTL_S
+            };
             now.saturating_sub(e.at) < ttl
         });
         Seen {
@@ -371,7 +380,11 @@ impl Seen {
             SeenEntry {
                 at: unix_now(),
                 hit: info.map(|i| SeenHit {
-                    references: i.references.iter().map(|r| r.base_name().to_string()).collect(),
+                    references: i
+                        .references
+                        .iter()
+                        .map(|r| r.base_name().to_string())
+                        .collect(),
                     download_size: i.download_size,
                     nar_size: i.nar_size,
                 }),
@@ -501,7 +514,10 @@ impl<'a> Caches<'a> {
     /// The paths of `paths` a cache was heard to have, asking nobody. A
     /// miss is left out, as is everything when the caches cannot be asked
     /// from here: a planner asks again about what it would otherwise build.
-    pub fn remembered(&self, paths: &[StorePath]) -> BTreeMap<StorePath, crate::worker::Substitutable> {
+    pub fn remembered(
+        &self,
+        paths: &[StorePath],
+    ) -> BTreeMap<StorePath, crate::worker::Substitutable> {
         if self.subs.is_none() {
             return BTreeMap::new();
         }
@@ -549,7 +565,10 @@ pub fn daemon_substituters(agent: &ureq::Agent) -> Option<Vec<Substituter>> {
             .iter()
             .map(|u| s.spawn(move || substituter(u, agent)))
             .collect();
-        handles.into_iter().map(|h| h.join().ok().flatten()).collect()
+        handles
+            .into_iter()
+            .map(|h| h.join().ok().flatten())
+            .collect()
     });
     let mut subs: Vec<Substituter> = found.into_iter().collect::<Option<_>>()?;
     subs.sort_by_key(|s| s.priority);
@@ -614,7 +633,8 @@ impl NarCache {
         let (dir, keep) = match dir {
             Some(d) => (d, true),
             None => {
-                let d = std::env::temp_dir().join(format!("triskaidekaphile-nars-{}", std::process::id()));
+                let d = std::env::temp_dir()
+                    .join(format!("triskaidekaphile-nars-{}", std::process::id()));
                 (d, false)
             }
         };
@@ -688,7 +708,8 @@ mod tests {
 
     #[test]
     fn a_seen_hit_survives_a_round_trip_and_expires() {
-        let dir = std::env::temp_dir().join(format!("triskaidekaphile-seen-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("triskaidekaphile-seen-{}", std::process::id()));
         let file = dir.join("narinfo.json");
         let p = StorePath::from_base_name("0123456789abcdfghijklmnpqrsvwxyz-foo-1.0").unwrap();
         let info = crate::worker::Substitutable {

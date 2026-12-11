@@ -270,7 +270,12 @@ impl Placer<'_> {
                 .iter()
                 .filter(|r| r.rank >= line)
                 // slower by after/before for as long as both run
-                .map(|r| r.end.saturating_sub(self.now).min(run).mul_f64(after / before - 1.0))
+                .map(|r| {
+                    r.end
+                        .saturating_sub(self.now)
+                        .min(run)
+                        .mul_f64(after / before - 1.0)
+                })
                 .sum()
         } else {
             Duration::ZERO
@@ -300,14 +305,30 @@ impl Placer<'_> {
     /// and a spare one can, sooner. A job never waits for a spare machine
     /// (its room is its owner's to take back) unless only spare machines
     /// can build it.
-    fn choose(&self, all: &[(ExecutorId, Terms)], views: &[ExecutorView]) -> Option<(ExecutorId, Terms)> {
+    fn choose(
+        &self,
+        all: &[(ExecutorId, Terms)],
+        views: &[ExecutorView],
+    ) -> Option<(ExecutorId, Terms)> {
         // on equal cost, the machine with more cpu free: ties went to home,
         // which piled every job on luna while Callisto idled
-        let least = all.iter().map(|(_, t)| t.risk()).fold(f64::INFINITY, f64::min).max(1e-9);
+        let least = all
+            .iter()
+            .map(|(_, t)| t.risk())
+            .fold(f64::INFINITY, f64::min)
+            .max(1e-9);
         let cheapest = |spare: bool, fits_only: bool| {
             all.iter()
-                .filter(|(id, t)| self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only))
-                .min_by_key(|(id, t)| (t.cost(least), t.total(), std::cmp::Reverse(views[id.ix()].free().cpu_milli)))
+                .filter(|(id, t)| {
+                    self.executors[id.ix()].is_spare() == spare && (t.fits || !fits_only)
+                })
+                .min_by_key(|(id, t)| {
+                    (
+                        t.cost(least),
+                        t.total(),
+                        std::cmp::Reverse(views[id.ix()].free().cpu_milli),
+                    )
+                })
                 .copied()
         };
         match (cheapest(false, false), cheapest(true, true)) {
@@ -570,7 +591,15 @@ mod tests {
             paths: paths.clone(),
         };
         let subs = BTreeMap::new();
-        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         let mut v = views(8000);
         v[0].cap.cpu_milli = 12_000;
         v[1].cap.cpu_milli = 12_000;
@@ -605,7 +634,15 @@ mod tests {
         };
         let subs = BTreeMap::new();
         let leaf_rank = |_| Duration::from_secs(20);
-        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let mut p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         p.rank = &leaf_rank;
         p.critical = Duration::from_secs(400);
         p.running.borrow_mut()[0].push(Running {
@@ -627,7 +664,15 @@ mod tests {
         // than slowing its neighbour does
         execs[1].speed = 2.0;
         let critical_rank = |_| Duration::from_secs(400);
-        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let mut p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         p.rank = &critical_rank;
         p.critical = Duration::from_secs(400);
         assert!(matches!(
@@ -647,7 +692,15 @@ mod tests {
             paths: paths.clone(),
         };
         let subs = BTreeMap::new();
-        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         let mut v = views(6000);
         v[1].used.cpu_milli = 6000;
         let Placement::Run { est, .. } = p.place(NodeId(0), &v) else {
@@ -675,13 +728,27 @@ mod tests {
         let own_or_guess = |n: NodeId, e: ExecutorId| {
             let mut x = est(n, e);
             (x.duration, x.source) = if e == ExecutorId::from_ix(0) {
-                (Duration::from_secs(63), Source::OnHost(crate::history::Tier::Pname))
+                (
+                    Duration::from_secs(63),
+                    Source::OnHost(crate::history::Tier::Pname),
+                )
             } else {
-                (Duration::from_secs(60), Source::Learned(crate::history::Tier::Pname))
+                (
+                    Duration::from_secs(60),
+                    Source::Learned(crate::history::Tier::Pname),
+                )
             };
             x
         };
-        let mut p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let mut p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         p.estimate = &own_or_guess;
         assert!(matches!(
             p.place(NodeId(0), &views(0)),
@@ -743,7 +810,15 @@ mod tests {
         let subs = BTreeMap::new();
         let mut v = views(0);
         {
-            let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+            let p = placer(
+                &plan,
+                &execs,
+                &history,
+                &holdings,
+                &subs,
+                &inputs,
+                vec![vec![], vec![]],
+            );
             // home is idle but builds for another system
             assert!(matches!(
                 p.place(NodeId(0), &v),
@@ -755,7 +830,15 @@ mod tests {
         // a required feature no machine offers
         v[1].health = Health::Up;
         plan.nodes[0].features.insert("kvm".into());
-        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, vec![vec![], vec![]]);
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            vec![vec![], vec![]],
+        );
         assert_eq!(p.place(NodeId(0), &v), Placement::Nowhere);
     }
 
@@ -817,7 +900,15 @@ mod tests {
             Placement::Run { on, .. } if on == ExecutorId::from_ix(1)
         ));
         // both build machines are full for a while: the desktop takes it
-        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, ends(100, 100));
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            ends(100, 100),
+        );
         let v = [view(0, 8000), view(1, 8000), view(2, 0)];
         assert!(matches!(
             p.place(NodeId(0), &v),
@@ -825,7 +916,15 @@ mod tests {
         ));
         // the desktop's owner is busy (no room): wait for a build machine,
         // never for the desktop
-        let p = placer(&plan, &execs, &history, &holdings, &subs, &inputs, ends(100, 100));
+        let p = placer(
+            &plan,
+            &execs,
+            &history,
+            &holdings,
+            &subs,
+            &inputs,
+            ends(100, 100),
+        );
         let mut v = v;
         v[2].cap.cpu_milli = 1000;
         assert!(matches!(

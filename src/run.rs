@@ -82,7 +82,11 @@ pub struct Report {
 /// remote output to cross at the end for the one job that gathers them.
 fn goes_home(plan: &Plan, n: NodeId, outs: &BTreeSet<StorePath>) -> bool {
     outs.iter().any(|p| plan.root_outputs.contains(p))
-        || plan.node(n).dependents.iter().any(|&d| plan.node(d).prefer_local)
+        || plan
+            .node(n)
+            .dependents
+            .iter()
+            .any(|&d| plan.node(d).prefer_local)
 }
 
 /// The executors other than home that are up but no longer answer. Every
@@ -375,7 +379,12 @@ fn request(class: &Class) -> Vec<DerivedPath> {
     }
 }
 
-fn build(exec: &Executor, opts: &Options, req: &[DerivedPath], cancel: &Cancel) -> Result<Measured, JobError> {
+fn build(
+    exec: &Executor,
+    opts: &Options,
+    req: &[DerivedPath],
+    cancel: &Cancel,
+) -> Result<Measured, JobError> {
     let mut c = exec
         .checkout_with(Some(opts))
         .map_err(|e| JobError::Lost(e.to_string()))?;
@@ -477,7 +486,10 @@ fn need_of(
                 Some(d) => {
                     let mut s = stage::drv_closure(drvs, d);
                     for (input, outs) in &drvs[d].input_drvs {
-                        s.extend(outs.iter().filter_map(|o| drvs[input].outputs.path(o).cloned()));
+                        s.extend(
+                            outs.iter()
+                                .filter_map(|o| drvs[input].outputs.path(o).cloned()),
+                        );
                     }
                     s
                 }
@@ -505,7 +517,12 @@ fn substitutes(plan: &Plan, from: usize) -> impl Iterator<Item = (StorePath, u64
 /// from the local daemon, where the `.drv` files and sources are: an
 /// unknown size is a 20 MiB guess, and a few hundred sources guessed that
 /// way swamp the estimate.
-fn survey(executors: &[Executor], local: &Executor, holdings: &Mutex<Holdings>, paths: BTreeSet<StorePath>) {
+fn survey(
+    executors: &[Executor],
+    local: &Executor,
+    holdings: &Mutex<Holdings>,
+    paths: BTreeSet<StorePath>,
+) {
     let all: Vec<StorePath> = paths.into_iter().collect();
     if all.is_empty() {
         return;
@@ -533,7 +550,10 @@ fn survey(executors: &[Executor], local: &Executor, holdings: &Mutex<Holdings>, 
             v
         });
         match valid {
-            Ok(v) => holdings.lock().expect("holdings").mark(ExecutorId::from_ix(i), v),
+            Ok(v) => holdings
+                .lock()
+                .expect("holdings")
+                .mark(ExecutorId::from_ix(i), v),
             Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
         }
     }
@@ -566,7 +586,8 @@ impl Driver<'_> {
         let mut sub_bytes: BTreeMap<StorePath, u64> = substitutes(plan, 0).collect();
         // shared with the job threads, so replaced, not changed, as the
         // plan grows
-        let mut substitutable: Arc<BTreeSet<StorePath>> = Arc::new(sub_bytes.keys().cloned().collect());
+        let mut substitutable: Arc<BTreeSet<StorePath>> =
+            Arc::new(sub_bytes.keys().cloned().collect());
         let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
         let home = ExecutorId::from_ix(0);
         let mut estimates = estimates;
@@ -581,7 +602,12 @@ impl Driver<'_> {
 
         if executors.len() > 1 {
             let all: BTreeSet<StorePath> = (0..plan.nodes.len())
-                .flat_map(|i| need_of(&mut needs, plan, drvs, NodeId(i as u32)).iter().cloned().collect::<Vec<_>>())
+                .flat_map(|i| {
+                    need_of(&mut needs, plan, drvs, NodeId(i as u32))
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
                 .collect();
             survey(executors, local, &holdings, all);
         }
@@ -607,7 +633,11 @@ impl Driver<'_> {
                     loop {
                         match rx.try_recv() {
                             Ok(g) => {
-                                assert_eq!(g.first as usize, plan.nodes.len(), "growths out of order");
+                                assert_eq!(
+                                    g.first as usize,
+                                    plan.nodes.len(),
+                                    "growths out of order"
+                                );
                                 for n in g.nodes {
                                     plan.append(n);
                                 }
@@ -620,7 +650,9 @@ impl Driver<'_> {
                             }
                             Err(mpsc::TryRecvError::Empty) => break,
                             Err(mpsc::TryRecvError::Disconnected) => {
-                                eprintln!("triskaidekaphile: the evaluator's feed ended without a last growth");
+                                eprintln!(
+                                    "triskaidekaphile: the evaluator's feed ended without a last growth"
+                                );
                                 unwanted = Some((0..plan.nodes.len() as u32).map(NodeId).collect());
                                 break;
                             }
@@ -628,7 +660,10 @@ impl Driver<'_> {
                     }
                     if plan.nodes.len() > from {
                         estimates = crate::cost::estimate_all(plan, history, &links);
-                        sched.grow(plan, crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration));
+                        sched.grow(
+                            plan,
+                            crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration),
+                        );
                         attempts.resize(plan.nodes.len(), 0);
                         total += plan.nodes.len() - from;
                         let new: Vec<(StorePath, u64)> = substitutes(plan, from).collect();
@@ -641,7 +676,10 @@ impl Driver<'_> {
                         if executors.len() > 1 {
                             let paths: BTreeSet<StorePath> = (from..plan.nodes.len())
                                 .flat_map(|i| {
-                                    need_of(&mut needs, plan, drvs, NodeId(i as u32)).iter().cloned().collect::<Vec<_>>()
+                                    need_of(&mut needs, plan, drvs, NodeId(i as u32))
+                                        .iter()
+                                        .cloned()
+                                        .collect::<Vec<_>>()
                                 })
                                 .collect();
                             survey(executors, local, &holdings, paths);
@@ -694,7 +732,11 @@ impl Driver<'_> {
                             t0.elapsed().as_secs_f64(),
                             plan.node(node).class.name(),
                             e.name,
-                            if elsewhere { "its other runs go on" } else { "placed again" }
+                            if elsewhere {
+                                "its other runs go on"
+                            } else {
+                                "placed again"
+                            }
                         );
                     }
                 }
@@ -719,7 +761,8 @@ impl Driver<'_> {
                             .iter()
                             .filter_map(|l| {
                                 let r = sched.runs(node).iter().find(|r| r.on == l.on)?;
-                                let expected = r.est.duration.mul_f64(executors[l.on.ix()].speed * l.crowd);
+                                let expected =
+                                    r.est.duration.mul_f64(executors[l.on.ix()].speed * l.crowd);
                                 Some(remaining(now.saturating_sub(l.started), expected))
                             })
                             .min();
@@ -795,7 +838,12 @@ impl Driver<'_> {
                             )
                         }
                     );
-                    eprintln!("[{:7.1}s] FAIL  {} {}: {why}", t0.elapsed().as_secs_f64(), n.class.label(), n.class.name());
+                    eprintln!(
+                        "[{:7.1}s] FAIL  {} {}: {why}",
+                        t0.elapsed().as_secs_f64(),
+                        n.class.label(),
+                        n.class.name()
+                    );
                     report.failed.push((n.class.name().to_string(), why));
                 }
                 // After admission, so a race takes only room no ready job
@@ -819,7 +867,9 @@ impl Driver<'_> {
                             .filter(|v| {
                                 !here.contains(&v.id)
                                     && v.health == Health::Up
-                                    && executors[v.id.ix()].platform.can_build(&n.system, &n.features)
+                                    && executors[v.id.ix()]
+                                        .platform
+                                        .can_build(&n.system, &n.features)
                             })
                             .map(|v| (v, placer.terms(node, v)))
                             .filter(|(v, t)| {
@@ -851,7 +901,11 @@ impl Driver<'_> {
                             rank: sched.rank(node),
                         });
                         report.races += 1;
-                        races.push(Admission { node, on, est: t.est });
+                        races.push(Admission {
+                            node,
+                            on,
+                            est: t.est,
+                        });
                         best = best.min(t.total());
                     }
                 }
@@ -924,7 +978,8 @@ impl Driver<'_> {
                     );
                     let ticket = next_ticket;
                     next_ticket += 1;
-                    let crowd = crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
+                    let crowd =
+                        crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
                     let cancel = Cancel::new();
                     live.entry(node).or_default().push(Live {
                         ticket,
@@ -977,7 +1032,9 @@ impl Driver<'_> {
                     break;
                 }
                 assert!(
-                    sched.running() > 0 || executors.iter().any(|e| e.watch.is_some()) || feed.is_some(),
+                    sched.running() > 0
+                        || executors.iter().any(|e| e.watch.is_some())
+                        || feed.is_some(),
                     "scheduler admitted nothing and nothing runs"
                 );
                 // a watched machine's room and a straggler change with no job
@@ -1079,7 +1136,10 @@ impl Driver<'_> {
                         // as if it had had its charge: the machine's crowding
                         // over its life, taken as the mean of start and end
                         let crowd = (d.crowd
-                            + crate::place::crowding(exec, sched.executors()[d.on.ix()].used.cpu_milli))
+                            + crate::place::crowding(
+                                exec,
+                                sched.executors()[d.on.ix()].used.cpu_milli,
+                            ))
                             / 2.0;
                         let built = wall.saturating_sub(d.staged.took).div_f64(crowd);
                         match (&n.class, job_kind(&n.class)) {
@@ -1116,10 +1176,7 @@ impl Driver<'_> {
                                     .expect("holdings")
                                     .mark(d.on, [path.clone()]);
                             }
-                            (
-                                Class::Fetch { drv, .. } | Class::Build { drv, .. },
-                                Some(kind),
-                            ) => {
+                            (Class::Fetch { drv, .. } | Class::Build { drv, .. }, Some(kind)) => {
                                 // History is kept in the seconds of a
                                 // speed-1.0 machine, which is what every
                                 // estimate is and what the placer scales by a
@@ -1145,14 +1202,19 @@ impl Driver<'_> {
                                 history.record_job_on(
                                     &subject,
                                     &exec.host,
-                                    &Measured { wall: built, ..*used },
+                                    &Measured {
+                                        wall: built,
+                                        ..*used
+                                    },
                                 );
                                 // against what the placer counted on, from
                                 // the machine's own record: any other kind
                                 // of estimate says how rough the guess was,
                                 // which `Source::doubt` covers, not how
                                 // steady the machine is
-                                if matches!(kind, JobKind::Build) && matches!(d.est.source, Source::OnHost(_)) {
+                                if matches!(kind, JobKind::Build)
+                                    && matches!(d.est.source, Source::OnHost(_))
+                                {
                                     let expected = d.est.duration.mul_f64(speed * d.crowd);
                                     if expected >= Duration::from_secs(5) {
                                         history.record_overrun(
@@ -1182,11 +1244,17 @@ impl Driver<'_> {
                                     let (holdings, sources, substitutable) =
                                         (&holdings, &sources, Arc::clone(&substitutable));
                                     s.spawn(move || {
-                                        if let Err(e) =
-                                            stage::stage(sources, home, &outs, &substitutable, holdings)
-                                        {
+                                        if let Err(e) = stage::stage(
+                                            sources,
+                                            home,
+                                            &outs,
+                                            &substitutable,
+                                            holdings,
+                                        ) {
                                             // the consumer's own staging tries again
-                                            eprintln!("triskaidekaphile: copying outputs home early: {e}");
+                                            eprintln!(
+                                                "triskaidekaphile: copying outputs home early: {e}"
+                                            );
                                         }
                                     });
                                 }
@@ -1225,7 +1293,9 @@ impl Driver<'_> {
                             exec.name,
                             e.message()
                         );
-                        report.failed.push((n.class.name().to_string(), e.message().to_string()));
+                        report
+                            .failed
+                            .push((n.class.name().to_string(), e.message().to_string()));
                     }
                 }
                 report.trace.push(trace_entry(n, exec, &d, false));

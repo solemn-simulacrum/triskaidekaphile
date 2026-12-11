@@ -175,7 +175,12 @@ pub const CPU_OVERCOMMIT: f64 = 1.5;
 /// lends strictly: its owner's highest recent use and a share always left
 /// to them are taken out, and so is whatever the builds already there use
 /// beyond their charges.
-pub fn capacity(total: Resources, used: Resources, recent: &VecDeque<Reading>, lending: Lending) -> Resources {
+pub fn capacity(
+    total: Resources,
+    used: Resources,
+    recent: &VecDeque<Reading>,
+    lending: Lending,
+) -> Resources {
     if recent.back().is_some_and(|r| r.nah) {
         return Resources {
             cpu_milli: 0,
@@ -290,7 +295,11 @@ impl Watch {
 
     /// The owner has said no, as of the last reading.
     pub fn says_no(&self) -> bool {
-        self.recent.lock().expect("readings").back().is_some_and(|r| r.nah)
+        self.recent
+            .lock()
+            .expect("readings")
+            .back()
+            .is_some_and(|r| r.nah)
     }
 }
 
@@ -331,10 +340,16 @@ mod tests {
 
     #[test]
     fn reads_the_sampler() {
-        assert_eq!(Reading::parse("1530 2000 9120 0"), Some(r(1530, 2000, 9120)));
+        assert_eq!(
+            Reading::parse("1530 2000 9120 0"),
+            Some(r(1530, 2000, 9120))
+        );
         assert_eq!(
             Reading::parse("1530 2000 9120 1"),
-            Some(Reading { nah: true, ..r(1530, 2000, 9120) })
+            Some(Reading {
+                nah: true,
+                ..r(1530, 2000, 9120)
+            })
         );
         assert_eq!(Reading::parse("1530 9120 0"), None);
         assert_eq!(Reading::parse("1530 1 9120 7"), None);
@@ -344,7 +359,13 @@ mod tests {
 
     #[test]
     fn an_owner_who_says_no_gets_the_whole_machine_back() {
-        let q = VecDeque::from([r(100, 4000, 20000), Reading { nah: true, ..r(100, 4000, 20000) }]);
+        let q = VecDeque::from([
+            r(100, 4000, 20000),
+            Reading {
+                nah: true,
+                ..r(100, 4000, 20000)
+            },
+        ]);
         for lending in [Lending::All, Lending::Spare] {
             let cap = capacity(MACHINE, used(4000), &q, lending);
             assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
@@ -403,7 +424,10 @@ mod tests {
     #[test]
     fn before_the_first_reading() {
         let none = VecDeque::new();
-        assert_eq!(capacity(MACHINE, used(0), &none, Lending::All), overcommitted(MACHINE));
+        assert_eq!(
+            capacity(MACHINE, used(0), &none, Lending::All),
+            overcommitted(MACHINE)
+        );
         let cap = capacity(MACHINE, used(0), &none, Lending::Spare);
         assert_eq!((cap.cpu_milli, cap.mem_mb), (0, 0));
     }

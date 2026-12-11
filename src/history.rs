@@ -67,7 +67,6 @@ pub enum Tier {
     Shape,
 }
 
-
 /// What a job is, as history knows it.
 #[derive(Debug, Clone, Copy)]
 pub struct Subject<'a> {
@@ -216,7 +215,10 @@ impl History {
             Ok(b) => match serde_json::from_slice::<History>(&b) {
                 Ok(h) if h.version == VERSION => h,
                 _ => {
-                    eprintln!("triskaidekaphile: ignoring {} (unreadable or old)", path.display());
+                    eprintln!(
+                        "triskaidekaphile: ignoring {} (unreadable or old)",
+                        path.display()
+                    );
                     History::default()
                 }
             },
@@ -287,14 +289,20 @@ impl History {
     /// gnused 313 s for 75 s of cpu). Normalized by the probe, that read as
     /// "gnused is slow" and was predicted for Callisto too.
     pub fn job_on(&self, s: &Subject, host: &str) -> Option<(&Sample, Tier)> {
-        [(exact_key(s), Tier::Exact), (Some(pname_key(s)), Tier::Pname)]
-            .into_iter()
-            .find_map(|(k, tier)| Some((self.jobs.get(&format!("{}@{host}", k?))?, tier)))
+        [
+            (exact_key(s), Tier::Exact),
+            (Some(pname_key(s)), Tier::Pname),
+        ]
+        .into_iter()
+        .find_map(|(k, tier)| Some((self.jobs.get(&format!("{}@{host}", k?))?, tier)))
     }
 
     /// Every host with a record of its own.
     pub fn hosts(&self) -> std::collections::BTreeSet<&str> {
-        self.jobs.keys().filter_map(|k| k.split_once('@').map(|(_, h)| h)).collect()
+        self.jobs
+            .keys()
+            .filter_map(|k| k.split_once('@').map(|(_, h)| h))
+            .collect()
     }
 
     /// How long builds take on `b` against `a`, from the packages both have
@@ -472,7 +480,13 @@ mod tests {
     fn a_machine_slower_only_on_big_builds_is_compared_by_size() {
         // small packages as quick on b as on a, big ones twice as long: the
         // shape luna (b) has against saturn (a)
-        let pairs = [(15.0, 15.0), (20.0, 19.0), (25.0, 24.0), (40.0, 75.0), (45.0, 80.0)];
+        let pairs = [
+            (15.0, 15.0),
+            (20.0, 19.0),
+            (25.0, 24.0),
+            (40.0, 75.0),
+            (45.0, 80.0),
+        ];
         let c = Comparison::fit(&pairs).unwrap();
         let ncurses = c.carry(Duration::from_secs(75)).as_secs_f64();
         assert!(ncurses > 120.0, "ncurses on b: {ncurses:.0} s");
@@ -502,7 +516,8 @@ mod tests {
 
     #[test]
     fn learns_and_survives_a_round_trip() {
-        let dir = std::env::temp_dir().join(format!("triskaidekaphile-hist-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("triskaidekaphile-hist-{}", std::process::id()));
         let path = dir.join("h.json");
         let mut h = History::default();
         let s = Duration::from_secs;
@@ -560,7 +575,11 @@ mod tests {
         };
         build("a", 20, 40, &mut h);
         build("b", 100, 400, &mut h);
-        assert_eq!(h.typical_build("x86_64-linux"), None, "two are not a typical build");
+        assert_eq!(
+            h.typical_build("x86_64-linux"),
+            None,
+            "two are not a typical build"
+        );
         // too short to say anything about parallelism
         build("tiny", 2, 1, &mut h);
         assert_eq!(h.typical_build("x86_64-linux"), None);
@@ -590,12 +609,23 @@ mod tests {
             wall: Duration::from_secs(secs),
             ..Measured::default()
         };
-        h.record_job(&Subject { shape: Some(Shape(1)), ..usual }, &wall(300));
+        h.record_job(
+            &Subject {
+                shape: Some(Shape(1)),
+                ..usual
+            },
+            &wall(300),
+        );
         h.record_job(&usual, &wall(100));
         let (j, tier) = h.job(&usual).unwrap();
         assert_eq!((j.wall_s, tier), (100.0, Tier::Exact));
         // a third recipe never built has only the pname to go on
-        let (_, tier) = h.job(&Subject { shape: Some(Shape(3)), ..usual }).unwrap();
+        let (_, tier) = h
+            .job(&Subject {
+                shape: Some(Shape(3)),
+                ..usual
+            })
+            .unwrap();
         assert_eq!(tier, Tier::Pname);
     }
 
@@ -631,7 +661,8 @@ mod tests {
 
     #[test]
     fn a_broken_file_is_an_empty_history() {
-        let path = std::env::temp_dir().join(format!("triskaidekaphile-bad-{}.json", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("triskaidekaphile-bad-{}.json", std::process::id()));
         fs::write(&path, b"{not json").unwrap();
         assert!(History::load(&path).jobs.is_empty());
         fs::remove_file(path).unwrap();

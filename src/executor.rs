@@ -361,7 +361,6 @@ impl StoreQuery for FastQuery<'_, '_> {
     }
 }
 
-
 /// The share of a machine's memory triskaidekaphile will plan to fill.
 const MEM_SHARE: f64 = 0.8;
 
@@ -457,7 +456,10 @@ impl Machine {
                 physical = n.trim().parse().ok();
             } else if let Some(a) = line.strip_prefix("arch ") {
                 arch = Some(a.trim().to_string());
-            } else if let Some(ms) = line.strip_prefix("probe ").and_then(|m| m.trim().parse().ok()) {
+            } else if let Some(ms) = line
+                .strip_prefix("probe ")
+                .and_then(|m| m.trim().parse().ok())
+            {
                 probe_ms = Some(probe_ms.map_or(ms, |p: u32| p.min(ms)));
             } else if let Some((k, v)) = line.split_once(" = ") {
                 let words = v.split_whitespace().map(str::to_string);
@@ -474,7 +476,9 @@ impl Machine {
         let cores = cores?;
         Some(Machine {
             cores,
-            physical_cores: physical.filter(|&p| (1..=cores).contains(&p)).unwrap_or(cores),
+            physical_cores: physical
+                .filter(|&p| (1..=cores).contains(&p))
+                .unwrap_or(cores),
             mem_kb: parse_mem_total_kb(text)?,
             platform,
             probe_ms,
@@ -569,7 +573,12 @@ mod tests {
             net_slots: 4,
             disk_iops: SSD_IOPS,
         };
-        Executor::new(url.into(), Transport::parse(url).unwrap(), cap, Platform::default())
+        Executor::new(
+            url.into(),
+            Transport::parse(url).unwrap(),
+            cap,
+            Platform::default(),
+        )
     }
 
     #[test]
@@ -586,8 +595,14 @@ mod tests {
 
     #[test]
     fn describe_and_the_sampler_reach_a_grpc_host_over_ssh() {
-        assert_eq!(ssh_host("grpc://saturn.example:50051?insecure=1").as_deref(), Some("saturn.example"));
-        assert_eq!(ssh_host("ssh-ng://bob@h/?remote-store=/s").as_deref(), Some("bob@h"));
+        assert_eq!(
+            ssh_host("grpc://saturn.example:50051?insecure=1").as_deref(),
+            Some("saturn.example")
+        );
+        assert_eq!(
+            ssh_host("ssh-ng://bob@h/?remote-store=/s").as_deref(),
+            Some("bob@h")
+        );
         assert_eq!(ssh_host("daemon"), None);
         assert_eq!(ssh_host("unix:///s"), None);
     }
@@ -609,12 +624,19 @@ mod tests {
                    system = x86_64-linux\n\
                    system-features = benchmark big-parallel kvm nixos-test\n";
         let m = Machine::parse(out).unwrap();
-        assert_eq!((m.cores, m.physical_cores), (8, 8), "no sysfs: as many cores as threads");
+        assert_eq!(
+            (m.cores, m.physical_cores),
+            (8, 8),
+            "no sysfs: as many cores as threads"
+        );
         assert_eq!(m.speed(), 1.0);
         let m = Machine::parse(&format!("{out}physical 4\n")).unwrap();
         assert_eq!((m.cores, m.physical_cores), (8, 4));
         let m = Machine::parse(&format!("{out}physical 0\n")).unwrap();
-        assert_eq!(m.physical_cores, 8, "a count that makes no sense is not taken");
+        assert_eq!(
+            m.physical_cores, 8,
+            "a count that makes no sense is not taken"
+        );
         let probed = format!("{out}probe 700\nprobe 667\nprobe 690\n");
         let m = Machine::parse(&probed).unwrap();
         assert_eq!(m.probe_ms, Some(667));

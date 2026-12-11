@@ -521,7 +521,11 @@ impl Connection {
                 let i = c.stdin.take().expect("piped");
                 let o = c.stdout.take().expect("piped");
                 child = Some(c.id());
-                (Box::new(i), Box::new(o), Cut::Child(Arc::new(Mutex::new(Some(c)))))
+                (
+                    Box::new(i),
+                    Box::new(o),
+                    Cut::Child(Arc::new(Mutex::new(Some(c)))),
+                )
             }
         };
         let mut c = Connection {
@@ -1144,7 +1148,9 @@ mod tests {
             ..Options::default()
         };
         let t = Transport::parse("ssh-ng://h").unwrap().with_options(&o);
-        let Transport::Stdio { argv } = t else { panic!() };
+        let Transport::Stdio { argv } = t else {
+            panic!()
+        };
         assert_eq!(
             argv[argv.len() - 4..],
             ["--option", "cores", "6", "--stdio"]
@@ -1153,12 +1159,21 @@ mod tests {
             substitute: false,
             ..o
         };
-        let Transport::Stdio { argv } = Transport::parse("ssh-ng://h").unwrap().with_options(&o) else {
+        let Transport::Stdio { argv } = Transport::parse("ssh-ng://h").unwrap().with_options(&o)
+        else {
             panic!()
         };
         assert_eq!(
             argv[argv.len() - 7..],
-            ["--option", "cores", "6", "--option", "substitute", "false", "--stdio"]
+            [
+                "--option",
+                "cores",
+                "6",
+                "--option",
+                "substitute",
+                "false",
+                "--stdio"
+            ]
         );
         let unix = Transport::Unix("/s".into());
         assert_eq!(unix.with_options(&o), unix);
@@ -1178,9 +1193,17 @@ mod tests {
         );
         assert!(matches!(
             Transport::parse("grpc://saturn.example:50051"),
-            Ok(Transport::Grpc(grpc::Endpoint { tls: grpc::Tls::On { ca: None, client: None }, .. }))
+            Ok(Transport::Grpc(grpc::Endpoint {
+                tls: grpc::Tls::On {
+                    ca: None,
+                    client: None
+                },
+                ..
+            }))
         ));
-        let Err(e) = Transport::parse("grpc://saturn.example") else { panic!() };
+        let Err(e) = Transport::parse("grpc://saturn.example") else {
+            panic!()
+        };
         assert!(e.contains("port"), "{e}");
     }
 

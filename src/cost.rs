@@ -219,7 +219,11 @@ pub fn estimate_all(plan: &Plan, h: &History, executors: &[Seat]) -> Vec<Vec<Est
 /// The cost of `node` on a machine with capacity `cap`. `link` names the
 /// executor whose measured bandwidth applies to a substitute.
 pub fn estimate(node: &Node, h: &History, link: &str, cap: Resources) -> Estimate {
-    let seat = Seat { host: link, cap, speed: 1.0 };
+    let seat = Seat {
+        host: link,
+        cap,
+        speed: 1.0,
+    };
     estimate_with(node, h, h.typical_build(&node.system), &seat, &[])
 }
 
@@ -347,52 +351,52 @@ fn estimate_with(
                     Source::Peer(tier),
                 ),
                 (past, None) => match past {
-                // Never built here: what was learned elsewhere, but no worse
-                // than its cpu work on one busy core. A build that stalled
-                // on another machine's disk (parallelism under 1) is assumed
-                // not to stall here, so an untried machine gets tried, and
-                // its first build puts its own record in place of the guess.
-                // Not more than `UNTRIED_BEST` better than it was, though:
-                // a build can wait on other things than a disk (sleeps in a
-                // test, the network), and leaves that slept 60 s on no cpu
-                // were costed at 0 s on a machine that never ran them.
-                Some((s, tier)) if s.cpu_s.is_some_and(|c| c < s.wall_s) => (
-                    1000,
-                    Duration::from_secs_f64(
-                        s.cpu_s.expect("checked").max(s.wall_s / UNTRIED_BEST),
-                    ),
-                    Source::Learned(tier),
-                ),
-                Some((s, tier)) => {
-                    // a build that reported no CPU time keeps the prior's
-                    // request but gets its learned duration
-                    let cores = s.parallelism().unwrap_or(if node.parallel {
-                        all_cores as f64 / 1000.0
-                    } else {
-                        1.0
-                    });
-                    // never below a quarter core: an idle-looking build
-                    // still needs a slot to make progress
-                    (
-                        (cores * 1000.0).max(250.0) as u32,
-                        s.wall(),
+                    // Never built here: what was learned elsewhere, but no worse
+                    // than its cpu work on one busy core. A build that stalled
+                    // on another machine's disk (parallelism under 1) is assumed
+                    // not to stall here, so an untried machine gets tried, and
+                    // its first build puts its own record in place of the guess.
+                    // Not more than `UNTRIED_BEST` better than it was, though:
+                    // a build can wait on other things than a disk (sleeps in a
+                    // test, the network), and leaves that slept 60 s on no cpu
+                    // were costed at 0 s on a machine that never ran them.
+                    Some((s, tier)) if s.cpu_s.is_some_and(|c| c < s.wall_s) => (
+                        1000,
+                        Duration::from_secs_f64(
+                            s.cpu_s.expect("checked").max(s.wall_s / UNTRIED_BEST),
+                        ),
                         Source::Learned(tier),
-                    )
-                }
-                None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
-                // A build never seen costs what builds here typically do.
-                // Without that, a parallel one asks for the whole machine,
-                // and a cold run builds one at a time per machine where Nix
-                // runs eight, each on every core.
-                None => match typical {
-                    Some((cores, wall)) => (
-                        ((cores * 1000.0) as u32).clamp(1000, all_cores),
-                        wall,
-                        Source::Typical,
                     ),
-                    None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
-                    None => (1000, prior::BUILD, Source::Prior),
-                },
+                    Some((s, tier)) => {
+                        // a build that reported no CPU time keeps the prior's
+                        // request but gets its learned duration
+                        let cores = s.parallelism().unwrap_or(if node.parallel {
+                            all_cores as f64 / 1000.0
+                        } else {
+                            1.0
+                        });
+                        // never below a quarter core: an idle-looking build
+                        // still needs a slot to make progress
+                        (
+                            (cores * 1000.0).max(250.0) as u32,
+                            s.wall(),
+                            Source::Learned(tier),
+                        )
+                    }
+                    None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
+                    // A build never seen costs what builds here typically do.
+                    // Without that, a parallel one asks for the whole machine,
+                    // and a cold run builds one at a time per machine where Nix
+                    // runs eight, each on every core.
+                    None => match typical {
+                        Some((cores, wall)) => (
+                            ((cores * 1000.0) as u32).clamp(1000, all_cores),
+                            wall,
+                            Source::Typical,
+                        ),
+                        None if node.parallel => (all_cores, prior::BUILD, Source::Prior),
+                        None => (1000, prior::BUILD, Source::Prior),
+                    },
                 },
             };
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or_else(|| {
@@ -606,8 +610,16 @@ mod tests {
         let n = &p.nodes[0];
         let mut h = History::default();
         let (luna, callisto) = (
-            Seat { host: "local", cap: CAP, speed: 0.5 },
-            Seat { host: "callisto", cap: CAP, speed: 1.0 },
+            Seat {
+                host: "local",
+                cap: CAP,
+                speed: 0.5,
+            },
+            Seat {
+                host: "callisto",
+                cap: CAP,
+                speed: 1.0,
+            },
         );
         let s = subject(n, JobKind::Build);
         let raw = crate::history::Measured {
@@ -642,7 +654,10 @@ mod tests {
         // three leaves built on luna and on Callisto, each twice as fast on
         // Callisto; ncurses only ever on luna
         let mut g = Graph::default();
-        let leaves: Vec<_> = ["a", "b", "c"].iter().map(|n| g.add(n, false, &[])).collect();
+        let leaves: Vec<_> = ["a", "b", "c"]
+            .iter()
+            .map(|n| g.add(n, false, &[]))
+            .collect();
         let big = g.add("ncurses", false, &[]);
         let mut roots = leaves.clone();
         roots.push(big.clone());
@@ -663,14 +678,28 @@ mod tests {
             h.record_job_on(&subject(node(name), JobKind::Build), "callisto", &m(90));
         }
         let to_callisto = h.compare("callisto", "local").unwrap();
-        assert_eq!(to_callisto.carry(Duration::from_secs(180)), Duration::from_secs(90));
+        assert_eq!(
+            to_callisto.carry(Duration::from_secs(180)),
+            Duration::from_secs(90)
+        );
         let to_luna = h.compare("local", "callisto").unwrap();
-        assert_eq!(to_luna.carry(Duration::from_secs(90)), Duration::from_secs(180));
+        assert_eq!(
+            to_luna.carry(Duration::from_secs(90)),
+            Duration::from_secs(180)
+        );
         // Callisto probes slower (speed 1 against luna's 0.5), which alone
         // would put ncurses at 360 s there
         let seats = [
-            Seat { host: "local", cap: CAP, speed: 0.5 },
-            Seat { host: "callisto", cap: CAP, speed: 1.0 },
+            Seat {
+                host: "local",
+                cap: CAP,
+                speed: 0.5,
+            },
+            Seat {
+                host: "callisto",
+                cap: CAP,
+                speed: 1.0,
+            },
         ];
         let all = estimate_all(&p, &h, &seats);
         let ix = p.nodes.iter().position(|n| n.pname == "ncurses").unwrap();

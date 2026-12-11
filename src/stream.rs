@@ -41,7 +41,10 @@ pub enum Msg {
     /// is parsed from the line and not read back from the store: an
     /// evaluator has it in memory, and reading 34,098 files took 11 to 29 s
     /// of a five-host deploy's plan.
-    Drv { path: DrvPath, aterm: Option<String> },
+    Drv {
+        path: DrvPath,
+        aterm: Option<String>,
+    },
     /// `{"want": PATH, "outputs": [NAME, ...]}`: a root, its outputs to end
     /// up home. nix-eval-jobs' `{"attr": ..., "drvPath": PATH, ...}` is one
     /// too, for every output.
@@ -71,7 +74,9 @@ impl Msg {
             return Ok(None);
         }
         let v: Value = serde_json::from_str(line).map_err(|e| format!("not JSON ({e}): {line}"))?;
-        let obj = v.as_object().ok_or_else(|| format!("not an object: {line}"))?;
+        let obj = v
+            .as_object()
+            .ok_or_else(|| format!("not an object: {line}"))?;
         let drv = |key: &str| -> Result<DrvPath, String> {
             let s = obj[key]
                 .as_str()
@@ -84,7 +89,10 @@ impl Msg {
                 Some(Value::String(t)) => Some(t.clone()),
                 Some(_) => return Err(format!("\"aterm\" is not a string: {line}")),
             };
-            return Ok(Some(Msg::Drv { path: drv("drv")?, aterm }));
+            return Ok(Some(Msg::Drv {
+                path: drv("drv")?,
+                aterm,
+            }));
         }
         if obj.contains_key("want") {
             let wanted = match obj.get("outputs") {
@@ -93,7 +101,9 @@ impl Msg {
                     let names = names
                         .iter()
                         .map(|o| {
-                            let s = o.as_str().ok_or_else(|| format!("an output is not a string: {line}"))?;
+                            let s = o
+                                .as_str()
+                                .ok_or_else(|| format!("an output is not a string: {line}"))?;
                             OutputName::new(s).map_err(|e| format!("{e}: {line}"))
                         })
                         .collect::<Result<BTreeSet<_>, _>>()?;
@@ -252,7 +262,11 @@ impl Planner {
     /// (`store::load_more`); every input is in `new` or added before. Only
     /// the home store is asked, and what the caches were heard to have is
     /// taken as decided; nothing is planned.
-    pub fn add<Q: Lookup>(&mut self, new: Vec<(DrvPath, Derivation)>, q: &mut Q) -> Planned<(), Q::Error> {
+    pub fn add<Q: Lookup>(
+        &mut self,
+        new: Vec<(DrvPath, Derivation)>,
+        q: &mut Q,
+    ) -> Planned<(), Q::Error> {
         if new.is_empty() {
             return Ok(());
         }
@@ -317,7 +331,12 @@ impl Planner {
     }
 
     /// A root: its outputs are to end up home. `d` was added.
-    pub fn want<Q: Lookup>(&mut self, d: &DrvPath, wanted: &Wanted, q: &mut Q) -> Planned<(), Q::Error> {
+    pub fn want<Q: Lookup>(
+        &mut self,
+        d: &DrvPath,
+        wanted: &Wanted,
+        q: &mut Q,
+    ) -> Planned<(), Q::Error> {
         let outs = match wanted {
             Wanted::All => self.drvs[d].outputs.names(),
             Wanted::These(o) => o.clone(),
@@ -366,7 +385,10 @@ impl Planner {
                     continue;
                 }
                 let missing: Vec<StorePath> = self.missing(&self.drvs[d]).cloned().collect();
-                if missing.iter().all(|p| self.cached.contains_key(p) || heard.contains_key(p)) {
+                if missing
+                    .iter()
+                    .all(|p| self.cached.contains_key(p) || heard.contains_key(p))
+                {
                     for p in missing {
                         if let Some(info) = heard.get(&p) {
                             self.cached.insert(p, info.clone());
@@ -400,10 +422,14 @@ impl Planner {
             let found = q.substitutable(&ask).map_err(PlanError::Query)?;
             self.cached.extend(found);
             for d in &top {
-                let cached = self.missing(&self.drvs[d]).all(|p| self.cached.contains_key(p));
+                let cached = self
+                    .missing(&self.drvs[d])
+                    .all(|p| self.cached.contains_key(p));
                 // no cache has it: it runs once wanted
-                self.status
-                    .insert(d.clone(), if cached { Status::Cached } else { Status::Held });
+                self.status.insert(
+                    d.clone(),
+                    if cached { Status::Cached } else { Status::Held },
+                );
             }
         }
         self.close_references(q)
@@ -438,7 +464,9 @@ impl Planner {
                 .cached
                 .values()
                 .flat_map(|s| s.references.iter())
-                .filter(|r| !self.valid.contains(*r) && !self.cached.contains_key(*r) && !asked.contains(*r))
+                .filter(|r| {
+                    !self.valid.contains(*r) && !self.cached.contains_key(*r) && !asked.contains(*r)
+                })
                 .cloned()
                 .collect::<BTreeSet<_>>()
                 .into_iter()
@@ -466,9 +494,12 @@ impl Planner {
         // A derivation was decided on all its outputs, a consumer wants
         // some: if those are valid, a build started on a bet is not needed
         // for them, and is dropped at the end unless something else is.
-        let valid = outs
-            .iter()
-            .all(|o| self.drvs[d].outputs.path(o).is_some_and(|p| self.valid.contains(p)));
+        let valid = outs.iter().all(|o| {
+            self.drvs[d]
+                .outputs
+                .path(o)
+                .is_some_and(|p| self.valid.contains(p))
+        });
         if valid {
             return Ok(Vec::new());
         }
@@ -536,7 +567,11 @@ impl Planner {
         let mut frontier = vec![p.clone()];
         while let Some(x) = frontier.pop() {
             for r in &self.cached[&x].references {
-                if *r == x || self.valid.contains(r) || self.sub_node.contains_key(r) || need.contains(r) {
+                if *r == x
+                    || self.valid.contains(r)
+                    || self.sub_node.contains_key(r)
+                    || need.contains(r)
+                {
                     continue;
                 }
                 if !self.cached.contains_key(r) {
@@ -656,7 +691,8 @@ pub fn feed(
     match home.checkout() {
         Ok(c) => fed.roots = Some(c),
         Err(e) => {
-            fed.failures.push(format!("connecting home for temp roots: {e}"));
+            fed.failures
+                .push(format!("connecting home for temp roots: {e}"));
             let _ = tx.send(Growth {
                 last: Some(Vec::new()),
                 ..planner.take()
@@ -689,7 +725,8 @@ pub fn feed(
             // the run ended "0 jobs, 0 failed" with success: a deploy that
             // did nothing and said it was fine (update-6 r3).
             if planner.roots.is_empty() {
-                fed.failures.push("the evaluator named no roots: nothing was evaluated to build".into());
+                fed.failures
+                    .push("the evaluator named no roots: nothing was evaluated to build".into());
             }
         }
         if let Some(c) = &mut fed.roots
@@ -711,7 +748,11 @@ pub fn feed(
                  ({} valid, {} never asked about, {} cached, {} held, {} run); {} roots; \
                  {} of {} planned jobs not needed; planning took {:.1}s, {:.2}s of it after the last line",
                 t0.elapsed().as_secs_f64(),
-                if broken.is_some() { "broke off" } else { "over" },
+                if broken.is_some() {
+                    "broke off"
+                } else {
+                    "over"
+                },
                 planner.known().len(),
                 first_drv.unwrap_or_default().as_secs_f64(),
                 c.valid,
@@ -852,7 +893,8 @@ fn plan_batch<Q: Lookup>(
             _ => None,
         })
         .collect();
-    let new = crate::store::load_with(&named, planner.known(), &given).map_err(|e| e.to_string())?;
+    let new =
+        crate::store::load_with(&named, planner.known(), &given).map_err(|e| e.to_string())?;
     planner.add(new, q).map_err(|e| e.to_string())?;
     for m in batch {
         match m {
@@ -874,7 +916,12 @@ fn keep(g: &Growth) -> Vec<StorePath> {
     let mut keep: Vec<StorePath> = Vec::new();
     for (p, d) in &g.drvs {
         keep.push(p.path().clone());
-        keep.extend(d.outputs.names().iter().filter_map(|o| d.outputs.path(o).cloned()));
+        keep.extend(
+            d.outputs
+                .names()
+                .iter()
+                .filter_map(|o| d.outputs.path(o).cloned()),
+        );
     }
     for n in &g.nodes {
         if let Class::Substitute { path, .. } = &n.class {
@@ -891,7 +938,9 @@ mod tests {
 
     /// `g`'s derivations in the order they were made, which is inputs first.
     fn in_order(g: &Graph, ds: &[&DrvPath]) -> Vec<(DrvPath, Derivation)> {
-        ds.iter().map(|d| ((*d).clone(), g.drvs[*d].clone())).collect()
+        ds.iter()
+            .map(|d| ((*d).clone(), g.drvs[*d].clone()))
+            .collect()
     }
 
     fn label(p: &Plan, name: &str) -> Option<&'static str> {
@@ -921,10 +970,15 @@ mod tests {
         );
         assert!(Msg::parse(&format!("{{\"drv\":\"{d}\",\"aterm\":1}}")).is_err());
         assert_eq!(
-            Msg::parse(&format!("{{\"want\":\"{d}\",\"outputs\":[\"out\",\"man\"]}}")),
+            Msg::parse(&format!(
+                "{{\"want\":\"{d}\",\"outputs\":[\"out\",\"man\"]}}"
+            )),
             Ok(Some(Msg::Want(
                 drv.clone(),
-                Wanted::These(BTreeSet::from([OutputName::out(), OutputName::new("man").unwrap()]))
+                Wanted::These(BTreeSet::from([
+                    OutputName::out(),
+                    OutputName::new("man").unwrap()
+                ]))
             )))
         );
         assert_eq!(
@@ -932,7 +986,9 @@ mod tests {
             Ok(Some(Msg::Want(drv.clone(), Wanted::All)))
         );
         assert_eq!(
-            Msg::parse(&format!("{{\"attr\":\"hello\",\"drvPath\":\"{d}\",\"outputs\":{{}}}}")),
+            Msg::parse(&format!(
+                "{{\"attr\":\"hello\",\"drvPath\":\"{d}\",\"outputs\":{{}}}}"
+            )),
             Ok(Some(Msg::Want(drv, Wanted::All)))
         );
         assert_eq!(Msg::parse("{\"eof\":true}"), Ok(Some(Msg::Eof)));
@@ -956,7 +1012,11 @@ mod tests {
     /// The fake's memory: what it would answer for `remembered` paths.
     impl Lookup for FakeStore {
         fn remembered(&mut self, paths: &[StorePath]) -> BTreeMap<StorePath, Substitutable> {
-            let heard: Vec<StorePath> = paths.iter().filter(|p| self.remembered.contains(*p)).cloned().collect();
+            let heard: Vec<StorePath> = paths
+                .iter()
+                .filter(|p| self.remembered.contains(*p))
+                .cloned()
+                .collect();
             let asked = self.asked_substitutable.len();
             let out = self.substitutable(&heard).unwrap();
             // remembering is not asking
@@ -971,7 +1031,9 @@ mod tests {
         // under two apps and a system: a miss below says nothing about what
         // a cache has above it, so each level is asked
         let mut g = Graph::default();
-        let deps: Vec<DrvPath> = (0..40).map(|i| g.add(&format!("dep{i}"), false, &[])).collect();
+        let deps: Vec<DrvPath> = (0..40)
+            .map(|i| g.add(&format!("dep{i}"), false, &[]))
+            .collect();
         let lib = g.add("lib", false, &deps.iter().collect::<Vec<_>>());
         let app1 = g.add("app1", false, &[&lib, &deps[0]]);
         let app2 = g.add("app2", false, &[&lib]);
@@ -985,7 +1047,10 @@ mod tests {
         let mut all: Vec<&DrvPath> = deps.iter().collect();
         all.extend([&lib, &app1, &app2, &sys]);
         p.add(in_order(&g, &all), &mut s).unwrap();
-        assert!(s.asked_substitutable.is_empty(), "nothing is asked before a root");
+        assert!(
+            s.asked_substitutable.is_empty(),
+            "nothing is asked before a root"
+        );
         assert!(p.plan().nodes.is_empty(), "and nothing planned");
         p.want(&sys, &Wanted::All, &mut s).unwrap();
         let asked: BTreeSet<&str> = s.asked_substitutable.iter().map(|p| p.name()).collect();
@@ -1088,7 +1153,16 @@ mod tests {
         s.substitutable.insert(g.out(&cc));
         let mut p = Planner::default();
         p.add(in_order(&g, &[&cc, &conf, &lib]), &mut s).unwrap();
-        assert_eq!(p.counts(), Counts { valid: 0, unknown: 2, cached: 0, held: 1, run: 0 });
+        assert_eq!(
+            p.counts(),
+            Counts {
+                valid: 0,
+                unknown: 2,
+                cached: 0,
+                held: 1,
+                run: 0
+            }
+        );
         p.want(&conf, &Wanted::All, &mut s).unwrap();
         assert_eq!(label(p.plan(), "etc-conf"), Some("build"));
         assert_eq!(label(p.plan(), "cc"), Some("substitute"));
@@ -1144,7 +1218,9 @@ mod tests {
         let app = g.add("app", false, &[&lib]);
         local_only(&mut g, &lib);
         let dev = StorePath::parse(&format!("{}-dev", g.out(&lib))).unwrap();
-        if let crate::store::drv::Outputs::InputAddressed(m) = &mut g.drvs.get_mut(&lib).unwrap().outputs {
+        if let crate::store::drv::Outputs::InputAddressed(m) =
+            &mut g.drvs.get_mut(&lib).unwrap().outputs
+        {
             m.insert(OutputName::new("dev").unwrap(), dev);
         }
         let mut s = FakeStore::default();
@@ -1183,14 +1259,21 @@ mod tests {
         let b = g.add("b", false, &[&gcc]);
         let mut s = FakeStore::default();
         s.substitutable.extend([g.out(&gcc), g.out(&glibc)]);
-        s.references.insert(g.out(&gcc), vec![g.out(&gcc), g.out(&glibc)]);
+        s.references
+            .insert(g.out(&gcc), vec![g.out(&gcc), g.out(&glibc)]);
         let mut p = Planner::default();
-        p.add(in_order(&g, &[&glibc, &gcc, &a, &b]), &mut s).unwrap();
+        p.add(in_order(&g, &[&glibc, &gcc, &a, &b]), &mut s)
+            .unwrap();
         p.want(&a, &Wanted::All, &mut s).unwrap();
         let first = p.take();
         p.want(&b, &Wanted::All, &mut s).unwrap();
         let second = p.take();
-        let names = |g: &Growth| g.nodes.iter().map(|n| n.class.name().to_string()).collect::<Vec<_>>();
+        let names = |g: &Growth| {
+            g.nodes
+                .iter()
+                .map(|n| n.class.name().to_string())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(names(&first), ["glibc", "gcc", "a"], "references first");
         assert_eq!(names(&second), ["b"]);
         assert_eq!(second.first, 3);
@@ -1224,7 +1307,13 @@ mod tests {
         let shape = |p: &Plan| {
             p.nodes
                 .iter()
-                .map(|n| (n.class.name().to_string(), n.deps.clone(), n.dependents.clone()))
+                .map(|n| {
+                    (
+                        n.class.name().to_string(),
+                        n.deps.clone(),
+                        n.dependents.clone(),
+                    )
+                })
                 .collect::<Vec<_>>()
         };
         assert_eq!(shape(&mirror), shape(p.plan()));
@@ -1244,13 +1333,19 @@ mod tests {
         // a cache with gcc but not glibc, which gcc refers to
         p.add(in_order(&g, &[&glibc, &gcc, &app]), &mut s).unwrap();
         let e = p.want(&app, &Wanted::All, &mut s);
-        assert!(matches!(e, Err(PlanError::BrokenClosure { .. })), "{:?}", e.err().map(|e| e.to_string()));
+        assert!(
+            matches!(e, Err(PlanError::BrokenClosure { .. })),
+            "{:?}",
+            e.err().map(|e| e.to_string())
+        );
     }
 
     #[test]
     fn a_batch_ends_at_eof_or_when_nothing_more_has_come() {
         let d = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-hello-2.12.drv";
-        let text = format!("{{\"drv\":\"{d}\"}}\n\n{{\"want\":\"{d}\"}}\n{{\"eof\":true}}\n{{\"drv\":\"{d}\"}}\n");
+        let text = format!(
+            "{{\"drv\":\"{d}\"}}\n\n{{\"want\":\"{d}\"}}\n{{\"eof\":true}}\n{{\"drv\":\"{d}\"}}\n"
+        );
         let (tx, rx) = channel();
         read_lines(text.as_bytes(), &tx);
         let (batch, broken) = next_batch(&rx);
@@ -1275,7 +1370,9 @@ mod tests {
     #[test]
     fn nix_eval_jobs_output_ends_where_its_evaluation_does() {
         let d = "/nix/store/3b0n63amyzy9c0lha7qvkn8lshdf4p3k-hello-2.12.drv";
-        let text = format!("{{\"attr\":\"hello\",\"drvPath\":\"{d}\"}}\n{{\"attr\":\"bad\",\"error\":\"no\"}}\n");
+        let text = format!(
+            "{{\"attr\":\"hello\",\"drvPath\":\"{d}\"}}\n{{\"attr\":\"bad\",\"error\":\"no\"}}\n"
+        );
         let (tx, rx) = channel();
         read_lines(text.as_bytes(), &tx);
         let (batch, broken) = next_batch(&rx);

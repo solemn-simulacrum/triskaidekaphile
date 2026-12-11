@@ -7,13 +7,13 @@
 pub mod cost;
 pub mod executor;
 pub mod history;
+pub mod load;
+pub mod machines;
 pub mod place;
 pub mod plan;
 pub mod prefetch;
 pub mod run;
 pub mod sched;
-pub mod load;
-pub mod machines;
 pub mod stage;
 pub mod store;
 pub mod stream;

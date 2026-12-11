@@ -134,7 +134,9 @@ fn parse_args() -> Result<Args, String> {
         // stream never prefetches (`stream_main`), so the flags would be
         // ignored, and an ignored flag made update-8's RAM cache an A/A test
         (Cmd::Stream, _) if a.nar_cache.is_some() || !a.prefetch => {
-            return Err("stream never prefetches: --nar-cache and --no-prefetch are for build".into());
+            return Err(
+                "stream never prefetches: --nar-cache and --no-prefetch are for build".into(),
+            );
         }
         (Cmd::Plan | Cmd::Build, true) => return Err(USAGE.into()),
         _ => {}
@@ -143,7 +145,8 @@ fn parse_args() -> Result<Args, String> {
     // (a NixOS module writes it), so a plain `build DRV` uses the pool
     if a.stores.is_empty()
         && a.spares.is_empty()
-        && let Some(m) = triskaidekaphile::machines::Machines::read(&triskaidekaphile::machines::default_path())?
+        && let Some(m) =
+            triskaidekaphile::machines::Machines::read(&triskaidekaphile::machines::default_path())?
     {
         a.stores = m.stores;
         a.spares = m.spares;
@@ -378,11 +381,14 @@ fn nah(minutes: Option<String>) -> Result<(), String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_secs();
-    std::fs::write(&file, format!("{}\n", now + minutes * 60)).map_err(|e| format!("{}: {e}", file.display()))?;
+    std::fs::write(&file, format!("{}\n", now + minutes * 60))
+        .map_err(|e| format!("{}: {e}", file.display()))?;
     if minutes == 0 {
         eprintln!("lending this machine again");
     } else {
-        eprintln!("this machine lends nothing for {minutes} min; its builds move elsewhere within 5 s");
+        eprintln!(
+            "this machine lends nothing for {minutes} min; its builds move elsewhere within 5 s"
+        );
     }
     Ok(())
 }
@@ -432,7 +438,12 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
             c.mem_mb,
             c.net_slots,
             c.disk_iops,
-            e.platform.systems.iter().cloned().collect::<Vec<_>>().join(" "),
+            e.platform
+                .systems
+                .iter()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" "),
             daemon_line(e)
         );
     }
@@ -574,7 +585,12 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     let mut keep: BTreeSet<store::path::StorePath> = plan.root_outputs.iter().cloned().collect();
     for (d, drv) in &drvs {
         keep.insert(d.path().clone());
-        keep.extend(drv.outputs.names().iter().filter_map(|o| drv.outputs.path(o).cloned()));
+        keep.extend(
+            drv.outputs
+                .names()
+                .iter()
+                .filter_map(|o| drv.outputs.path(o).cloned()),
+        );
     }
     for n in &plan.nodes {
         if let Class::Substitute { path, .. } = &n.class {
@@ -584,7 +600,9 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     let keep: Vec<store::path::StorePath> = keep.into_iter().collect();
     let mut roots = Vec::new();
     for (i, e) in executors.iter().enumerate() {
-        let held = e.checkout().and_then(|mut c| c.add_temp_roots(&keep).map(|()| c));
+        let held = e
+            .checkout()
+            .and_then(|mut c| c.add_temp_roots(&keep).map(|()| c));
         match held {
             Ok(c) => roots.push(c),
             Err(err) if i == 0 => return Err(err.to_string()),
@@ -602,11 +620,13 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         caches: &caches,
         rank,
         quiet: args.quiet,
-        prefetch: nar_cache.as_ref().map(|cache| triskaidekaphile::run::Prefetching {
-            cache,
-            infos: &infos,
-            agent: &agent,
-        }),
+        prefetch: nar_cache
+            .as_ref()
+            .map(|cache| triskaidekaphile::run::Prefetching {
+                cache,
+                infos: &infos,
+                agent: &agent,
+            }),
         feed: None,
     }
     .run();
@@ -674,10 +694,17 @@ fn stream_main(
         eprintln!("failed: {why}");
     }
     if report.unwanted > 0 {
-        eprintln!("{} planned job(s) were not needed by any root and did not run", report.unwanted);
+        eprintln!(
+            "{} planned job(s) were not needed by any root and did not run",
+            report.unwanted
+        );
     }
     let code = finish(args, &report, &plan, history, &caches)?;
-    Ok(if fed.failures.is_empty() { code } else { ExitCode::FAILURE })
+    Ok(if fed.failures.is_empty() {
+        code
+    } else {
+        ExitCode::FAILURE
+    })
 }
 
 /// `stream --dry-run`: the feed alone, to see how much of the plan is known
@@ -710,7 +737,12 @@ fn stream_dry(
                 let unwanted: BTreeSet<NodeId> = unwanted.into_iter().collect();
                 let wanted_runs = (0..plan.nodes.len())
                     .filter(|&i| !unwanted.contains(&NodeId(i as u32)))
-                    .filter(|&i| matches!(plan.nodes[i].class, Class::Build { .. } | Class::Fetch { .. }))
+                    .filter(|&i| {
+                        matches!(
+                            plan.nodes[i].class,
+                            Class::Build { .. } | Class::Fetch { .. }
+                        )
+                    })
                     .count();
                 eprintln!(
                     "dry run: {} jobs planned, {} not needed; {} builds or fetches needed, the first known at {:.2}s",
@@ -735,7 +767,11 @@ fn stream_dry(
     for why in &fed.failures {
         eprintln!("failed: {why}");
     }
-    if fed.failures.is_empty() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    if fed.failures.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }
 
 /// What asking the caches cost so far.
@@ -796,7 +832,10 @@ fn finish(
         );
     }
     if report.withdrawn > 0 {
-        eprintln!("{} run(s) moved off a machine whose owner said no", report.withdrawn);
+        eprintln!(
+            "{} run(s) moved off a machine whose owner said no",
+            report.withdrawn
+        );
     }
     if report.races > 0 {
         eprintln!(
