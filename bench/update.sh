@@ -12,6 +12,7 @@
 #   tk      iets eval-jobs over the same toplevels, then triskaidekaphile
 #           build of their .drv files with --store ssh-ng:// for each host
 #   tk-noprefetch  tk with --no-prefetch (TK_UPDATE_VARIANTS picks the set)
+#   tk-old  tk with the triskaidekaphile at TK_OLD, an older build
 #   tk-stream  iets eval-jobs in one process with IETS_DRV_FEED, piped into
 #           triskaidekaphile stream with the same stores: each derivation
 #           (with its ATerm) as iets makes it, each host's toplevel as its
@@ -121,16 +122,19 @@ run() {
     nix)
       (cd "$checkout" && nix build --no-link --builders "$(IFS=';'; echo "${nix_builders[*]}")" "${attrs[@]}") >"$log" 2>&1 || status=FAILED
       ;;
-    tk | tk-noprefetch)
+    tk | tk-noprefetch | tk-old)
       # eval-jobs to the end, then the batch planner: the stream planner
       # mis-planned this workload (stream.rs, 1,389 builds against Nix's 189)
       local drvs extra=()
       # the daemon substitutes everything itself, as Nix's does: prefetching
       # writes a NAR twice (cache dir, then the store), update-3
       [ "$variant" = tk-noprefetch ] && extra=(--no-prefetch)
+      # another build of triskaidekaphile, to tell its changes from the day's noise
+      local bin=$tk
+      [ "$variant" = tk-old ] && bin=$(realpath "${TK_OLD:?TK_OLD: the other triskaidekaphile}")
       drvs=$("$iets" eval-jobs --impure -E "$expr" 2>"$log.eval" | jq -r '.drvPath // empty')
       # shellcheck disable=SC2086
-      "$tk" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
+      "$bin" build "${extra[@]}" --history "$history" --trace "$out/$tag-$variant.json" "${tk_stores[@]}" $drvs >"$log" 2>&1 \
         || status=FAILED
       ;;
     tk-stream)
