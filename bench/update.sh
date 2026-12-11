@@ -94,7 +94,13 @@ restore() {
   for m in home $builders; do
     n=$(comm -13 "$out/before-$m.txt" <(valid "$m") | wc -l)
     for try in 1 2 3; do
-      comm -13 "$out/before-$m.txt" <(valid "$m") >"$out/added-$m.txt"
+      # Flake sources stay: they are the evaluation's input, the same for
+      # every variant, and iets keeps a cache of where it put each fetch.
+      # A source Nix's evaluation fetched, deleted after its run, left iets
+      # pointing at a path that was gone, and every attribute failed
+      # (update-6 r3). That iets trusts the cache is iets' bug; this keeps
+      # the bench off it.
+      comm -13 "$out/before-$m.txt" <(valid "$m") | grep -v -- '-source$' >"$out/added-$m.txt" || true
       [ -s "$out/added-$m.txt" ] || break
       if [ "$m" = home ]; then
         xargs -r nix-store --delete <"$out/added-$m.txt" >/dev/null 2>&1 || true
