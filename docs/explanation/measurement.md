@@ -142,29 +142,74 @@ that washes out.
 ## CPU time without a cgroup
 
 The daemon reached over its socket runs builds as root in its own cgroup,
-and over ssh the daemon is on another machine. The protocol has a field for
-a build's CPU time (worker protocol 1.37), filled only with `use-cgroups`,
-which needs the `cgroups` experimental feature. In practice it does not
-arrive, even with cgroups on. On Determinate Nix 3.24.5 (saturn and
-Callisto, 2026-12-10, nixconf 218ac0c3), builds did run in a cgroup each
+and over ssh or grpc the daemon is on another machine. There the figure
+comes from the daemon. With `use-cgroups` (which needs the `cgroups`
+experimental feature) each build runs in a cgroup of its own
 (`nix-daemon.service/nix-build-uid-*`), and the builder's `killSandbox`
-stored the CPU time in its goal's `BuildResult`. But the result returned to
-the client is another one, without CPU or start and stop times: `nix build
---json` on the machine itself prints `null` for all four. The goal also
-logs its full result as a `nix.build.result` metadata result, which the
-daemon does not forward over the protocol (only int and string fields
-come through, `TRISKAIDEKAPHILE_LOG=1` shows them). Remote CPU needs a fix
-in Nix.
+reads its CPU time from `cpu.stat` before removing it.
 
-The fallback reads the daemon worker from outside. The worker is the process
-that reaps the builder. When a process is reaped, the kernel adds its CPU
-time, and that of everything it reaped, to the reaper's `cutime` and
-`cstime` in `/proc/PID/stat`. A builder that burns four cores for three
-seconds reads as 12.1 s through a chroot store's child and 11.9 s through
-the system daemon. Over the socket, triskaidekaphile serialises its own connects and
-takes the one new `nix-daemon` process that appears as its worker. Over ssh
-there is no figure. Memory and disk have no such fallback: a reaper's
-`/proc/PID/stat` holds neither for its children.
+That figure does not come back in the reply. The protocol has fields for
+it (worker protocol 1.37), and Nix 2.35 (Determinate Nix 3.24.5) leaves
+them empty: a `drv^outputs` request is answered by a
+`DerivationTrampolineGoal`, which builds a fresh `BuildResult` from its
+subgoals' outcome and copies neither CPU nor start and stop times
+(`derivation-trampoline-goal.cc`, `doneSuccess(BuildResult::Success{...})`).
+`nix build --json` on the host itself prints `null` for all four. The
+building goal does log its full result, CPU included, as a
+`nix.build.result` metadata result. Determinate's daemon forwards that to a
+client that negotiates the `stringly-results` protocol feature, as a
+`STDERR_RESULT_STRINGLY` message with the result as JSON. The ssh proxy (a
+user's `nix-daemon --stdio`) is itself such a client of the host's daemon,
+and logs on what it is told, so it arrives over ssh too.
+
+triskaidekaphile offers the feature and takes the CPU from the logged result
+of the derivation it asked for (`worker::BuildResult::cpu`). Measured on
+2026-12-12, a salted derivation that keeps four cores busy for about 20 s,
+built once through each transport (`TRISKAIDEKAPHILE_LOG=1` prints the
+reply and the logged figure):
+
+| executor | negotiated | CPU in the reply | CPU logged | wall |
+|---|---|---|---|---|
+| `ssh-ng://callisto` | 1.38 | none | 89.8 s | 23.4 s |
+| `grpc://callisto` | 1.38 | none | 90.1 s | 23.0 s |
+| `daemon` (luna) | 1.38 | none | 81.7 s | 21.6 s |
+
+Before this, every Callisto record in mixed-1's history had `cpu_s: null`,
+and the build's CPU request on Callisto had to be borrowed from luna's
+record.
+
+On a daemon with neither `use-cgroups` nor this feature, the fallback reads
+the daemon worker from outside. The worker is the process that reaps the
+builder. When a process is reaped, the kernel adds its CPU time, and that
+of everything it reaped, to the reaper's `cutime` and `cstime` in
+`/proc/PID/stat`. A builder that burns four cores for three seconds reads
+as 12.1 s through a chroot store's child and 11.9 s through the system
+daemon. Over the socket, triskaidekaphile serialises its own connects and
+takes the one new `nix-daemon` process that appears as its worker. A
+daemon on another machine has no such fallback.
+
+## Memory and disk on another machine
+
+There is no exact source for these yet. The build's cgroup on the host has
+`memory.peak` and `io.stat`, readable by any user while it exists, but Nix
+removes it when the build ends, before it replies, and reads only
+`cpu.stat` on the way (`linux::destroyCgroup`). A reader on the side (a
+second ssh, the load sampler, or `QueryActiveBuilds`, which reports each
+running build's resident memory) can only sample the cgroup while the
+build runs. The last sample misses the final interval, and a sampled peak
+misses any spike between samples. A build's memory often peaks at its end,
+in the link. A lower bound is the wrong error for a memory request: it
+packs builds that then run out of memory. The host's
+`nix-daemon.service` cgroup keeps a removed child's CPU and disk counts,
+but every concurrent build on the host adds to it, so it says nothing
+about one job.
+
+The sound fix is in Nix: have `destroyCgroup` read `memory.peak` and
+`io.stat` next to `cpu.stat`, and put them in `BuildResult` and its
+`nix.build.result` JSON. They would then arrive the same way the CPU time
+does. Until then a remote job's memory and disk are `Unmeasured`, and its
+estimates come from the priors or a local chroot store's record of the
+same build.
 
 CPU time divided by wall time is the build's average parallelism. That is
 what its CPU request is learned from.

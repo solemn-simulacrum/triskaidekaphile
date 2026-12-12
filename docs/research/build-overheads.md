@@ -510,10 +510,10 @@ builds:
   No.
 - `use-cgroups = true` (needs `experimental-features = cgroups`;
   `nix-daemon.service` already has `Delegate=yes`) costs ~0.3 ms per build.
-  It is still worth having for something else: the daemon then returns
-  each build's user and system CPU in its `BuildResult`
-  (`killSandbox`), on every host, over ssh too. That is the remote CPU
-  figure `docs/explanation/measurement.md` lists as missing. Builds are also
+  It is still worth having for something else: the daemon then measures
+  each build's user and system CPU (`killSandbox`), on every host, and
+  logs it as `nix.build.result`, which reaches triskaidekaphile over ssh
+  too. That is the remote CPU figure (`docs/explanation/measurement.md`). Builds are also
   killed by `cgroup.kill`, which is cleaner when a race is cancelled.
 - `auto-allocate-uids` changes where the uid comes from, not the time. It
   removes the 32-build-user ceiling from item 5, which no host reaches.
