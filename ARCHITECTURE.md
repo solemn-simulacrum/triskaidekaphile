@@ -156,6 +156,7 @@ DRV paths
 | What does a build cost besides the build? | `docs/research/build-overheads.md` |
 | What could the evaluator tell the scheduler? | `docs/research/evaluator-protocol.md` |
 | Can dependents start before a build ends (cargo's pipelining)? | `docs/research/pipelined-derivations.md` |
+| How would scheduling be tested without the bench (replay simulator)? | `docs/research/simulator.md` |
 | How does the gRPC transport work? | `docs/explanation/grpc.md` |
 
 ## Conventions
