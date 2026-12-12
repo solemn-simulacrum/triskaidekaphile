@@ -296,7 +296,7 @@ fn estimate_with(
         },
         Class::Fetch { .. } => {
             let past = h.job(&subject(node, JobKind::Fetch));
-            let cores = past.and_then(|(s, _)| s.parallelism()).unwrap_or(0.0);
+            let cores = h.cores(&subject(node, JobKind::Fetch), link).unwrap_or(0.0);
             let duration = past.map_or(prior::FETCH, |(s, _)| s.wall());
             let source = past.map_or(Source::Prior, |(_, t)| Source::Learned(t));
             let mem_mb = learned_mem(past.map(|(s, _)| s)).unwrap_or(prior::SMALL_MEM_MB);
@@ -328,33 +328,37 @@ fn estimate_with(
             }
         }
         Class::Build { .. } => {
-            let on_host = h.job_on(&subject(node, JobKind::Build), link);
+            let me = subject(node, JobKind::Build);
+            let on_host = h.job_on(&me, link);
             // never built here, but on a host this one compares with: its
             // time there times how the two compare, the quickest such guess
             let via_peer = peers
                 .iter()
                 .filter_map(|&(a, compared)| {
-                    let (s, tier) = h.job_on(&subject(node, JobKind::Build), a)?;
-                    Some((s, tier, compared.carry(s.wall())))
+                    let (s, tier) = h.job_on(&me, a)?;
+                    Some((tier, compared.carry(s.wall())))
                 })
-                .min_by_key(|&(_, _, d)| d);
-            let past = on_host.or_else(|| h.job(&subject(node, JobKind::Build)));
-            // a record from a host that reports wall time only (ssh) has no
-            // parallelism; one core for it packed mixed-1's two ~2,000 s
-            // builds onto Callisto together
-            let cores = |s: &crate::history::Sample| {
-                let p = s
-                    .parallelism()
-                    .or_else(|| h.measured_parallelism(&subject(node, JobKind::Build)));
-                (p.unwrap_or(1.0) * 1000.0).max(250.0) as u32
-            };
+                .min_by_key(|&(_, d)| d);
+            let past = on_host.or_else(|| h.job(&me));
+            // from the runs that measured cpu, wherever they ran: a host
+            // that reports wall time only (ssh) still gets the build's
+            // parallelism, where one core for it packed mixed-1's two
+            // ~2,000 s builds onto Callisto together
+            let cores = h.cores(&me, link);
+            // never below a quarter core: an idle-looking build still needs
+            // a slot to make progress
+            let charge = |cores: f64| ((cores * 1000.0) as u32).max(250);
             let (cpu_milli, duration, source) = match (past, via_peer) {
-                (Some((s, tier)), _) if on_host.is_some() => {
-                    (cores(s), s.wall().div_f64(seat.speed), Source::OnHost(tier))
-                }
-                (_, Some((s, tier, here))) => {
-                    (cores(s), here.div_f64(seat.speed), Source::Peer(tier))
-                }
+                (Some((s, tier)), _) if on_host.is_some() => (
+                    charge(cores.unwrap_or(1.0)),
+                    s.wall().div_f64(seat.speed),
+                    Source::OnHost(tier),
+                ),
+                (_, Some((tier, here))) => (
+                    charge(cores.unwrap_or(1.0)),
+                    here.div_f64(seat.speed),
+                    Source::Peer(tier),
+                ),
                 (past, None) => match past {
                     // Never built here: what was learned elsewhere, but no worse
                     // than its cpu work on one busy core. A build that stalled
@@ -365,29 +369,25 @@ fn estimate_with(
                     // a build can wait on other things than a disk (sleeps in a
                     // test, the network), and leaves that slept 60 s on no cpu
                     // were costed at 0 s on a machine that never ran them.
-                    Some((s, tier)) if s.cpu_s.is_some_and(|c| c < s.wall_s) => (
-                        1000,
-                        Duration::from_secs_f64(
-                            s.cpu_s.expect("checked").max(s.wall_s / UNTRIED_BEST),
-                        ),
-                        Source::Learned(tier),
-                    ),
-                    Some((s, tier)) => {
-                        // a build that reported no CPU time keeps the prior's
-                        // request but gets its learned duration
-                        let cores = s.parallelism().unwrap_or(if node.parallel {
-                            all_cores as f64 / 1000.0
-                        } else {
-                            1.0
-                        });
-                        // never below a quarter core: an idle-looking build
-                        // still needs a slot to make progress
+                    Some((s, tier)) if s.parallelism().is_some_and(|p| p < 1.0) => {
+                        let cpu = s.cpu.expect("it has a parallelism");
                         (
-                            (cores * 1000.0).max(250.0) as u32,
-                            s.wall(),
+                            1000,
+                            Duration::from_secs_f64(cpu.total().max(cpu.wall_s() / UNTRIED_BEST)),
                             Source::Learned(tier),
                         )
                     }
+                    // a build that reported no cpu time keeps the prior's
+                    // request but gets its learned duration
+                    Some((s, tier)) => (
+                        charge(cores.unwrap_or(if node.parallel {
+                            all_cores as f64 / 1000.0
+                        } else {
+                            1.0
+                        })),
+                        s.wall(),
+                        Source::Learned(tier),
+                    ),
                     None if node.prefer_local => (250, prior::TINY_BUILD, Source::Prior),
                     // A build never seen costs what builds here typically do.
                     // Without that, a parallel one asks for the whole machine,
@@ -690,6 +690,43 @@ mod tests {
         assert_eq!(there.source, Source::OnHost(Tier::Exact));
         assert_eq!(there.duration, Duration::from_secs(1700));
         assert_eq!(there.charge.cpu_milli, 4600);
+    }
+
+    #[test]
+    fn mixed_1s_history_charges_its_long_builds_luna_s_parallelism_on_callisto() {
+        // the version 1 file, migrated as `History::load` does: its shared
+        // cockatrice record read 7,202 cpu-s over 1,562 s (4.61 cores) and
+        // luna's own 5,466 over 1,396 (3.92)
+        let path = std::env::temp_dir().join(format!(
+            "triskaidekaphile-mixed-1-{}.json",
+            std::process::id()
+        ));
+        std::fs::write(
+            &path,
+            include_str!("../bench/results/2026-12-11-mixed-1/history.json"),
+        )
+        .unwrap();
+        let h = History::load(&path);
+        std::fs::remove_file(&path).unwrap();
+        let mut g = Graph::default();
+        let names = ["cockatrice", "rhystic-tracker"];
+        let roots: Vec<_> = names.iter().map(|n| g.add(n, false, &[])).collect();
+        let p = plan(&g.drvs, &roots, &mut FakeStore::default()).unwrap();
+        let callisto = Seat {
+            host: "ssh:callisto.tailaf2719.ts.net",
+            cap: CAP,
+            speed: 1.0,
+        };
+        let charge = |name: &str| {
+            let n = p.nodes.iter().find(|n| n.pname == name).unwrap();
+            let e = estimate_with(n, &h, h.typical_build(&n.system), &callisto, &[]);
+            (e.charge.cpu_milli, e.source)
+        };
+        assert_eq!(charge("cockatrice"), (3916, Source::OnHost(Tier::Pname)));
+        assert_eq!(
+            charge("rhystic-tracker"),
+            (1955, Source::OnHost(Tier::Pname))
+        );
     }
 
     #[test]

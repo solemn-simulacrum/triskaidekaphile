@@ -85,7 +85,9 @@ DRV paths
   duration, and where they came from), the priors, and the critical-path
   rank.
 - `history.rs`: the JSON history file. Jobs are keyed on kind, system,
-  pname and shape, then on pname and role, then on shape alone. Times are in
+  pname and shape, then on pname and role, then on shape alone. Cpu and
+  disk operations are kept with the wall time of the runs that measured
+  them (`Rate`); a version 1 file is migrated on load. Times are in
   the seconds of a speed-1.0 host. Links (download, copy and unpack rates)
   are keyed on host. A host's speed is not history: it is probed each run
   (`executor::Machine::speed`).

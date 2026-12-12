@@ -182,7 +182,23 @@ there is no figure. Memory and disk have no such fallback: a reaper's
 `/proc/PID/stat` holds neither for its children.
 
 CPU time divided by wall time is the build's average parallelism. That is
-what its CPU request is learned from.
+what its CPU request is learned from. The two are kept together
+(`history::Rate`): a record's cpu is divided by the wall time of the runs
+that measured it, not by its wall time over every run. A shared record
+takes runs from every host, and a host over ssh measures none, so the
+old record divided luna's cpu by luna's and Callisto's walls: in mixed-1,
+cockatrice read 4.6 cores there against luna's own 3.9. A host that
+measures no cpu is charged the build's parallelism from its shared record,
+which holds only measured runs; its own record says nothing about cpu.
+
+Version 1 history files had one wall time and an unpaired cpu figure. On
+load, a host's own record keeps both (a host measures every run or none:
+5 of luna's 1,883 records had no cpu). A shared record whose host records
+all measured keeps its pair. One whose host records disagree keeps its
+cpu over a wall time rebuilt from the measuring hosts' own parallelism.
+Over the bench and live histories that re-paired 8-25 shared records per
+multi-host history (5 of 192 in the live file) and dropped none; files
+from before host records are kept as they were.
 
 ## Priors
 
