@@ -19,13 +19,14 @@
 //! The lower two are coarse. Two unrelated derivations can share a pname or
 //! a shape. That is fine for a prior and must not be treated as more.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
+use crate::scratch::Scratch;
 use crate::store::shape::{Role, Shape};
 use crate::worker::usage::Usage;
 
@@ -102,12 +103,47 @@ pub struct Sample {
     pub wall_s: f64,
     /// Builder cpu seconds (user + system).
     pub cpu: Option<Rate>,
-    /// Peak memory of the build's cgroup, page cache included, in MiB.
+    /// Peak memory of the build's cgroup, page cache included, in MiB, of
+    /// the runs with their build dir on disk.
     pub peak_mem_mb: Option<f64>,
-    /// Bytes read and written at the block layer, in MiB.
+    /// Bytes read and written at the block layer, in MiB, on disk.
     pub io_mb: Option<f64>,
-    /// Block-layer read and write operations.
+    /// Block-layer read and write operations, on disk.
     pub io_ops: Option<Rate>,
+    /// The runs with their build dir in RAM, kept apart: their memory peak
+    /// counts the scratch tree, since tmpfs pages are charged to the build
+    /// that wrote them, and their scratch never reached the block layer.
+    /// Mixed in, a RAM run would raise a disk run's memory charge by its
+    /// scratch and lower its disk operations by all of them. Wall and cpu
+    /// time are the build's on that host either way, and are shared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram: Option<InRam>,
+}
+
+/// What runs with the build dir in RAM measured.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct InRam {
+    pub runs: u32,
+    /// Peak memory in MiB, scratch included: the higher of the newest run
+    /// and the average, so one bigger run raises it at once. It bounds what
+    /// the next run puts in the RAM dir, and a full tmpfs fails a build.
+    pub peak_mem_mb: f64,
+}
+
+impl InRam {
+    fn add(old: Option<InRam>, peak_mem_mb: Option<f64>) -> Option<InRam> {
+        match (old, peak_mem_mb) {
+            (Some(o), Some(p)) => Some(InRam {
+                runs: o.runs + 1,
+                peak_mem_mb: ewma(o.peak_mem_mb, p).max(p),
+            }),
+            (None, Some(p)) => Some(InRam {
+                runs: 1,
+                peak_mem_mb: p,
+            }),
+            (o, None) => o,
+        }
+    }
 }
 
 /// What one finished job measured. What besides `wall` depends on where it
@@ -116,6 +152,9 @@ pub struct Sample {
 pub struct Measured {
     pub wall: Duration,
     pub usage: Usage,
+    /// Where its build dir was, which says what its memory and disk
+    /// figures count (`Sample::ram`).
+    pub scratch: Scratch,
 }
 
 /// Which key a sample was found under.
@@ -164,7 +203,12 @@ impl Sample {
         self.runs += 1;
         self.wall_s = ewma(self.wall_s, wall);
         self.cpu = Rate::add(self.cpu, m.usage.cpu().map(|c| c.as_secs_f64()), wall);
-        self.peak_mem_mb = mix(self.peak_mem_mb, m.usage.peak_mem().map(|b| b as f64 / MIB));
+        let peak = m.usage.peak_mem().map(|b| b as f64 / MIB);
+        if m.scratch == Scratch::Ram {
+            self.ram = InRam::add(self.ram, peak);
+            return;
+        }
+        self.peak_mem_mb = mix(self.peak_mem_mb, peak);
         self.io_mb = mix(self.io_mb, m.usage.io_bytes().map(|b| b as f64 / MIB));
         // block-layer writes are counted when writeback runs, which can be
         // after the job, in the next job's window on the same connection:
@@ -180,13 +224,28 @@ impl Sample {
     fn first(m: &Measured) -> Sample {
         const MIB: f64 = (1 << 20) as f64;
         let wall = m.wall.as_secs_f64();
+        let peak = m.usage.peak_mem().map(|b| b as f64 / MIB);
+        let on_disk = m.scratch == Scratch::Disk;
         Sample {
             runs: 1,
             wall_s: wall,
             cpu: m.usage.cpu().map(|c| Rate::first(c.as_secs_f64(), wall)),
-            peak_mem_mb: m.usage.peak_mem().map(|b| b as f64 / MIB),
-            io_mb: m.usage.io_bytes().map(|b| b as f64 / MIB),
-            io_ops: m.usage.io_ops().map(|n| Rate::first(n as f64, wall)),
+            peak_mem_mb: peak.filter(|_| on_disk),
+            io_mb: m
+                .usage
+                .io_bytes()
+                .filter(|_| on_disk)
+                .map(|b| b as f64 / MIB),
+            io_ops: m
+                .usage
+                .io_ops()
+                .filter(|_| on_disk)
+                .map(|n| Rate::first(n as f64, wall)),
+            ram: if on_disk {
+                None
+            } else {
+                InRam::add(None, peak)
+            },
         }
     }
 }
@@ -207,6 +266,27 @@ pub struct History {
     /// was expected for it there (`History::overrun`).
     #[serde(default)]
     overruns: BTreeMap<String, f64>,
+    /// `KEY@HOST` of jobs a run of which failed there with its build dir
+    /// in RAM. Per host: the RAM dirs differ in size, and a build that
+    /// outgrew Callisto's may fit luna's.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    ram_refused: BTreeSet<String>,
+}
+
+/// What history knows of a job's memory, for whether its build dir fits in
+/// RAM (`crate::scratch`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Footprint {
+    /// Runs with the build dir in RAM peaked at this many MiB, scratch
+    /// included.
+    InRam(f64),
+    /// Only runs on disk measured memory: their peak in MiB, which counts
+    /// what of the scratch tree was still in the page cache.
+    OnDisk(f64),
+    /// No run measured its memory.
+    Unknown,
+    /// A run of it with its build dir in RAM failed on this host.
+    Refused,
 }
 
 /// Which share of a host's builds should finish within `History::overrun`
@@ -399,6 +479,43 @@ impl History {
             .into_iter()
             .flatten()
             .find_map(|k| self.jobs.get(&k)?.parallelism())
+    }
+
+    /// What a run of `s` on `host` would need of RAM, by tier: its exact
+    /// key, then its pname's, never its shape's (another package's build
+    /// dir says nothing about this one's). Within a tier a run in RAM,
+    /// here or elsewhere, beats a run on disk: its peak counted the
+    /// scratch for certain. The build dir holds the same tree on any host,
+    /// so another host's runs count.
+    pub fn footprint(&self, s: &Subject, host: &str) -> Footprint {
+        let tiers = [exact_key(s), Some(pname_key(s))];
+        let tiers = tiers.iter().flatten();
+        if tiers
+            .clone()
+            .any(|k| self.ram_refused.contains(&format!("{k}@{host}")))
+        {
+            return Footprint::Refused;
+        }
+        for k in tiers {
+            let here = self.jobs.get(&format!("{k}@{host}"));
+            let shared = self.jobs.get(k);
+            let both = || here.into_iter().chain(shared);
+            if let Some(r) = both().find_map(|s| s.ram) {
+                return Footprint::InRam(r.peak_mem_mb);
+            }
+            if let Some(mb) = both().find_map(|s| s.peak_mem_mb) {
+                return Footprint::OnDisk(mb);
+            }
+        }
+        Footprint::Unknown
+    }
+
+    /// A run of `s` with its build dir in RAM failed on `host`: from now
+    /// on it builds there on disk.
+    pub fn record_ram_refused(&mut self, s: &Subject, host: &str) {
+        for k in [exact_key(s), Some(pname_key(s))].into_iter().flatten() {
+            self.ram_refused.insert(format!("{k}@{host}"));
+        }
     }
 
     /// Every host with a record of its own.
@@ -715,6 +832,7 @@ mod v1 {
                     peak_mem_mb: s.peak_mem_mb,
                     io_mb: s.io_mb,
                     io_ops,
+                    ram: None,
                 },
             );
         }
@@ -723,6 +841,7 @@ mod v1 {
             jobs,
             links: old.links,
             overruns: old.overruns,
+            ram_refused: Default::default(),
         };
         (h, report)
     }
@@ -837,6 +956,7 @@ mod tests {
                 io_bytes: 10 << 20,
                 io_ops: 100,
             }),
+            scratch: crate::scratch::Scratch::Disk,
         };
         h.record_job(&rg, &m(10, 40));
         h.record_job(&rg, &m(20, 60));
@@ -874,6 +994,7 @@ mod tests {
                 &Measured {
                     wall: Duration::from_secs(wall),
                     usage: Usage::daemon_cpu(Duration::from_secs(cpu)),
+                    scratch: crate::scratch::Scratch::Disk,
                 },
             );
         };
@@ -913,6 +1034,7 @@ mod tests {
         let wall = |secs| Measured {
             wall: Duration::from_secs(secs),
             usage: Usage::Unmeasured,
+            scratch: crate::scratch::Scratch::Disk,
         };
         h.record_job(
             &Subject {
@@ -949,6 +1071,7 @@ mod tests {
             &Measured {
                 wall: Duration::from_secs(3),
                 usage: Usage::Unmeasured,
+                scratch: crate::scratch::Scratch::Disk,
             },
         );
         let unseen = Subject {
@@ -993,6 +1116,7 @@ mod tests {
             let m = Measured {
                 wall: s(wall),
                 usage: cpu.map_or(Usage::Unmeasured, |c| Usage::daemon_cpu(s(c))),
+                scratch: crate::scratch::Scratch::Disk,
             };
             h.record_job(&cockatrice(), &m);
             h.record_job_on(&cockatrice(), host, &m);
@@ -1016,6 +1140,7 @@ mod tests {
         let m = |wall: u64, cpu: u64| Measured {
             wall: Duration::from_secs(wall),
             usage: Usage::daemon_cpu(Duration::from_secs(cpu)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         // 4 cores on luna, 8 on a bigger machine
         h.record_job(&cockatrice(), &m(100, 400));
@@ -1048,6 +1173,7 @@ mod tests {
         let m = Measured {
             wall: Duration::from_secs_f64(1719.385),
             usage: Usage::daemon_cpu(Duration::from_secs_f64(3361.77)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         h.record_job(&build, &m);
         h.record_job_on(&build, "local", &m);

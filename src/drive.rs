@@ -23,6 +23,7 @@ use crate::place::{NodeInputs, Placer, Running};
 use crate::plan::{Class, NodeId, Plan, Via};
 use crate::record::{self, Ending, ExecutorRecord, Log, PlanRecord, What};
 use crate::sched::{Admission, ExecutorId, Health, Outcome, Scheduler, State};
+use crate::scratch::Scratch;
 use crate::stage::{self, Holdings, Staged};
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, StorePath};
@@ -433,6 +434,7 @@ struct Live {
     started: Duration,
     /// `place::crowding` on its machine when it started.
     crowd: f64,
+    scratch: Scratch,
 }
 
 /// A build is a straggler once it has run this many times its expected
@@ -578,6 +580,9 @@ pub struct Core<'a> {
     total: usize,
     finished: usize,
     attempts: Vec<u32>,
+    /// Jobs a run of which failed with its build dir in RAM: they build on
+    /// disk for the rest of the run, wherever they go.
+    ram_failed: BTreeSet<NodeId>,
     /// The placer's view of what runs where: each run's expected end and
     /// charge.
     running: Vec<BTreeMap<NodeId, (Duration, Resources)>>,
@@ -670,6 +675,7 @@ impl<'a> Core<'a> {
             total,
             finished,
             attempts,
+            ram_failed: BTreeSet::new(),
             running,
             live,
             next_ticket,
@@ -703,6 +709,7 @@ impl<'a> Core<'a> {
             report,
             total,
             attempts,
+            ram_failed,
             running,
             live,
             next_ticket,
@@ -714,7 +721,6 @@ impl<'a> Core<'a> {
         let (profiles, holdings, quiet): (&[Profile], &Mutex<Holdings>, bool) =
             (profiles, holdings, *quiet);
         let log: &RefCell<Log> = log;
-        let home = ExecutorId::from_ix(0);
         // what the evaluator handed over since the last round
         if *feeding {
             let from = plan.nodes.len();
@@ -1115,13 +1121,24 @@ impl<'a> Core<'a> {
                 opts.overrides
                     .push(("extra-substituters".into(), url.clone()));
             }
-            // EXPERIMENT: home's builds in a RAM build dir
-            if on == home
-                && matches!(n.class, Class::Build { .. })
-                && let Ok(dir) = std::env::var("TRISKAIDEKAPHILE_HOME_BUILD_DIR")
-            {
-                opts.overrides.push(("build-dir".into(), dir));
+            // its build dir in RAM, where it fits (`crate::scratch`)
+            let in_ram = match (&exec.ram_dir, &n.class) {
+                (Some(dir), Class::Build { .. }) if !ram_failed.contains(&node) => {
+                    let known =
+                        history.footprint(&crate::cost::subject(n, JobKind::Build), &exec.host);
+                    crate::scratch::need(known, est.charge.mem_mb)
+                        .filter(|&need| sched.scratch_in_ram(node, on, need, dir.free_mb))
+                        .map(|need| (dir, need))
+                }
+                _ => None,
+            };
+            if let Some((dir, _)) = in_ram {
+                opts.build_dir = Some(dir.path.clone());
             }
+            let scratch = match in_ram {
+                Some(_) => Scratch::Ram,
+                None => Scratch::Disk,
+            };
             let class = n.class.clone();
             if !quiet {
                 let lane = match est.lane {
@@ -1130,8 +1147,12 @@ impl<'a> Core<'a> {
                         format!("{:.1} cores", f64::from(est.charge.cpu_milli) / 1000.0)
                     }
                 };
+                let ram = match in_ram {
+                    Some((_, need)) => format!(", build dir in RAM ({} MiB)", need.dir_mb),
+                    None => String::new(),
+                };
                 eprintln!(
-                    "[{:7.1}s] start {:<10} {} ({lane}) on {}",
+                    "[{:7.1}s] start {:<10} {} ({lane}{ram}) on {}",
                     world.now().as_secs_f64(),
                     if raced { "race" } else { n.class.label() },
                     n.class.name(),
@@ -1156,6 +1177,7 @@ impl<'a> Core<'a> {
                     raced,
                     cores: opts.cores,
                     est: (&est).into(),
+                    ram_mb: in_ram.map(|(_, need)| need.dir_mb),
                 },
             );
             live.entry(node).or_default().push(Live {
@@ -1163,6 +1185,7 @@ impl<'a> Core<'a> {
                 on,
                 started: world.now(),
                 crowd,
+                scratch,
             });
             let need = need_of(needs, plan, drvs, node);
             world.launch(Launch {
@@ -1222,6 +1245,7 @@ impl<'a> Core<'a> {
             total,
             finished,
             attempts,
+            ram_failed,
             running,
             live,
             log,
@@ -1253,8 +1277,16 @@ impl<'a> Core<'a> {
             return;
         };
         let runs = live.get_mut(&d.node).expect("live");
-        runs.remove(i);
+        let scratch = runs.remove(i).scratch;
         running[d.on.ix()].remove(&d.node);
+        // Failed in RAM: most likely its scratch outgrew what it was given
+        // there, and the build is not at fault. On this host it builds on
+        // disk from now on, and in this run it does wherever it goes.
+        let failed_in_ram = scratch == Scratch::Ram && matches!(d.result, Err(JobError::Failed(_)));
+        if failed_in_ram {
+            history.record_ram_refused(&crate::cost::subject(n, JobKind::Build), &exec.host);
+            ram_failed.insert(d.node);
+        }
         if !runs.is_empty()
             && let Err(e) = &d.result
         {
@@ -1352,6 +1384,29 @@ impl<'a> Core<'a> {
                 "{why} (lost {MAX_ATTEMPTS} times)"
             )));
         }
+        if failed_in_ram {
+            eprintln!(
+                "[{:7.1}s] RAM   {} {} on {}: failed with its build dir in RAM, building it again on disk: {}",
+                d.ended.as_secs_f64(),
+                n.class.label(),
+                n.class.name(),
+                exec.name,
+                d.result
+                    .as_ref()
+                    .err()
+                    .map_or("", |e| e.message().lines().next().unwrap_or(""))
+            );
+            log.borrow_mut().push(
+                d.ended,
+                What::Requeue {
+                    node: d.node.0,
+                    attempt: attempts[d.node.ix()],
+                },
+            );
+            sched.requeue(d.node);
+            report.requeued += 1;
+            return;
+        }
         let wall = d.ended - d.started;
         let ok = d.result.is_ok();
         *finished += 1;
@@ -1423,6 +1478,7 @@ impl<'a> Core<'a> {
                             &Measured {
                                 wall: built.div_f64(speed),
                                 usage: used.usage().per_speed(speed),
+                                scratch,
                             },
                         );
                         history.record_job_on(
@@ -1431,6 +1487,7 @@ impl<'a> Core<'a> {
                             &Measured {
                                 wall: built,
                                 usage: used.usage(),
+                                scratch,
                             },
                         );
                         // against what the placer counted on, from

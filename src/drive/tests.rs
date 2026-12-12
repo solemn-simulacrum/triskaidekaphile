@@ -215,6 +215,10 @@ impl World for Scripted<'_> {
         if self.spec[l.node.ix()].0.starts_with("broken") {
             result = Err(JobError::Failed("builder failed".into()));
         }
+        // a scratch tree bigger than the RAM dir it was given
+        if self.spec[l.node.ix()].0.starts_with("overflows") && l.opts.build_dir.is_some() {
+            result = Err(JobError::Failed("No space left on device".into()));
+        }
         if let Some(t) = m.leaves
             && end > secs(t)
         {
@@ -595,3 +599,5 @@ fn the_scenarios_reach_every_kind_of_decision() {
         assert!(kinds.contains(k), "no scenario logs a {k}: {kinds:?}");
     }
 }
+
+mod ram;

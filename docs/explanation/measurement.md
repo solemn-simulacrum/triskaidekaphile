@@ -258,6 +258,34 @@ charged to a cgroup that is gone). Both count tmpfs pages the build
 wrote as memory, which is what deciding whether a build's scratch
 directory fits in RAM needs.
 
+## Build dirs in RAM and on disk
+
+A build whose build dir was in RAM (`docs/explanation/scheduling.md`)
+measures something else. Its memory peak counts its whole scratch tree,
+which tmpfs cannot reclaim, and its scratch never reaches the block layer.
+On disk the peak counts the scratch's page cache, unless the kernel
+reclaimed it, and the scratch shows in `io.stat` as it is written back.
+Measured on luna on 2026-12-12, one salted build of each, through the
+daemon, the scratch tree's size taken at the end of the build:
+
+| package | scratch | peak on disk | peak in RAM | IO on disk | IO in RAM |
+|---|---|---|---|---|---|
+| gnused | 20.3 MB | 74.9 MB | 73.9 MB | 10.7 MB | 0.7 MB |
+| ncurses | 30.6 MB | 610 MB | 576 MB | 16.7 MB | 3.9 MB |
+| pcre2 | 20.8 MB | 1,128 MB | 1,132 MB | 10.5 MB | 5.1 MB |
+
+So a record keeps runs in RAM apart (`Sample::ram`, after
+`Measured::scratch`). Mixed in, one run in RAM of a build with a 3 GiB
+scratch tree would raise its memory charge on disk by 3 GiB, and its
+disk operations would fall to what its outputs need. Wall and cpu time
+stay shared: they are what the build takes on that host. A peak in RAM is
+kept as the higher of the newest and the average, since it bounds a hard
+limit.
+
+Disk writes are no bound on the scratch: gnused wrote 6.5 MB for its
+20 MB tree. luna's btrfs compresses with zstd, and a file deleted before
+writeback is never written.
+
 CPU time divided by wall time is the build's average parallelism. That is
 what its CPU request is learned from. The two are kept together
 (`history::Rate`): a record's cpu is divided by the wall time of the runs

@@ -53,7 +53,10 @@ pub enum State {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Run {
     pub on: ExecutorId,
+    /// Its charge counts its build dir when that is in RAM.
     pub est: Estimate,
+    /// What it holds of the machine's RAM dir, if its build dir is there.
+    pub ram: Option<crate::scratch::InRam>,
 }
 
 /// Whether an executor still takes work.
@@ -145,6 +148,8 @@ pub struct Scheduler {
     /// Per node, its runs: one or more, on distinct executors, while it is
     /// `Running`, and none otherwise.
     runs: Vec<Vec<Run>>,
+    /// Per executor, MiB of its RAM dir its runs hold (`scratch_in_ram`).
+    ram_used: Vec<u32>,
 }
 
 impl Scheduler {
@@ -175,6 +180,7 @@ impl Scheduler {
             left: plan.nodes.len(),
             nowhere: Vec::new(),
             runs: vec![Vec::new(); plan.nodes.len()],
+            ram_used: vec![0; caps.len()],
         };
         for (i, n) in plan.nodes.iter().enumerate() {
             if n.deps.is_empty() {
@@ -279,7 +285,7 @@ impl Scheduler {
                     e.running += 1;
                     self.ready.remove(&key);
                     self.state[node.ix()] = State::Running;
-                    self.runs[node.ix()] = vec![Run { on, est }];
+                    self.runs[node.ix()] = vec![Run { on, est, ram: None }];
                     admitted.push(Admission { node, on, est });
                 }
                 Placement::Wait {
@@ -430,7 +436,7 @@ impl Scheduler {
         let e = &mut self.executors[on.ix()];
         e.used = e.used + est.charge;
         e.running += 1;
-        self.runs[node.ix()].push(Run { on, est });
+        self.runs[node.ix()].push(Run { on, est, ram: None });
     }
 
     /// The run of `node` on `on` ended without finishing it (failed, its
@@ -455,6 +461,44 @@ impl Scheduler {
         let e = &mut self.executors[run.on.ix()];
         e.used = e.used - run.est.charge;
         e.running -= 1;
+        if let Some(r) = run.ram {
+            self.ram_used[run.on.ix()] -= r.dir_mb;
+        }
+    }
+
+    /// Puts the build dir of `node`'s run on `on` in RAM, if `need` fits
+    /// both the `dir_mb` the machine's RAM dir has and its memory: the run
+    /// is charged `need.mem_mb` from then on. False, and nothing changed,
+    /// if not; the run then builds on disk, as admitted. Never a wait: a
+    /// build that can start on disk now is not held back for RAM.
+    pub fn scratch_in_ram(
+        &mut self,
+        node: NodeId,
+        on: ExecutorId,
+        need: crate::scratch::InRam,
+        dir_mb: u32,
+    ) -> bool {
+        let run = self.runs[node.ix()]
+            .iter_mut()
+            .find(|r| r.on == on)
+            .unwrap_or_else(|| panic!("{node:?} does not run on {on:?}"));
+        assert!(run.ram.is_none(), "{node:?} is in RAM on {on:?} already");
+        let e = &mut self.executors[on.ix()];
+        let more = need.mem_mb.saturating_sub(run.est.charge.mem_mb);
+        let used = &mut self.ram_used[on.ix()];
+        if e.used.mem_mb + more > e.cap.mem_mb || *used + need.dir_mb > dir_mb {
+            return false;
+        }
+        e.used.mem_mb += more;
+        run.est.charge.mem_mb += more;
+        *used += need.dir_mb;
+        run.ram = Some(need);
+        true
+    }
+
+    /// MiB of `e`'s RAM dir its runs hold.
+    pub fn ram_used(&self, e: ExecutorId) -> u32 {
+        self.ram_used[e.ix()]
     }
 
     /// Finished jobs whose outputs are gone with a lost executor, and that

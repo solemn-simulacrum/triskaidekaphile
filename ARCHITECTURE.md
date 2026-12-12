@@ -90,10 +90,19 @@ DRV paths
 - `history.rs`: the JSON history file. Jobs are keyed on kind, system,
   pname and shape, then on pname and role, then on shape alone. Cpu and
   disk operations are kept with the wall time of the runs that measured
-  them (`Rate`); a version 1 file is migrated on load. Times are in
+  them (`Rate`); a version 1 file is migrated on load. Runs whose build
+  dir was in RAM keep their memory peak apart (`Sample::ram`), since it
+  counts their scratch, and a run that failed in RAM marks the job for
+  disk on that host (`Footprint::Refused`). Times are in
   the seconds of a speed-1.0 host. Links (download, copy and unpack rates)
   are keyed on host. A host's speed is not history: it is probed each run
   (`executor::Machine::speed`).
+- `scratch.rs`: whether a build's build dir goes in its machine's RAM
+  dir (a tmpfs nixconf mounts at `/nix/var/nix/builds-ram`): what it needs
+  there, from its memory peak in RAM, or twice its peak on disk for a first
+  run; a build no run measured stays on disk. The scheduler admits the
+  build first and then moves it to RAM only if the tmpfs and the memory
+  have room (`Scheduler::scratch_in_ram`), so RAM never makes a build wait.
 - `sched.rs`: the scheduler core, with no IO and no clock. It holds job
   states (`Blocked`, `Ready`, `Running`, `Done`), executor usage and health,
   admission, failure propagation, and the way back: a job put back after a
@@ -119,8 +128,9 @@ DRV paths
   holder.
 - `executor.rs`: an executor is a `Profile` (what the machine is: host,
   capacity in cores, memory and disk operations from the store's backing
-  device, physical cores, platform, probed speed, role), plus a transport
-  and a connection pool matched by options. The placer and the estimates
+  device, physical cores, platform, probed speed, role, and the RAM build
+  dir its description found), plus a transport and a connection pool
+  matched by options. The placer and the estimates
   read only the profile. It also implements `StoreQuery`.
 - `drive.rs`: the run's decisions. `Core` keeps the scheduler, the
   estimates, what runs where and the report; each `round` takes the
