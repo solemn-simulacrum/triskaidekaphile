@@ -24,6 +24,7 @@ use crate::stage::{self, Holdings, Sources, Staged};
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, StorePath};
 use crate::stream::Growth;
+use crate::worker::usage::{self, Usage};
 use crate::worker::{self, DerivedPath, Options};
 
 /// One finished job, as `--trace` writes it.
@@ -42,6 +43,9 @@ pub struct TraceEntry {
     pub peak_mem_mb: Option<f64>,
     pub io_mb: Option<f64>,
     pub io_ops: Option<u64>,
+    /// Where the four above came from (`worker::usage::Usage::source`):
+    /// `cgroup`, `daemon`, `reaped` or `none`; absent for a failed job.
+    pub measured_by: Option<&'static str>,
     pub charge_cpu_milli: u32,
     pub charge_mem_mb: u32,
     pub expected_s: f64,
@@ -205,8 +209,26 @@ struct Done {
     started: Duration,
     ended: Duration,
     staged: Staged,
-    /// What the job used, `wall` left for the caller.
-    result: Result<Measured, JobError>,
+    result: Result<Ran, JobError>,
+}
+
+/// What a job that finished did, wall time aside (the driver has that).
+#[derive(Debug, Clone, Copy)]
+enum Ran {
+    /// The daemon ran it.
+    Daemon(Usage),
+    /// triskaidekaphile downloaded this many bytes into its NAR cache: a
+    /// link's rate, not the executor's disk.
+    Prefetched { bytes: u64 },
+}
+
+impl Ran {
+    fn usage(&self) -> Usage {
+        match self {
+            Ran::Daemon(u) => *u,
+            Ran::Prefetched { .. } => Usage::Unmeasured,
+        }
+    }
 }
 
 /// Why a job did not finish.
@@ -282,7 +304,7 @@ impl Cancel {
 }
 
 fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool) -> TraceEntry {
-    let used = d.result.as_ref().ok();
+    let used = d.result.as_ref().ok().map(Ran::usage);
     TraceEntry {
         name: n.class.name().to_string(),
         pname: n.pname.clone(),
@@ -292,14 +314,15 @@ fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool
         end_s: d.ended.as_secs_f64(),
         stage_s: d.staged.took.as_secs_f64(),
         staged_paths: d.staged.copied + d.staged.substituted,
-        cpu_s: used.and_then(|u| u.cpu).map(|c| c.as_secs_f64()),
+        cpu_s: used.and_then(|u| u.cpu()).map(|c| c.as_secs_f64()),
         peak_mem_mb: used
-            .and_then(|u| u.peak_mem)
+            .and_then(|u| u.peak_mem())
             .map(|b| b as f64 / (1u64 << 20) as f64),
         io_mb: used
-            .and_then(|u| u.io_bytes)
+            .and_then(|u| u.io_bytes())
             .map(|b| b as f64 / (1u64 << 20) as f64),
-        io_ops: used.and_then(|u| u.io_ops),
+        io_ops: used.and_then(|u| u.io_ops()),
+        measured_by: used.map(|u| u.source()),
         charge_cpu_milli: d.est.charge.cpu_milli,
         charge_mem_mb: d.est.charge.mem_mb,
         expected_s: d.est.duration.as_secs_f64(),
@@ -398,7 +421,7 @@ fn build(
     opts: &Options,
     req: &[DerivedPath],
     cancel: &Cancel,
-) -> Result<Measured, JobError> {
+) -> Result<Usage, JobError> {
     let mut c = exec
         .checkout_with(Some(opts))
         .map_err(|e| JobError::Lost(e.to_string()))?;
@@ -420,14 +443,12 @@ fn build(
 }
 
 /// The build's result, and whether the connection is fit for another op.
-fn build_on(c: &mut worker::Connection, req: &[DerivedPath]) -> (Result<Measured, JobError>, bool) {
-    let run = |c: &mut worker::Connection| -> worker::Result<Result<Measured, JobError>> {
+fn build_on(c: &mut worker::Connection, req: &[DerivedPath]) -> (Result<Usage, JobError>, bool) {
+    let run = |c: &mut worker::Connection| -> worker::Result<Result<Usage, JobError>> {
         let mark = c.usage_mark();
         let before = c.children_cpu();
         let results = c.build_paths(req)?;
         let used = mark.and_then(|m| c.usage_since(m));
-        // best first: the job's own cgroup, the daemon's figure (needs its
-        // cgroups), the worker's reaped-children time (worker::procfs)
         let reaped = match (before, c.children_cpu()) {
             (Some(b), Some(a)) => Some(a.saturating_sub(b)),
             _ => None,
@@ -439,13 +460,7 @@ fn build_on(c: &mut worker::Connection, req: &[DerivedPath]) -> (Result<Measured
             }
             daemon = r.cpu.or(daemon);
         }
-        Ok(Ok(Measured {
-            wall: Duration::ZERO,
-            cpu: used.map(|u| u.cpu).or(daemon).or(reaped),
-            peak_mem: used.map(|u| u.peak_mem),
-            io_bytes: used.map(|u| u.io_bytes),
-            io_ops: used.map(|u| u.io_ops),
-        }))
+        Ok(Ok(usage::best(used, daemon, reaped)))
     };
     match run(c) {
         Ok(r) => (r, true),
@@ -1055,15 +1070,12 @@ impl Driver<'_> {
                             let r = p
                                 .cache
                                 .fetch(path, &p.infos[path], p.agent)
-                                .map(|bytes| Measured {
-                                    io_bytes: Some(bytes),
-                                    ..Measured::default()
-                                })
+                                .map(|bytes| Ran::Prefetched { bytes })
                                 .map_err(|e| JobError::Failed(format!("prefetch: {e}")));
                             (Staged::default(), r)
                         } else {
                             match stage::stage(sources, on, &need, &substitutable, holdings) {
-                                Ok(st) => (st, build(exec, &opts, &req, &cancel)),
+                                Ok(st) => (st, build(exec, &opts, &req, &cancel).map(Ran::Daemon)),
                                 Err(e) => (
                                     Staged::default(),
                                     Err(JobError::Lost(format!("staging inputs: {e}"))),
@@ -1201,8 +1213,8 @@ impl Driver<'_> {
                         let built = wall.saturating_sub(d.staged.took).div_f64(crowd);
                         match (&n.class, job_kind(&n.class)) {
                             (Class::Prefetch { .. }, _) => {
-                                if let Some(bytes) = used.io_bytes {
-                                    history.record_substitute(&exec.host, bytes, wall);
+                                if let Ran::Prefetched { bytes } = used {
+                                    history.record_substitute(&exec.host, *bytes, wall);
                                 }
                             }
                             (
@@ -1252,8 +1264,7 @@ impl Driver<'_> {
                                     &subject,
                                     &Measured {
                                         wall: built.div_f64(speed),
-                                        cpu: used.cpu.map(|c| c.div_f64(speed)),
-                                        ..*used
+                                        usage: used.usage().per_speed(speed),
                                     },
                                 );
                                 history.record_job_on(
@@ -1261,7 +1272,7 @@ impl Driver<'_> {
                                     &exec.host,
                                     &Measured {
                                         wall: built,
-                                        ..*used
+                                        usage: used.usage(),
                                     },
                                 );
                                 // against what the placer counted on, from

@@ -534,6 +534,7 @@ mod tests {
         plan,
         tests::{FakeStore, Graph},
     };
+    use crate::worker::usage::Usage;
 
     const CAP: Resources = Resources {
         cpu_milli: 8000,
@@ -584,9 +585,12 @@ mod tests {
             &subject(n, JobKind::Build),
             &crate::history::Measured {
                 wall: Duration::from_secs(100),
-                cpu: Some(Duration::from_secs(300)),
-                peak_mem: Some(800 << 20),
-                ..Default::default()
+                usage: Usage::Cgroup(crate::worker::cgroup::Usage {
+                    cpu: Duration::from_secs(300),
+                    peak_mem: 800 << 20,
+                    io_bytes: 0,
+                    io_ops: 0,
+                }),
             },
         );
         let warm = estimate(n, &h, "local", CAP);
@@ -629,16 +633,14 @@ mod tests {
         let s = subject(n, JobKind::Build);
         let raw = crate::history::Measured {
             wall: Duration::from_secs(300),
-            cpu: Some(Duration::from_secs(75)),
-            ..Default::default()
+            usage: Usage::daemon_cpu(Duration::from_secs(75)),
         };
         // as the driver records it: normalized by speed, and raw for the host
         h.record_job(
             &s,
             &crate::history::Measured {
                 wall: raw.wall.div_f64(luna.speed),
-                cpu: raw.cpu.map(|c| c.div_f64(luna.speed)),
-                ..raw
+                usage: raw.usage.per_speed(luna.speed),
             },
         );
         h.record_job_on(&s, luna.host, &raw);
@@ -668,15 +670,13 @@ mod tests {
         let s = subject(n, JobKind::Build);
         let on_luna = crate::history::Measured {
             wall: Duration::from_secs(1000),
-            cpu: Some(Duration::from_secs(4600)),
-            ..Default::default()
+            usage: Usage::daemon_cpu(Duration::from_secs(4600)),
         };
         h.record_job(&s, &on_luna);
         h.record_job_on(&s, "local", &on_luna);
         let on_callisto = crate::history::Measured {
             wall: Duration::from_secs(1700),
-            cpu: None,
-            ..Default::default()
+            usage: Usage::Unmeasured,
         };
         h.record_job(&s, &on_callisto);
         h.record_job_on(&s, "callisto", &on_callisto);
@@ -708,8 +708,7 @@ mod tests {
         let mut h = History::default();
         let m = |wall: u64| crate::history::Measured {
             wall: Duration::from_secs(wall),
-            cpu: Some(Duration::from_secs(wall)),
-            ..Default::default()
+            usage: Usage::daemon_cpu(Duration::from_secs(wall)),
         };
         for name in ["a", "b", "c", "ncurses"] {
             let s = subject(node(name), JobKind::Build);
@@ -761,8 +760,7 @@ mod tests {
             &subject(&p.nodes[0], JobKind::Fetch),
             &crate::history::Measured {
                 wall: Duration::from_secs(10),
-                cpu: Some(Duration::from_secs(20)),
-                ..Default::default()
+                usage: Usage::daemon_cpu(Duration::from_secs(20)),
             },
         );
         let e = estimate(&p.nodes[0], &h, "local", CAP);

@@ -25,6 +25,7 @@ use std::{fs, io};
 use serde::{Deserialize, Serialize};
 
 use crate::store::shape::Shape;
+use crate::worker::usage::Usage;
 
 const VERSION: u32 = 1;
 /// Weight of a new sample. High, because a build changes between nixpkgs
@@ -48,15 +49,12 @@ pub struct Sample {
     pub io_ops: Option<f64>,
 }
 
-/// What one finished job measured. Every field but `wall` depends on where
-/// it ran (`crate::worker::cgroup`, `crate::worker::procfs`).
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+/// What one finished job measured. What besides `wall` depends on where it
+/// ran (`crate::worker::usage`).
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Measured {
     pub wall: Duration,
-    pub cpu: Option<Duration>,
-    pub peak_mem: Option<u64>,
-    pub io_bytes: Option<u64>,
-    pub io_ops: Option<u64>,
+    pub usage: Usage,
 }
 
 /// Which key a sample was found under.
@@ -103,14 +101,14 @@ impl Sample {
         const MIB: f64 = (1 << 20) as f64;
         self.runs += 1;
         self.wall_s = ewma(self.wall_s, m.wall.as_secs_f64());
-        self.cpu_s = mix(self.cpu_s, m.cpu.map(|c| c.as_secs_f64()));
-        self.peak_mem_mb = mix(self.peak_mem_mb, m.peak_mem.map(|b| b as f64 / MIB));
-        self.io_mb = mix(self.io_mb, m.io_bytes.map(|b| b as f64 / MIB));
+        self.cpu_s = mix(self.cpu_s, m.usage.cpu().map(|c| c.as_secs_f64()));
+        self.peak_mem_mb = mix(self.peak_mem_mb, m.usage.peak_mem().map(|b| b as f64 / MIB));
+        self.io_mb = mix(self.io_mb, m.usage.io_bytes().map(|b| b as f64 / MIB));
         // block-layer writes are counted when writeback runs, which can be
         // after the job, in the next job's window on the same connection:
         // one run of an unpack build read 288 operations, the next 3,159.
         // So one sample may move the estimate by at most 4x.
-        let ops = m.io_ops.map(|n| match self.io_ops {
+        let ops = m.usage.io_ops().map(|n| match self.io_ops {
             Some(old) => (n as f64).min(old * 4.0 + 10.0),
             None => n as f64,
         });
@@ -122,10 +120,10 @@ impl Sample {
         Sample {
             runs: 1,
             wall_s: m.wall.as_secs_f64(),
-            cpu_s: m.cpu.map(|c| c.as_secs_f64()),
-            peak_mem_mb: m.peak_mem.map(|b| b as f64 / MIB),
-            io_mb: m.io_bytes.map(|b| b as f64 / MIB),
-            io_ops: m.io_ops.map(|n| n as f64),
+            cpu_s: m.usage.cpu().map(|c| c.as_secs_f64()),
+            peak_mem_mb: m.usage.peak_mem().map(|b| b as f64 / MIB),
+            io_mb: m.usage.io_bytes().map(|b| b as f64 / MIB),
+            io_ops: m.usage.io_ops().map(|n| n as f64),
         }
     }
 }
@@ -546,10 +544,12 @@ mod tests {
         };
         let m = |wall, cpu| Measured {
             wall: s(wall),
-            cpu: Some(s(cpu)),
-            peak_mem: Some(512 << 20),
-            io_bytes: Some(10 << 20),
-            io_ops: Some(100),
+            usage: Usage::Cgroup(crate::worker::cgroup::Usage {
+                cpu: s(cpu),
+                peak_mem: 512 << 20,
+                io_bytes: 10 << 20,
+                io_ops: 100,
+            }),
         };
         h.record_job(&rg, &m(10, 40));
         h.record_job(&rg, &m(20, 60));
@@ -585,8 +585,7 @@ mod tests {
                 },
                 &Measured {
                     wall: Duration::from_secs(wall),
-                    cpu: Some(Duration::from_secs(cpu)),
-                    ..Measured::default()
+                    usage: Usage::daemon_cpu(Duration::from_secs(cpu)),
                 },
             );
         };
@@ -624,7 +623,7 @@ mod tests {
         };
         let wall = |secs| Measured {
             wall: Duration::from_secs(secs),
-            ..Measured::default()
+            usage: Usage::Unmeasured,
         };
         h.record_job(
             &Subject {
@@ -659,7 +658,7 @@ mod tests {
             &seen,
             &Measured {
                 wall: Duration::from_secs(3),
-                ..Measured::default()
+                usage: Usage::Unmeasured,
             },
         );
         let unseen = Subject {

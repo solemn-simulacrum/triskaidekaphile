@@ -15,6 +15,7 @@ pub mod active;
 pub mod cgroup;
 pub mod grpc;
 pub mod procfs;
+pub mod usage;
 pub mod wire;
 
 use std::collections::VecDeque;
@@ -42,6 +43,8 @@ const STDERR_ERROR: u64 = 0x6378_7470;
 const STDERR_START_ACTIVITY: u64 = 0x5354_5254;
 const STDERR_STOP_ACTIVITY: u64 = 0x5354_4f50;
 const STDERR_RESULT: u64 = 0x5253_4c54;
+/// A result as named fields (`stringly-results`, Determinate Nix).
+const STDERR_RESULT_STRINGLY: u64 = 0x5253_4c4e;
 
 /// The newest minor version this client speaks.
 const LATEST_MINOR: u64 = 38;
@@ -49,7 +52,10 @@ const LATEST_MINOR: u64 = 38;
 /// and later speak 1.35; nothing older is worth the branches.
 const MIN_MINOR: u64 = 35;
 /// Protocol features this client can use.
-const FEATURES: &[&str] = &[active::FEATURE];
+const FEATURES: &[&str] = &[active::FEATURE, STRINGLY_RESULTS];
+/// The daemon forwards results that are only named fields, among them the
+/// `nix.build.result` each building goal logs (`BuiltCpu`).
+const STRINGLY_RESULTS: &str = "stringly-results";
 
 #[derive(Clone, Copy)]
 #[repr(u64)]
@@ -404,9 +410,19 @@ impl BuildStatus {
 pub struct BuildResult {
     pub status: BuildStatus,
     pub msg: String,
-    /// User and system CPU time of the builder, when the daemon measured it
-    /// (protocol 1.37). Divided by wall time this is the build's average
-    /// parallelism, which is what the cpu request is learned from.
+    /// User and system CPU time of the builder, from the build's own cgroup
+    /// on the daemon's machine (`use-cgroups`). Divided by wall time this is
+    /// the build's average parallelism, which is what the cpu request is
+    /// learned from.
+    ///
+    /// The reply's own fields for it (protocol 1.37) are empty in Nix 2.35:
+    /// `DerivationTrampolineGoal`, the goal that answers a `drv^outputs`
+    /// request, makes a fresh `BuildResult` from its subgoals' outcome only,
+    /// dropping the times the building goal measured. That goal's full
+    /// result is also logged as `nix.build.result`, which reaches a client
+    /// that negotiated `stringly-results`, through the ssh proxy too: the
+    /// proxy is itself such a client of the host's daemon, and logs on what
+    /// it is told. So this is the reply's figure, else the logged one.
     pub cpu: Option<Duration>,
 }
 
@@ -491,6 +507,9 @@ pub struct Connection {
     options: Option<Options>,
     /// The last `STDERR_NEXT` lines, kept for an error message.
     pub log_tail: Vec<String>,
+    /// CPU time per derivation, from the `nix.build.result`s logged during
+    /// the current op, keyed by the drv's file name.
+    built_cpu: BTreeMap<String, Duration>,
     /// What a child transport (ssh) writes to stderr.
     child_stderr: Option<Arc<ChildStderr>>,
 }
@@ -626,6 +645,7 @@ impl Connection {
             features: BTreeSet::new(),
             options: None,
             log_tail: Vec::new(),
+            built_cpu: BTreeMap::new(),
             child_stderr,
         };
         if let Err(e) = c.handshake().and_then(|()| c.stderr_loop()) {
@@ -769,7 +789,7 @@ impl Connection {
                         for _ in 0..n {
                             match read_u64(&mut self.from)? {
                                 0 => eprintln!("daemon result {ty}: {}", read_u64(&mut self.from)?),
-                                1 => eprintln!(
+                                1 | 2 => eprintln!(
                                     "daemon result {ty}: {}",
                                     String::from_utf8_lossy(&read_bytes(&mut self.from)?)
                                 ),
@@ -778,6 +798,29 @@ impl Connection {
                         }
                     } else {
                         self.skip_fields()?;
+                    }
+                }
+                STDERR_RESULT_STRINGLY => {
+                    read_u64(&mut self.from)?; // activity
+                    let n = read_u64(&mut self.from)?;
+                    for _ in 0..n {
+                        let key = read_string(&mut self.from)?;
+                        let value = match read_u64(&mut self.from)? {
+                            0 => {
+                                read_u64(&mut self.from)?;
+                                continue;
+                            }
+                            1 | 2 => read_bytes(&mut self.from)?,
+                            t => return Err(Error::Protocol(format!("field type {t}"))),
+                        };
+                        if log_daemon() {
+                            eprintln!("daemon result {key}: {}", String::from_utf8_lossy(&value));
+                        }
+                        if key == "nix.build.result"
+                            && let Some(b) = BuiltCpu::parse(&value)
+                        {
+                            *self.built_cpu.entry(b.drv).or_default() += b.cpu;
+                        }
                     }
                 }
                 STDERR_ERROR => return Err(self.read_error()?),
@@ -796,7 +839,8 @@ impl Connection {
         for _ in 0..n {
             match read_u64(&mut self.from)? {
                 0 => drop(read_u64(&mut self.from)?),
-                1 => drop(read_bytes(&mut self.from)?),
+                // 2 is JSON, sent as a string
+                1 | 2 => drop(read_bytes(&mut self.from)?),
                 t => return Err(Error::Protocol(format!("field type {t}"))),
             }
         }
@@ -1064,6 +1108,7 @@ impl Connection {
 
     /// `BuildPathsWithResults` in normal mode.
     pub fn build_paths(&mut self, paths: &[DerivedPath]) -> Result<Vec<BuildResult>> {
+        self.built_cpu.clear();
         self.op(Op::BuildPathsWithResults)?;
         let wire: Vec<String> = paths.iter().map(DerivedPath::wire).collect();
         write_strs(&mut self.to, &wire)?;
@@ -1076,7 +1121,7 @@ impl Connection {
     /// worker-protocol.cc:Serialise<KeyedBuildResult>.
     fn read_build_result(&mut self) -> Result<BuildResult> {
         let r = &mut self.from;
-        read_string(r)?; // the derived path it answers
+        let answers = read_string(r)?;
         let raw = read_u64(r)?;
         let status = BuildStatus::from_wire(raw)
             .ok_or_else(|| Error::Protocol(format!("build status {raw}")))?;
@@ -1106,8 +1151,52 @@ impl Connection {
             read_string(r)?; // DrvOutput
             read_bytes(r)?; // Realisation as JSON
         }
+        let logged = self.built_cpu.get(drv_file(&answers)).copied();
+        if log_daemon() {
+            eprintln!(
+                "daemon reply 1.{} {answers}: cpu in reply {cpu:?}, logged {logged:?}",
+                self.minor
+            );
+        }
+        let cpu = cpu.or(logged);
         Ok(BuildResult { status, msg, cpu })
     }
+}
+
+/// What a building goal's `nix.build.result` says it used. Substitutions
+/// log the same result without CPU times, and are not taken.
+#[derive(Debug, PartialEq, Eq)]
+struct BuiltCpu {
+    /// The drv's file name, which is how a reply's derived path is matched.
+    drv: String,
+    cpu: Duration,
+}
+
+impl BuiltCpu {
+    fn parse(json: &[u8]) -> Option<BuiltCpu> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Logged {
+            path: serde_json::Value,
+            cpu_user: Option<u64>,
+            cpu_system: Option<u64>,
+        }
+        let l: Logged = serde_json::from_slice(json).ok()?;
+        // `DerivedPath::Built` as JSON: `{"drvPath": ..., "outputs": [...]}`,
+        // where `drvPath` is a store path, or once more an object for a
+        // dynamic derivation (never asked for here)
+        let drv = l.path.get("drvPath")?.as_str()?;
+        Some(BuiltCpu {
+            drv: drv_file(drv).to_string(),
+            cpu: Duration::from_micros(l.cpu_user? + l.cpu_system?),
+        })
+    }
+}
+
+/// `/nix/store/x.drv!out` or `x.drv` to `x.drv`.
+fn drv_file(path: &str) -> &str {
+    let p = path.split(['!', '^']).next().unwrap_or(path);
+    p.rsplit('/').next().unwrap_or(p)
 }
 
 /// serialise.hh:FramedSink: data as frames, each its length (no padding) and
@@ -1337,6 +1426,87 @@ mod tests {
         assert!(Transport::parse("ssh-ng://-oProxyCommand=x").is_err());
         assert!(Transport::parse("ssh-ng://").is_err());
         assert!(Transport::parse("http://x").is_err());
+    }
+
+    /// A connection past its handshake that reads `reply` and writes nowhere.
+    fn scripted(reply: Vec<u8>, minor: u64) -> Connection {
+        Connection {
+            to: BufWriter::new(Box::new(io::sink())),
+            from: BufReader::new(Box::new(io::Cursor::new(reply))),
+            cut: Cut::Child(Arc::new(Mutex::new(None))),
+            worker_pid: None,
+            cgroup: None,
+            minor,
+            daemon_version: String::new(),
+            trusted: None,
+            features: BTreeSet::new(),
+            options: None,
+            log_tail: Vec::new(),
+            built_cpu: BTreeMap::new(),
+            child_stderr: None,
+        }
+    }
+
+    // As Callisto's ssh proxy sent it for a salted 4-core busy loop
+    // (Determinate Nix 3.24.5, 2026-12-12).
+    const LOGGED: &str = r#"{"builtOutputs":{"out":{"outPath":"94h4akjlqk7696ibzv3q3w3bg9ipgn4b-tk-busy-p1797072516","signatures":[]}},"cpuSystem":7826,"cpuUser":14055447,"path":{"drvPath":"r90qgy6ly0r39b97gnfxnqfi7gycg5w9-tk-busy-p1797072516.drv","outputs":["*"]},"startTime":1797072520,"status":"Built","stopTime":1797072523,"success":true,"timesBuilt":1}"#;
+    const DRV: &str = "/nix/store/r90qgy6ly0r39b97gnfxnqfi7gycg5w9-tk-busy-p1797072516.drv";
+
+    #[test]
+    fn a_logged_build_result_names_its_drv_and_cpu() {
+        assert_eq!(
+            BuiltCpu::parse(LOGGED.as_bytes()),
+            Some(BuiltCpu {
+                drv: "r90qgy6ly0r39b97gnfxnqfi7gycg5w9-tk-busy-p1797072516.drv".into(),
+                cpu: Duration::from_micros(14_055_447 + 7_826),
+            })
+        );
+        // a substitution logs the same result, without cpu
+        let substituted = r#"{"path":"/nix/store/x-y","status":"Substituted","success":true,"timesBuilt":0,"startTime":0,"stopTime":0}"#;
+        assert_eq!(BuiltCpu::parse(substituted.as_bytes()), None);
+    }
+
+    #[test]
+    fn cpu_comes_from_the_logged_result_when_the_reply_has_none() {
+        let mut r = Vec::new();
+        let w = &mut r;
+        // a JSON field in an ordinary result, which this feature also allows
+        write_u64(w, STDERR_RESULT).unwrap();
+        write_u64(w, 7).unwrap();
+        write_u64(w, 106).unwrap();
+        write_u64(w, 1).unwrap();
+        write_u64(w, 2).unwrap();
+        write_bytes(w, b"{}").unwrap();
+        write_u64(w, STDERR_RESULT_STRINGLY).unwrap();
+        write_u64(w, 7).unwrap();
+        write_u64(w, 2).unwrap();
+        write_bytes(w, b"nix.build.result").unwrap();
+        write_u64(w, 2).unwrap();
+        write_bytes(w, LOGGED.as_bytes()).unwrap();
+        write_bytes(w, b"other").unwrap();
+        write_u64(w, 0).unwrap();
+        write_u64(w, 1).unwrap();
+        write_u64(w, STDERR_LAST).unwrap();
+        // one KeyedBuildResult at 1.38: Built, no cpu in the reply itself
+        write_u64(w, 1).unwrap();
+        write_bytes(w, format!("{DRV}!out").as_bytes()).unwrap();
+        for n in [0, 0, 1, 0, 1797072520, 1797072523, 0, 0, 0] {
+            write_u64(w, n).unwrap();
+        }
+        let mut c = scripted(r, 38);
+        let drv = DrvPath::parse(DRV).unwrap();
+        let results = c
+            .build_paths(&[DerivedPath::Built {
+                drv,
+                outputs: [OutputName::new("out").unwrap()].into(),
+            }])
+            .unwrap();
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].status, BuildStatus::Built);
+        assert_eq!(
+            results[0].cpu,
+            Some(Duration::from_micros(14_055_447 + 7_826))
+        );
     }
 
     #[test]

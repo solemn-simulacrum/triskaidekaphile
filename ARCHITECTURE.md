@@ -72,7 +72,9 @@ DRV paths
   connection. `cgroup.rs` puts each
   local `nix-daemon --stdio` child in a cgroup and reads a job's cpu, peak
   memory and block I/O from it. `procfs.rs` is the cpu fallback: the daemon
-  worker's reaped-children counters.
+  worker's reaped-children counters. `usage.rs` says which of these
+  measured a job, and so which fields it has; over ssh and grpc only the
+  CPU the daemon logs as `nix.build.result` (`stringly-results`).
 - `plan.rs`: classifies a closure against one store. It decides derivations
   consumers first, then expands each substituted path's missing references
   into nodes. `worth_prefetching` and `add_prefetches` add prefetch nodes.

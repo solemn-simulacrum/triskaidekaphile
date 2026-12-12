@@ -404,9 +404,10 @@ overrides, and the hang is gone.
   closure upload entirely, as Nix's remote builders do. With batching, that
   upload is a few seconds on a fresh executor and nothing after, so it is
   no longer the first thing to do.
-- **Remote cpu, memory and disk.** They are only measured for local chroot
-  stores (`measurement.md`). A remote `nix-daemon --stdio` could be started
-  in a cgroup the same way, with a small helper reporting the numbers.
+- **Remote memory and disk.** Remote CPU comes from the daemon's logged
+  build result; memory and disk are only measured for local chroot stores,
+  because Nix removes a build's cgroup before anyone can read its peak
+  (`measurement.md`). The fix belongs in Nix's `destroyCgroup`.
 - **Desktops that help, with good UX.** `--spare` already lends only what
   the owner leaves free. What a desktop still needs before "this machine
   of mine can help" works without babysitting:
