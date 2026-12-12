@@ -9,8 +9,10 @@
 //!    derivation, but for its inputs' store paths and its version. When
 //!    a dependency changes, every derivation above it gets a new drv path
 //!    and an output no cache has, and it is still this build;
-//! 2. kind, system and pname: the same package built another way (other
-//!    flags, another nixpkgs' recipe);
+//! 2. kind, system, pname and role (`crate::store::shape::Role`): the same
+//!    package built another way (other flags, another nixpkgs' recipe).
+//!    The role keeps a package's vendor or `-env` step off its build's
+//!    record;
 //! 3. kind, system and shape: another package built the same way, such as
 //!    the unpack build of a crate never seen.
 //!
@@ -24,7 +26,7 @@ use std::{fs, io};
 
 use serde::{Deserialize, Serialize};
 
-use crate::store::shape::Shape;
+use crate::store::shape::{Role, Shape};
 
 const VERSION: u32 = 1;
 /// Weight of a new sample. High, because a build changes between nixpkgs
@@ -73,6 +75,7 @@ pub struct Subject<'a> {
     pub kind: JobKind,
     pub system: &'a str,
     pub pname: &'a str,
+    pub role: Option<&'a Role>,
     pub shape: Option<Shape>,
 }
 
@@ -172,10 +175,17 @@ fn kind_name(kind: JobKind) -> &'static str {
     }
 }
 
+/// The package itself keeps the key it had before roles, so its records
+/// carried over.
 fn pname_key(s: &Subject) -> String {
-    format!("{}:{}:{}", kind_name(s.kind), s.system, s.pname)
+    let base = format!("{}:{}:{}", kind_name(s.kind), s.system, s.pname);
+    match s.role {
+        None => base,
+        Some(r) => format!("{base}:role:{r}"),
+    }
 }
 
+/// No role: the shape already tells a vendor step from its build.
 fn exact_key(s: &Subject) -> Option<String> {
     Some(format!(
         "{}:{}:{}:shape:{}",
@@ -259,7 +269,8 @@ impl History {
         let mut par = Vec::new();
         let mut wall = Vec::new();
         for (k, s) in &self.jobs {
-            // a pname key has nothing after the pname; exact and shape keys do
+            // a package's own pname key has nothing after the pname; role,
+            // exact and shape keys do
             let Some(rest) = k.strip_prefix(&prefix) else {
                 continue;
             };
@@ -542,6 +553,7 @@ mod tests {
             kind: JobKind::Build,
             system: "x86_64-linux",
             pname: "ripgrep",
+            role: None,
             shape: Some(Shape(7)),
         };
         let m = |wall, cpu| Measured {
@@ -581,6 +593,7 @@ mod tests {
                     kind: JobKind::Build,
                     system: "x86_64-linux",
                     pname,
+                    role: None,
                     shape: Some(Shape(wall)),
                 },
                 &Measured {
@@ -620,6 +633,7 @@ mod tests {
             kind: JobKind::Build,
             system: "x86_64-linux",
             pname: "openssl",
+            role: None,
             shape: Some(Shape(2)),
         };
         let wall = |secs| Measured {
@@ -653,6 +667,7 @@ mod tests {
             kind: JobKind::Build,
             system: "x86_64-linux",
             pname: "cargo-package-serde",
+            role: None,
             shape: Some(Shape(42)),
         };
         h.record_job(
@@ -674,6 +689,41 @@ mod tests {
             ..seen
         };
         assert!(h.job(&other).is_none());
+    }
+
+    #[test]
+    fn a_vendor_step_does_not_take_its_packages_record() {
+        // crane's vendor step reads as pname `rhystic-tracker`, as the
+        // Rust build does; mixed-1 recorded the build at 1,719 s on luna
+        let vendor_role = Role::of("rhystic-tracker-1.9.3-vendor", "rhystic-tracker", None);
+        let build = Subject {
+            kind: JobKind::Build,
+            system: "x86_64-linux",
+            pname: "rhystic-tracker",
+            role: None,
+            shape: Some(Shape(1)),
+        };
+        let vendor = Subject {
+            role: vendor_role.as_ref(),
+            shape: Some(Shape(2)),
+            ..build
+        };
+        let mut h = History::default();
+        let m = Measured {
+            wall: Duration::from_secs_f64(1719.385),
+            cpu: Some(Duration::from_secs_f64(3361.77)),
+            ..Measured::default()
+        };
+        h.record_job(&build, &m);
+        h.record_job_on(&build, "local", &m);
+        assert!(h.job(&vendor).is_none());
+        assert!(h.job_on(&vendor, "local").is_none());
+        // a new version of the build itself still finds it by pname
+        let bumped = Subject {
+            shape: Some(Shape(3)),
+            ..build
+        };
+        assert_eq!(h.job_on(&bumped, "local").unwrap().1, Tier::Pname);
     }
 
     #[test]

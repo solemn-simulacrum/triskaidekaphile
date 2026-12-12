@@ -44,7 +44,9 @@ operations per second), starting from a pessimistic prior and learned from
 past runs. History is keyed on the derivation's *shape* (what it is with
 its name, version and store paths blanked) together with its pname, so the
 same build over changed inputs starts from what it cost last time. Below
-that come the pname alone, and the shape alone, so a derivation never built
+that come the pname (with the derivation's role in its package, so a
+vendor step is not costed as the build it vendors for), and the shape
+alone, so a derivation never built
 before but built the same way as one that was (another crate's unpack
 build, say) starts from measured costs. A job
 is admitted while every dimension has room. Network work and CPU work are

@@ -47,7 +47,7 @@ DRV paths
   -> sched::Scheduler           admit ready jobs while every dimension has room
   -> place::Placer              which executor, from wait + ship + run
   -> run::Driver                stage inputs, then one daemon request per job
-  -> history::History           cpu, memory, disk and wall time per pname+shape, pname, shape
+  -> history::History           cpu, memory, disk and wall time per pname+shape, pname+role, shape
 ```
 
 ## Modules
@@ -57,7 +57,8 @@ DRV paths
   `drv.rs` is the ATerm reader. Its `Outputs` is either input-addressed (a
   path per output) or fixed (exactly one `out`). Anything else is refused.
   `shape.rs` hashes what a derivation is with its identity blanked out, so
-  the unpack builds of two different crates share history. `mod.rs` reads a
+  the unpack builds of two different crates share history, and names its
+  `Role` in its package (a `-vendor` or `-env` step). `mod.rs` reads a
   closure from the local store's files and folds input kinds into shapes.
 - `worker/`: the worker protocol client. `wire.rs` is the framing.
   `mod.rs` has `Transport` (a unix socket, or a child on stdio: ssh-ng and
@@ -84,7 +85,7 @@ DRV paths
   duration, and where they came from), the priors, and the critical-path
   rank.
 - `history.rs`: the JSON history file. Jobs are keyed on kind, system,
-  pname and shape, then on pname alone, then on shape alone. Times are in
+  pname and shape, then on pname and role, then on shape alone. Times are in
   the seconds of a speed-1.0 host. Links (download, copy and unpack rates)
   are keyed on host. A host's speed is not history: it is probed each run
   (`executor::Machine::speed`).

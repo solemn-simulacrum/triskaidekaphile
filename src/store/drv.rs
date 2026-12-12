@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use super::path::{DrvPath, OutputName, PathError, StorePath, pname_of};
-use super::shape::{self, Shape};
+use super::shape::{self, Role, Shape};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DrvError {
@@ -74,6 +74,9 @@ pub struct Derivation {
     pub system: String,
     /// `pname`, or the name without its version.
     pub pname: String,
+    /// What it is to its package, if not the package itself
+    /// (`shape::Role`).
+    pub role: Option<Role>,
     /// `enableParallelBuilding`: the cold-start guess of whether a build uses
     /// more than one core.
     pub parallel: bool,
@@ -175,12 +178,14 @@ impl Derivation {
         let pname = attr("pname")
             .map(str::to_string)
             .unwrap_or_else(|| pname_of(&name).to_string());
+        let role = Role::of(&name, &pname, attr("version"));
         let version = attr("version")
             .map(str::to_string)
             .or_else(|| name.get(pname.len() + 1..).map(str::to_string));
         let own_shape = shape::own(&name, &pname, version.as_deref(), &builder, &args, &env);
         Ok(Derivation {
             pname,
+            role,
             shape: shape::with_inputs(own_shape, Vec::new()),
             own_shape,
             parallel: truthy("enableParallelBuilding"),

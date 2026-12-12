@@ -454,6 +454,7 @@ mod tests {
                     wanted: Default::default(),
                 },
                 pname: "app".into(),
+                role: None,
                 shape: None,
                 system: "x86_64-linux".into(),
                 features: Default::default(),

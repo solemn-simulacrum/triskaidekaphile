@@ -460,6 +460,7 @@ fn subject(node: &Node, kind: JobKind) -> Subject<'_> {
         kind,
         system: &node.system,
         pname: &node.pname,
+        role: node.role.as_ref(),
         shape: node.shape,
     }
 }
@@ -689,6 +690,41 @@ mod tests {
         assert_eq!(there.source, Source::OnHost(Tier::Exact));
         assert_eq!(there.duration, Duration::from_secs(1700));
         assert_eq!(there.charge.cpu_milli, 4600);
+    }
+
+    #[test]
+    fn a_vendor_step_is_not_costed_as_the_build_it_vendors_for() {
+        // mixed-1 recorded rhystic-tracker's Rust build at 1,719 s on luna;
+        // crane's vendor step reads as the same pname and was planned at
+        // that, which doubled the critical path
+        let mut g = Graph::default();
+        let vendor = g.add("rhystic-tracker-1.9.3-vendor", false, &[]);
+        let build = g.add("rhystic-tracker-1.9.3", false, &[&vendor]);
+        for (d, version) in [(&vendor, None), (&build, Some("1.9.3"))] {
+            let drv = g.drvs.get_mut(d).unwrap();
+            drv.pname = "rhystic-tracker".into();
+            drv.role = crate::store::shape::Role::of(&drv.name, &drv.pname, version);
+        }
+        let p = plan(&g.drvs, &[build], &mut FakeStore::default()).unwrap();
+        let node = |role: bool| p.nodes.iter().find(|n| n.role.is_some() == role).unwrap();
+        let mut h = History::default();
+        let m = crate::history::Measured {
+            wall: Duration::from_secs_f64(1719.385),
+            cpu: Some(Duration::from_secs_f64(3361.77)),
+            ..Default::default()
+        };
+        let s = subject(node(false), JobKind::Build);
+        h.record_job(&s, &m);
+        h.record_job_on(&s, "local", &m);
+        let luna = Seat {
+            host: "local",
+            cap: CAP,
+            speed: 1.0,
+        };
+        let e = |n: &Node| estimate_with(n, &h, h.typical_build(&n.system), &luna, &[]);
+        assert_eq!(e(node(false)).source, Source::OnHost(Tier::Exact));
+        let v = e(node(true));
+        assert_eq!((v.source, v.duration), (Source::Prior, prior::BUILD));
     }
 
     #[test]

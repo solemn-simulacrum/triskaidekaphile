@@ -1246,6 +1246,7 @@ impl Driver<'_> {
                                     kind,
                                     system: &n.system,
                                     pname: &n.pname,
+                                    role: n.role.as_ref(),
                                     shape: n.shape,
                                 };
                                 history.record_job(

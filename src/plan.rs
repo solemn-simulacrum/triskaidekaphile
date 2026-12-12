@@ -20,7 +20,7 @@ use std::fmt;
 
 use crate::store::drv::Derivation;
 use crate::store::path::{DrvPath, OutputName, StorePath, pname_of};
-use crate::store::shape::Shape;
+use crate::store::shape::{Role, Shape};
 use crate::worker::Substitutable;
 
 /// What the store must do for one node.
@@ -101,6 +101,9 @@ impl NodeId {
 pub struct Node {
     pub class: Class,
     pub pname: String,
+    /// What it is to its package (`Role`), which history keys on with the
+    /// pname. `None` for the package itself and for a substitute.
+    pub role: Option<Role>,
     /// The derivation's shape; `None` for a substitute, which has no
     /// derivation to read.
     pub shape: Option<Shape>,
@@ -120,6 +123,7 @@ impl Node {
         Node {
             class,
             pname: drv.pname.clone(),
+            role: drv.role.clone(),
             shape: Some(drv.shape),
             system: drv.system.clone(),
             features: drv.required_features.clone(),
@@ -140,6 +144,7 @@ impl Node {
                 via: Via::Upstream,
             },
             pname: pname_of(path.name()).to_string(),
+            role: None,
             shape: None,
             system: String::new(),
             features: Default::default(),
@@ -501,6 +506,7 @@ pub fn add_prefetches(plan: &mut Plan, file_bytes: &BTreeMap<StorePath, u64>) ->
                 file_bytes: bytes,
             },
             pname,
+            role: None,
             shape: None,
             system: String::new(),
             features: Default::default(),
@@ -603,6 +609,7 @@ pub(crate) mod tests {
                     input_srcs: BTreeSet::new(),
                     system: "x86_64-linux".into(),
                     pname: name.into(),
+                    role: None,
                     parallel: false,
                     prefer_local: false,
                     allow_substitutes: true,
