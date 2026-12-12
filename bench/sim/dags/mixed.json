@@ -1,0 +1,98 @@
+{
+ "nodes": 13,
+ "in_trace_not_in_dag": [],
+ "in_dag_not_in_trace": [],
+ "edges": {
+  "triskaidekaphile-mixed": [
+   "agent-browser-0.42.0",
+   "agentsview-0.46.1",
+   "caddy-cloudflare-2.11.7",
+   "cockatrice-2026-10-25-Release-3.1.2",
+   "cpa-prometheus-0.2.4",
+   "fluxer-2026.1129.234430",
+   "pi-coding-agent-1.8.0",
+   "posthog-cli-0.20.2",
+   "rhystic-tracker-1.9.3",
+   "t3code-declare-0.1.0",
+   "terraform-provider-better-uptime-0.22.5",
+   "terraform-provider-mimir-1.2.0"
+  ]
+ },
+ "attrs": {
+  "agent-browser-0.42.0": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "agentsview-0.46.1": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "caddy-cloudflare-2.11.7": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
+  },
+  "cockatrice-2026-10-25-Release-3.1.2": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "cpa-prometheus-0.2.4": {
+   "prefer_local": false,
+   "parallel": true,
+   "features": []
+  },
+  "fluxer-2026.1129.234430": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": true,
+    "parallel": true,
+    "features": []
+   }
+  },
+  "pi-coding-agent-1.8.0": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "posthog-cli-0.20.2": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "rhystic-tracker-1.9.3": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "t3code-declare-0.1.0": {
+   "prefer_local": false,
+   "parallel": false,
+   "features": []
+  },
+  "terraform-provider-better-uptime-0.22.5": {
+   "prefer_local": false,
+   "parallel": true,
+   "features": []
+  },
+  "terraform-provider-mimir-1.2.0": {
+   "prefer_local": false,
+   "parallel": true,
+   "features": []
+  },
+  "triskaidekaphile-mixed": {
+   "prefer_local": true,
+   "parallel": true,
+   "features": []
+  }
+ }
+}

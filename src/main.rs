@@ -21,12 +21,16 @@ usage: triskaidekaphile plan   [options] DRV...
        triskaidekaphile nah [MINUTES]
        triskaidekaphile ps  [--store URL]... [--spare URL]...
        triskaidekaphile top [--store URL]... [--spare URL]...
+       triskaidekaphile sim gates | SET... [--seeds N]
 
 stream: build while an evaluator is still evaluating. Reads one JSON object
 per line on stdin: {\"drv\": PATH} as each derivation is in the store,
 {\"want\": PATH, \"outputs\": [...]} for each root, then {\"eof\": true}.
 nix-eval-jobs lines ({\"attr\": ..., \"drvPath\": ...}) are roots too.
 docs/research/evaluator-protocol.md has the protocol and the iets side.
+
+sim: replay recorded bench sets against modelled machines with the real
+decisions (docs/research/simulator.md); `sim --help` says more.
 
 nah: on a machine lending itself to builds, stop them and lend nothing for
 MINUTES (default 60; 0 lends again). What ran here starts over elsewhere.
@@ -565,6 +569,16 @@ fn main() -> ExitCode {
             Err(e) => {
                 eprintln!("{e}");
                 ExitCode::FAILURE
+            }
+        };
+    }
+    if argv.get(1).map(String::as_str) == Some("sim") {
+        return match triskaidekaphile::sim::cli::main(&argv[2..]) {
+            Ok(true) => ExitCode::SUCCESS,
+            Ok(false) => ExitCode::FAILURE,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(2)
             }
         };
     }

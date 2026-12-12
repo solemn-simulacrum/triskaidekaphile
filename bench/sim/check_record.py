@@ -73,7 +73,7 @@ def main(path, expr=None):
     if expr:
         sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
         import dag_from_expr
-        theirs = dag_from_expr.dag(expr)
+        theirs, _ = dag_from_expr.dag(expr)
         out["same_as_expr"] = theirs == edges
         if theirs != edges:
             out["only_in_record"] = {n: e for n, e in edges.items() if theirs.get(n) != e}

@@ -19,6 +19,7 @@ pub mod record;
 pub mod run;
 pub mod sched;
 pub mod scratch;
+pub mod sim;
 pub mod stage;
 pub mod store;
 pub mod stream;
