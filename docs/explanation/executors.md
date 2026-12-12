@@ -414,9 +414,9 @@ overrides, and the hang is gone.
   upload is a few seconds on a fresh executor and nothing after, so it is
   no longer the first thing to do.
 - **Remote memory and disk.** Remote CPU comes from the daemon's logged
-  build result; memory and disk are only measured for local chroot stores,
-  because Nix removes a build's cgroup before anyone can read its peak
-  (`measurement.md`). The fix belongs in Nix's `destroyCgroup`.
+  build result, and with nixconf's nix-src patch so do memory and disk,
+  where the daemon could enable those controllers (`measurement.md`). The
+  patch still has to go upstream.
 - **Desktops that help, with good UX.** `--spare` already lends only what
   the owner leaves free. What a desktop still needs before "this machine
   of mine can help" works without babysitting:

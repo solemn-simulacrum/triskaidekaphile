@@ -54,7 +54,7 @@ const MIN_MINOR: u64 = 35;
 /// Protocol features this client can use.
 const FEATURES: &[&str] = &[active::FEATURE, STRINGLY_RESULTS];
 /// The daemon forwards results that are only named fields, among them the
-/// `nix.build.result` each building goal logs (`BuiltCpu`).
+/// `nix.build.result` each building goal logs (`Built`).
 const STRINGLY_RESULTS: &str = "stringly-results";
 
 #[derive(Clone, Copy)]
@@ -410,20 +410,21 @@ impl BuildStatus {
 pub struct BuildResult {
     pub status: BuildStatus,
     pub msg: String,
-    /// User and system CPU time of the builder, from the build's own cgroup
-    /// on the daemon's machine (`use-cgroups`). Divided by wall time this is
-    /// the build's average parallelism, which is what the cpu request is
-    /// learned from.
+    /// What the build's own cgroup on the daemon's machine (`use-cgroups`)
+    /// says it used. Its CPU time divided by wall time is the build's
+    /// average parallelism, which is what the cpu request is learned from.
     ///
-    /// The reply's own fields for it (protocol 1.37) are empty in Nix 2.35:
+    /// The reply's own fields for CPU (protocol 1.37) are empty in Nix 2.35:
     /// `DerivationTrampolineGoal`, the goal that answers a `drv^outputs`
     /// request, makes a fresh `BuildResult` from its subgoals' outcome only,
     /// dropping the times the building goal measured. That goal's full
     /// result is also logged as `nix.build.result`, which reaches a client
     /// that negotiated `stringly-results`, through the ssh proxy too: the
     /// proxy is itself such a client of the host's daemon, and logs on what
-    /// it is told. So this is the reply's figure, else the logged one.
-    pub cpu: Option<Duration>,
+    /// it is told. Memory and disk are only ever in the logged result (the
+    /// wire format has no field for them). So this is the logged result,
+    /// with the reply's CPU if it has one, else the reply's CPU alone.
+    pub reported: Option<usage::Reported>,
 }
 
 /// `UnkeyedValidPathInfo`: what a store knows about a valid path.
@@ -507,9 +508,9 @@ pub struct Connection {
     options: Option<Options>,
     /// The last `STDERR_NEXT` lines, kept for an error message.
     pub log_tail: Vec<String>,
-    /// CPU time per derivation, from the `nix.build.result`s logged during
-    /// the current op, keyed by the drv's file name.
-    built_cpu: BTreeMap<String, Duration>,
+    /// What each derivation used, from the `nix.build.result`s logged
+    /// during the current op, keyed by the drv's file name.
+    built: BTreeMap<String, usage::Reported>,
     /// What a child transport (ssh) writes to stderr.
     child_stderr: Option<Arc<ChildStderr>>,
 }
@@ -645,7 +646,7 @@ impl Connection {
             features: BTreeSet::new(),
             options: None,
             log_tail: Vec::new(),
-            built_cpu: BTreeMap::new(),
+            built: BTreeMap::new(),
             child_stderr,
         };
         if let Err(e) = c.handshake().and_then(|()| c.stderr_loop()) {
@@ -817,9 +818,12 @@ impl Connection {
                             eprintln!("daemon result {key}: {}", String::from_utf8_lossy(&value));
                         }
                         if key == "nix.build.result"
-                            && let Some(b) = BuiltCpu::parse(&value)
+                            && let Some(b) = Built::parse(&value)
                         {
-                            *self.built_cpu.entry(b.drv).or_default() += b.cpu;
+                            self.built
+                                .entry(b.drv)
+                                .and_modify(|r| *r = r.and(b.used))
+                                .or_insert(b.used);
                         }
                     }
                 }
@@ -1108,7 +1112,7 @@ impl Connection {
 
     /// `BuildPathsWithResults` in normal mode.
     pub fn build_paths(&mut self, paths: &[DerivedPath]) -> Result<Vec<BuildResult>> {
-        self.built_cpu.clear();
+        self.built.clear();
         self.op(Op::BuildPathsWithResults)?;
         let wire: Vec<String> = paths.iter().map(DerivedPath::wire).collect();
         write_strs(&mut self.to, &wire)?;
@@ -1151,44 +1155,72 @@ impl Connection {
             read_string(r)?; // DrvOutput
             read_bytes(r)?; // Realisation as JSON
         }
-        let logged = self.built_cpu.get(drv_file(&answers)).copied();
+        let logged = self.built.get(drv_file(&answers)).copied();
         if log_daemon() {
             eprintln!(
                 "daemon reply 1.{} {answers}: cpu in reply {cpu:?}, logged {logged:?}",
                 self.minor
             );
         }
-        let cpu = cpu.or(logged);
-        Ok(BuildResult { status, msg, cpu })
+        let reported = match (logged, cpu) {
+            (Some(l), Some(cpu)) => Some(usage::Reported { cpu, ..l }),
+            (Some(l), None) => Some(l),
+            (None, cpu) => cpu.map(usage::Reported::cpu_only),
+        };
+        Ok(BuildResult {
+            status,
+            msg,
+            reported,
+        })
     }
 }
 
 /// What a building goal's `nix.build.result` says it used. Substitutions
 /// log the same result without CPU times, and are not taken.
 #[derive(Debug, PartialEq, Eq)]
-struct BuiltCpu {
+struct Built {
     /// The drv's file name, which is how a reply's derived path is matched.
     drv: String,
-    cpu: Duration,
+    used: usage::Reported,
 }
 
-impl BuiltCpu {
-    fn parse(json: &[u8]) -> Option<BuiltCpu> {
+impl Built {
+    fn parse(json: &[u8]) -> Option<Built> {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct Logged {
             path: serde_json::Value,
             cpu_user: Option<u64>,
             cpu_system: Option<u64>,
+            // only from a Nix patched to read them (nixconf's
+            // nix-src pin), and only when the daemon could enable the
+            // memory and io controllers for its builds
+            memory_peak: Option<u64>,
+            block_io: Option<BlockIo>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct BlockIo {
+            read_bytes: u64,
+            write_bytes: u64,
+            read_ops: u64,
+            write_ops: u64,
         }
         let l: Logged = serde_json::from_slice(json).ok()?;
         // `DerivedPath::Built` as JSON: `{"drvPath": ..., "outputs": [...]}`,
         // where `drvPath` is a store path, or once more an object for a
         // dynamic derivation (never asked for here)
         let drv = l.path.get("drvPath")?.as_str()?;
-        Some(BuiltCpu {
+        Some(Built {
             drv: drv_file(drv).to_string(),
-            cpu: Duration::from_micros(l.cpu_user? + l.cpu_system?),
+            used: usage::Reported {
+                cpu: Duration::from_micros(l.cpu_user? + l.cpu_system?),
+                peak_mem: l.memory_peak,
+                disk: l.block_io.map(|io| usage::Disk {
+                    bytes: io.read_bytes + io.write_bytes,
+                    ops: io.read_ops + io.write_ops,
+                }),
+            },
         })
     }
 }
@@ -1442,7 +1474,7 @@ mod tests {
             features: BTreeSet::new(),
             options: None,
             log_tail: Vec::new(),
-            built_cpu: BTreeMap::new(),
+            built: BTreeMap::new(),
             child_stderr: None,
         }
     }
@@ -1455,15 +1487,15 @@ mod tests {
     #[test]
     fn a_logged_build_result_names_its_drv_and_cpu() {
         assert_eq!(
-            BuiltCpu::parse(LOGGED.as_bytes()),
-            Some(BuiltCpu {
+            Built::parse(LOGGED.as_bytes()),
+            Some(Built {
                 drv: "r90qgy6ly0r39b97gnfxnqfi7gycg5w9-tk-busy-p1797072516.drv".into(),
-                cpu: Duration::from_micros(14_055_447 + 7_826),
+                used: usage::Reported::cpu_only(Duration::from_micros(14_055_447 + 7_826)),
             })
         );
         // a substitution logs the same result, without cpu
         let substituted = r#"{"path":"/nix/store/x-y","status":"Substituted","success":true,"timesBuilt":0,"startTime":0,"stopTime":0}"#;
-        assert_eq!(BuiltCpu::parse(substituted.as_bytes()), None);
+        assert_eq!(Built::parse(substituted.as_bytes()), None);
     }
 
     #[test]
@@ -1504,9 +1536,59 @@ mod tests {
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].status, BuildStatus::Built);
         assert_eq!(
-            results[0].cpu,
-            Some(Duration::from_micros(14_055_447 + 7_826))
+            results[0].reported,
+            Some(usage::Reported::cpu_only(Duration::from_micros(
+                14_055_447 + 7_826
+            )))
         );
+    }
+
+    // As the patched daemon (nixconf's nix-src patch) logged it in
+    // nix-src's cgroups VM test: a build holding ~200 MB that writes 50 MB
+    // with fsync, read by a client through the daemon (2026-12-12).
+    const LOGGED_PATCHED: &str = r#"{"blockIo":{"readBytes":0,"readOps":0,"writeBytes":52428800,"writeOps":13},"builtOutputs":{"out":{"outPath":"rjy9xgkn9c1d7vkfnymw92h7sj4hbpnd-measure","signatures":[]}},"cpuSystem":498495,"cpuUser":326773,"memoryPeak":202735616,"path":{"drvPath":"i4n4dmp1sda08sn06vhy7brvkc2s48gg-measure.drv","outputs":["*"]},"startTime":1797074855,"status":"Built","stopTime":1797074857,"success":true,"timesBuilt":1}"#;
+    const PATCHED_DRV: &str = "/nix/store/i4n4dmp1sda08sn06vhy7brvkc2s48gg-measure.drv";
+
+    #[test]
+    fn a_patched_daemons_logged_result_has_memory_and_disk() {
+        let mut r = Vec::new();
+        let w = &mut r;
+        write_u64(w, STDERR_RESULT_STRINGLY).unwrap();
+        write_u64(w, 9).unwrap();
+        write_u64(w, 1).unwrap();
+        write_bytes(w, b"nix.build.result").unwrap();
+        write_u64(w, 2).unwrap();
+        write_bytes(w, LOGGED_PATCHED.as_bytes()).unwrap();
+        write_u64(w, STDERR_LAST).unwrap();
+        // one KeyedBuildResult at 1.38: Built, no cpu in the reply itself
+        write_u64(w, 1).unwrap();
+        write_bytes(w, format!("{PATCHED_DRV}!out").as_bytes()).unwrap();
+        for n in [0, 0, 1, 0, 1797074855, 1797074857, 0, 0, 0] {
+            write_u64(w, n).unwrap();
+        }
+        let mut c = scripted(r, 38);
+        let results = c
+            .build_paths(&[DerivedPath::Built {
+                drv: DrvPath::parse(PATCHED_DRV).unwrap(),
+                outputs: [OutputName::new("out").unwrap()].into(),
+            }])
+            .unwrap();
+        assert_eq!(
+            results[0].reported,
+            Some(usage::Reported {
+                cpu: Duration::from_micros(326_773 + 498_495),
+                peak_mem: Some(202_735_616),
+                disk: Some(usage::Disk {
+                    bytes: 52_428_800,
+                    ops: 13,
+                }),
+            })
+        );
+        // and so the job's Usage says the daemon measured all three
+        let u = usage::best(None, results[0].reported, None);
+        assert_eq!(u.source(), "daemon");
+        assert_eq!(u.peak_mem(), Some(202_735_616));
+        assert_eq!((u.io_bytes(), u.io_ops()), (Some(52_428_800), Some(13)));
     }
 
     #[test]

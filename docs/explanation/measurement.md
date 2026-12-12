@@ -205,16 +205,17 @@ daemon on another machine has no such fallback.
 
 Which source a job's numbers came from is its `Usage`
 (`src/worker/usage.rs`): `Cgroup` (all four, a local chroot store),
-`Cpu` from the `Daemon` or from `Reaped` children, or `Unmeasured`. A
-field no source reached is absent, so "not measured" cannot be read as a
-zero. `--trace` writes it as `measured_by`.
+`Daemon` (the build's own cgroup as the daemon reports it: CPU, and memory
+and disk where the daemon has them, below), `Reaped` children (CPU only),
+or `Unmeasured`. A field no source reached is absent, so "not measured"
+cannot be read as a zero. `--trace` writes it as `measured_by`.
 
 ## Memory and disk on another machine
 
-There is no exact source for these yet. The build's cgroup on the host has
-`memory.peak` and `io.stat`, readable by any user while it exists, but Nix
-removes it when the build ends, before it replies, and reads only
-`cpu.stat` on the way (`linux::destroyCgroup`). A reader on the side (a
+The build's cgroup on the host has `memory.peak` and `io.stat`, readable
+by any user while it exists, but Nix removes it when the build ends, before
+it replies, and stock Nix reads only `cpu.stat` on the way
+(`linux::destroyCgroup`). A reader on the side (a
 second ssh, the load sampler, or `QueryActiveBuilds`, which reports each
 running build's resident memory) can only sample the cgroup while the
 build runs. The last sample misses the final interval, and a sampled peak
@@ -225,12 +226,37 @@ packs builds that then run out of memory. The host's
 but every concurrent build on the host adds to it, so it says nothing
 about one job.
 
-The sound fix is in Nix: have `destroyCgroup` read `memory.peak` and
-`io.stat` next to `cpu.stat`, and put them in `BuildResult` and its
-`nix.build.result` JSON. They would then arrive the same way the CPU time
-does. Until then a remote job's memory and disk are `Unmeasured`, and its
-estimates come from the priors or a local chroot store's record of the
-same build.
+So the fix is in Nix. nixconf carries a patch on its nix-src pin
+(`.tack/patches/nix-src/`, not upstream yet) that has `getCgroupStats` read
+`memory.peak` and `io.stat` next to `cpu.stat`. They go into `BuildResult`,
+and so into the logged `nix.build.result`, as
+`"memoryPeak": <bytes>` and `"blockIo": {"readBytes", "writeBytes",
+"readOps", "writeOps"}`, every device summed. The wire format is
+unchanged; they arrive the same way the CPU time does
+(`worker::Built::parse`), and `Usage::Daemon` carries them. In nix-src's
+cgroups VM test, a build that holds 200 MB and writes 50 MB with fsync
+logs `memoryPeak` 202,735,616 and `writeBytes` 52,428,800 in 13
+operations, read by a client through the daemon.
+
+Each one is there only if the daemon enabled that controller for its
+builds' cgroups, which it does at startup and only if its service cgroup
+is then free of processes. luna's daemon was not after its 2026-12-10
+restart: workers of the older daemon were still in it (the unit has
+`KillMode=process`), the daemon logged "could not enable cgroup
+controllers", and its builds' cgroups have `cpu.stat` and nothing else.
+Callisto's have `cpu io memory pids`. A field the daemon did not report
+stays absent, and such a job's memory and disk come from the priors or
+a local chroot store's record of the same build, as they did for every
+remote job before.
+
+Two differences from triskaidekaphile's own cgroup. The build's cgroup is
+new for the build, so its `memory.peak` is already the build's own,
+without a rise to subtract; and it holds the builder only, not the daemon
+worker. `io.stat` is block-layer IO, so writes still dirty in the page
+cache when the build ends are not counted (written back later, they are
+charged to a cgroup that is gone). Both count tmpfs pages the build
+wrote as memory, which is what deciding whether a build's scratch
+directory fits in RAM needs.
 
 CPU time divided by wall time is the build's average parallelism. That is
 what its CPU request is learned from. The two are kept together
