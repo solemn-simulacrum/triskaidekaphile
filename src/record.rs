@@ -158,17 +158,17 @@ pub struct ExecutorRecord {
 impl ExecutorRecord {
     pub fn of(e: &Executor) -> ExecutorRecord {
         ExecutorRecord {
-            name: e.name.clone(),
-            host: e.host.clone(),
-            cap: e.cap.into(),
-            physical_cores: e.physical_cores,
-            speed: e.speed,
-            role: match e.role {
+            name: e.profile.name.clone(),
+            host: e.profile.host.clone(),
+            cap: e.profile.cap.into(),
+            physical_cores: e.profile.physical_cores,
+            speed: e.profile.speed,
+            role: match e.profile.role {
                 Role::Dedicated => "dedicated",
                 Role::Spare => "spare",
             },
-            systems: e.platform.systems.iter().cloned().collect(),
-            features: e.platform.features.iter().cloned().collect(),
+            systems: e.profile.platform.systems.iter().cloned().collect(),
+            features: e.profile.platform.features.iter().cloned().collect(),
             reached: e.reached,
             watched: e.watch.is_some(),
         }

@@ -156,7 +156,7 @@ pub fn stage(
     // A remote executor fetches from the caches what they have, rather than
     // receive it from here: across the internet, home's upload is the
     // slowest link there is. A store on this machine is faster to copy into.
-    let ask_caches = dest.host != "local" && src.caches.is_some_and(|c| c.askable());
+    let ask_caches = dest.profile.host != "local" && src.caches.is_some_and(|c| c.askable());
     let mut to_copy: BTreeMap<StorePath, (Holder, PathInfo)> = BTreeMap::new();
     // what the destination could not substitute after all: copied instead
     let mut no_sub: BTreeSet<StorePath> = BTreeSet::new();
@@ -244,8 +244,13 @@ pub fn stage(
             .map(|p| (p.clone(), to_copy[p].1.clone()))
             .collect();
         let mut from = src.conn_to(holder).map_err(err)?;
-        from.copy_many_to(&mut c, &items)
-            .map_err(|e| format!("copying {} paths to {}: {e}", items.len(), dest.name))?;
+        from.copy_many_to(&mut c, &items).map_err(|e| {
+            format!(
+                "copying {} paths to {}: {e}",
+                items.len(),
+                dest.profile.name
+            )
+        })?;
         src.give_back(holder, from);
         stats.copied += items.len();
         stats.copied_bytes += items.iter().map(|(_, i)| i.nar_size).sum::<u64>();

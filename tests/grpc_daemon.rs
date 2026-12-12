@@ -281,7 +281,7 @@ fn burst(e: &Executor) -> (Duration, usize) {
 fn an_executor_over_grpc() {
     let _ = grpc_or_skip!();
     let e = executor(&std::env::var("TRISKAIDEKAPHILE_TEST_GRPC").unwrap());
-    assert!(e.host.starts_with("ssh:"));
+    assert!(e.profile.host.starts_with("ssh:"));
     assert_eq!(burst(&e).1, 20);
 }
 

@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::cost::{Estimate, Lane, Resources, Source};
-use crate::executor::Executor;
+use crate::executor::{Executor, Profile};
 use crate::history::{History, JobKind, Measured, Subject};
 use crate::place::{NodeInputs, Placer, Running};
 use crate::plan::{Class, NodeId, Plan, Via};
@@ -219,7 +219,7 @@ fn lose(
     eprintln!(
         "[{:7.1}s] {} stopped answering; {} finished jobs to run again, and it joins again when it answers",
         t0.elapsed().as_secs_f64(),
-        executors[e.ix()].name,
+        executors[e.ix()].profile.name,
         reopen.len()
     );
     sched.reopen(&reopen);
@@ -354,7 +354,7 @@ fn trace_entry(
         name: n.class.name().to_string(),
         pname: n.pname.clone(),
         class: n.class.label(),
-        executor: exec.name.clone(),
+        executor: exec.profile.name.clone(),
         on: d.on.ix(),
         start_s: d.started.as_secs_f64(),
         end_s: d.ended.as_secs_f64(),
@@ -633,7 +633,10 @@ fn survey(
         });
         match valid {
             Ok(v) => holdings.lock().expect("holdings").mark(id, v),
-            Err(err) => eprintln!("triskaidekaphile: asking {} what it holds: {err}", e.name),
+            Err(err) => eprintln!(
+                "triskaidekaphile: asking {} what it holds: {err}",
+                e.profile.name
+            ),
         }
     }
 }
@@ -654,13 +657,13 @@ impl Driver<'_> {
             mut feed,
         } = self;
         let prefetch = prefetch.as_ref();
-        let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
+        let caps: Vec<_> = executors.iter().map(|e| e.profile.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
         // planned for from memory: up if its opening handshake has
         // answered by now, else away until it does
         for (i, e) in executors.iter().enumerate().filter(|(_, e)| !e.reached) {
             match e.answered() {
-                Some(a) => eprintln!("executor {} answers{}", e.name, a.hello),
+                Some(a) => eprintln!("executor {} answers{}", e.profile.name, a.hello),
                 None => sched.lose(ExecutorId::from_ix(i)),
             }
         }
@@ -678,14 +681,8 @@ impl Driver<'_> {
         let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
         let home = ExecutorId::from_ix(0);
         let mut estimates = estimates;
-        let links: Vec<crate::cost::Seat> = executors
-            .iter()
-            .map(|e| crate::cost::Seat {
-                host: &e.host,
-                cap: e.cap,
-                speed: e.speed,
-            })
-            .collect();
+        let profiles: Vec<Profile> = executors.iter().map(|e| e.profile.clone()).collect();
+        let links: Vec<crate::cost::Seat> = profiles.iter().map(Profile::seat).collect();
 
         if executors.len() > 1 {
             let all: BTreeSet<StorePath> = (0..plan.nodes.len())
@@ -828,12 +825,12 @@ impl Driver<'_> {
                     // one only slow to answer the opening handshake never
                     // went anywhere
                     if answer.came_back {
-                        report.joined.push(e.name.clone());
+                        report.joined.push(e.profile.name.clone());
                     }
                     eprintln!(
                         "[{:7.1}s] {} answers{}; it takes work",
                         t0.elapsed().as_secs_f64(),
-                        e.name,
+                        e.profile.name,
                         answer.hello
                     );
                 }
@@ -888,7 +885,7 @@ impl Driver<'_> {
                             "[{:7.1}s] nah   {} on {}: its owner wants it back; {}",
                             t0.elapsed().as_secs_f64(),
                             plan.node(node).class.name(),
-                            e.name,
+                            e.profile.name,
                             if elsewhere {
                                 "its other runs go on"
                             } else {
@@ -918,8 +915,10 @@ impl Driver<'_> {
                             .iter()
                             .filter_map(|l| {
                                 let r = sched.runs(node).iter().find(|r| r.on == l.on)?;
-                                let expected =
-                                    r.est.duration.mul_f64(executors[l.on.ix()].speed * l.crowd);
+                                let expected = r
+                                    .est
+                                    .duration
+                                    .mul_f64(executors[l.on.ix()].profile.speed * l.crowd);
                                 Some(remaining(now.saturating_sub(l.started), expected))
                             })
                             .min();
@@ -968,7 +967,7 @@ impl Driver<'_> {
                 let est = |n: NodeId, e: ExecutorId| estimates[e.ix()][n.ix()];
                 let placer = Placer {
                     plan,
-                    executors,
+                    executors: &profiles,
                     history,
                     estimate: &est,
                     inputs: &inputs,
@@ -1028,6 +1027,7 @@ impl Driver<'_> {
                                 !here.contains(&v.id)
                                     && v.health == Health::Up
                                     && executors[v.id.ix()]
+                                        .profile
                                         .platform
                                         .can_build(&n.system, &n.features)
                             })
@@ -1050,7 +1050,7 @@ impl Driver<'_> {
                             now.as_secs_f64(),
                             if hedge { "hedge" } else { "race " },
                             n.class.name(),
-                            executors[on.ix()].name,
+                            executors[on.ix()].profile.name,
                             best.as_secs_f64(),
                             t.total().as_secs_f64()
                         );
@@ -1086,12 +1086,12 @@ impl Driver<'_> {
                 for (Admission { node, on, est }, raced) in launches {
                     let exec = &executors[on.ix()];
                     let n = plan.node(node);
-                    let cores = if exec.is_spare() {
+                    let cores = if exec.profile.is_spare() {
                         // the owner's cores are not the build's to take
                         est.charge.cpu_milli.div_ceil(1000).max(1)
                     } else {
                         // the limit is the machine, the charge is the request
-                        exec.cap.cpu_milli / 1000
+                        exec.profile.cap.cpu_milli / 1000
                     };
                     let mut opts = Options {
                         cores: u64::from(cores),
@@ -1137,19 +1137,21 @@ impl Driver<'_> {
                             t0.elapsed().as_secs_f64(),
                             if raced { "race" } else { n.class.label() },
                             n.class.name(),
-                            exec.name
+                            exec.profile.name
                         );
                     }
                     // in this host's seconds, as the placer's wait terms are
-                    let speed = exec.speed;
+                    let speed = exec.profile.speed;
                     running[on.ix()].insert(
                         node,
                         (t0.elapsed() + est.duration.mul_f64(speed), est.charge),
                     );
                     let ticket = next_ticket;
                     next_ticket += 1;
-                    let crowd =
-                        crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
+                    let crowd = crate::place::crowding(
+                        &exec.profile,
+                        sched.executors()[on.ix()].used.cpu_milli,
+                    );
                     log.borrow_mut().push(
                         t0.elapsed(),
                         What::Start {
@@ -1227,8 +1229,10 @@ impl Driver<'_> {
                 };
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];
-                let crowd_end =
-                    crate::place::crowding(exec, sched.executors()[d.on.ix()].used.cpu_milli);
+                let crowd_end = crate::place::crowding(
+                    &exec.profile,
+                    sched.executors()[d.on.ix()].used.cpu_milli,
+                );
                 let ended = |e: Ending| What::Ended {
                     node: d.node.0,
                     on: d.on.ix(),
@@ -1257,7 +1261,7 @@ impl Driver<'_> {
                         d.ended.as_secs_f64(),
                         n.class.label(),
                         n.class.name(),
-                        exec.name,
+                        exec.profile.name,
                         e.message().lines().next().unwrap_or("")
                     );
                     log.borrow_mut().push(d.ended, ended(Ending::Dropped));
@@ -1277,7 +1281,7 @@ impl Driver<'_> {
                                     reopened: reopened.iter().map(|n| n.0).collect(),
                                 },
                             );
-                            report.lost.push(executors[e.ix()].name.clone());
+                            report.lost.push(executors[e.ix()].profile.name.clone());
                         }
                     }
                     continue;
@@ -1300,8 +1304,8 @@ impl Driver<'_> {
                         "[{:7.1}s] stop  {} on {}: it finished first on {}",
                         d.ended.as_secs_f64(),
                         n.class.name(),
-                        executors[o.on.ix()].name,
-                        exec.name
+                        executors[o.on.ix()].profile.name,
+                        exec.profile.name
                     );
                     won_by_race |= d.raced;
                 }
@@ -1315,7 +1319,7 @@ impl Driver<'_> {
                         d.ended.as_secs_f64(),
                         n.class.label(),
                         n.class.name(),
-                        exec.name,
+                        exec.profile.name,
                         why.lines().next().unwrap_or("")
                     );
                     for e in find_lost(executors, &sched) {
@@ -1328,7 +1332,7 @@ impl Driver<'_> {
                                 reopened: reopened.iter().map(|n| n.0).collect(),
                             },
                         );
-                        report.lost.push(executors[e.ix()].name.clone());
+                        report.lost.push(executors[e.ix()].profile.name.clone());
                     }
                     if attempts[d.node.ix()] < MAX_ATTEMPTS {
                         log.borrow_mut().push(
@@ -1351,7 +1355,7 @@ impl Driver<'_> {
                 finished += 1;
                 if d.staged.copied_bytes > 0 {
                     history.record_substitute(
-                        &format!("copy:{}", exec.host),
+                        &format!("copy:{}", exec.profile.host),
                         d.staged.copied_bytes,
                         d.staged.took,
                     );
@@ -1365,7 +1369,7 @@ impl Driver<'_> {
                         match (&n.class, job_kind(&n.class)) {
                             (Class::Prefetch { .. }, _) => {
                                 if let Ran::Prefetched { bytes } = used {
-                                    history.record_substitute(&exec.host, *bytes, wall);
+                                    history.record_substitute(&exec.profile.host, *bytes, wall);
                                 }
                             }
                             (
@@ -1380,13 +1384,15 @@ impl Driver<'_> {
                                 // an import from the cache says nothing
                                 // about the link
                                 match via {
-                                    Via::Upstream => {
-                                        history.record_substitute(&exec.host, *download_bytes, wall)
-                                    }
+                                    Via::Upstream => history.record_substitute(
+                                        &exec.profile.host,
+                                        *download_bytes,
+                                        wall,
+                                    ),
                                     // how fast this host unpacks, for the
                                     // next prefetch-or-stream choice
                                     Via::Cache => history.record_substitute(
-                                        &format!("unpack:{}", exec.host),
+                                        &format!("unpack:{}", exec.profile.host),
                                         *nar_bytes,
                                         wall,
                                     ),
@@ -1404,7 +1410,7 @@ impl Driver<'_> {
                                 // job cost whatever the machine it last ran on
                                 // was: luna at 800 MHz, or Callisto at three
                                 // times that.
-                                let speed = exec.speed;
+                                let speed = exec.profile.speed;
                                 let subject = Subject {
                                     kind,
                                     system: &n.system,
@@ -1421,7 +1427,7 @@ impl Driver<'_> {
                                 );
                                 history.record_job_on(
                                     &subject,
-                                    &exec.host,
+                                    &exec.profile.host,
                                     &Measured {
                                         wall: built,
                                         usage: used.usage(),
@@ -1438,7 +1444,7 @@ impl Driver<'_> {
                                     let expected = d.est.duration.mul_f64(speed * d.crowd);
                                     if expected >= Duration::from_secs(5) {
                                         history.record_overrun(
-                                            &exec.host,
+                                            &exec.profile.host,
                                             wall.saturating_sub(d.staged.took).as_secs_f64()
                                                 / expected.as_secs_f64(),
                                         );
@@ -1510,7 +1516,7 @@ impl Driver<'_> {
                             d.ended.as_secs_f64(),
                             n.class.label(),
                             n.class.name(),
-                            exec.name,
+                            exec.profile.name,
                             e.message()
                         );
                         report

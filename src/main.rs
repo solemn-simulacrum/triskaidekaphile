@@ -198,8 +198,8 @@ fn executor_for(
         machine.capacity(net_slots, disk_iops),
         machine.platform.clone(),
     );
-    e.speed = machine.speed();
-    e.physical_cores = machine.physical_cores;
+    e.profile.speed = machine.speed();
+    e.profile.physical_cores = machine.physical_cores;
     Ok(e)
 }
 
@@ -362,7 +362,7 @@ fn watched(mut e: Executor, url: &str, spare: bool) -> Result<Executor, String> 
         None => {}
     }
     if spare {
-        e.role = executor::Role::Spare;
+        e.profile.role = executor::Role::Spare;
     }
     Ok(e)
 }
@@ -598,18 +598,19 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     let executors = open_executors(&args)?;
     let local = open_executor("daemon", args.net_slots, args.disk_iops)?;
     for e in &executors {
-        let c = e.cap;
+        let c = e.profile.cap;
         eprintln!(
             "executor {}{}: {} threads on {} cores at speed {:.2}, {} MiB, {} net slots, {} disk ops/s, {}{}",
-            e.name,
-            if e.is_spare() { " (spare)" } else { "" },
+            e.profile.name,
+            if e.profile.is_spare() { " (spare)" } else { "" },
             c.cpu_milli / 1000,
-            e.physical_cores,
-            e.speed,
+            e.profile.physical_cores,
+            e.profile.speed,
             c.mem_mb,
             c.net_slots,
             c.disk_iops,
-            e.platform
+            e.profile
+                .platform
                 .systems
                 .iter()
                 .cloned()
@@ -644,7 +645,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     let mut drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
     let read = t.elapsed();
     // a home on this machine substitutes from this machine's nix.conf
-    let subs = (executors[0].host == "local")
+    let subs = (executors[0].profile.host == "local")
         .then(|| triskaidekaphile::prefetch::daemon_substituters(&agent))
         .flatten();
     let caches = triskaidekaphile::prefetch::Caches::new(
@@ -664,7 +665,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     eprintln!(
         "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
         drvs.len(),
-        executors[0].name,
+        executors[0].profile.name,
         t.elapsed().as_secs_f64(),
         read.as_secs_f64(),
         (t.elapsed() - read).as_secs_f64()
@@ -674,11 +675,11 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     // must be on this machine
     let mut nar_cache = None;
     let mut infos = BTreeMap::new();
-    if args.prefetch && executors[0].host == "local" {
+    if args.prefetch && executors[0].profile.host == "local" {
         let t = std::time::Instant::now();
         let home = &executors[0];
-        let down = cost::download_rate(&history, &home.host);
-        let unpack = cost::unpack_rate(&history, &home.host, home.cap);
+        let down = cost::download_rate(&history, &home.profile.host);
+        let unpack = cost::unpack_rate(&history, &home.profile.host, home.profile.cap);
         // decide on the sizes the daemon reported, which are the narinfos'
         // FileSize, and only then ask for the narinfos of what was chosen:
         // when nothing is worth it, the run pays nothing
@@ -726,14 +727,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         }
     }
 
-    let links: Vec<cost::Seat> = executors
-        .iter()
-        .map(|e| cost::Seat {
-            host: &e.host,
-            cap: e.cap,
-            speed: e.speed,
-        })
-        .collect();
+    let links: Vec<cost::Seat> = executors.iter().map(|e| e.profile.seat()).collect();
     let estimates: Vec<Vec<Estimate>> = cost::estimate_all(&plan, &history, &links);
     let rank = cost::ranks(&plan, |n| estimates[0][n.ix()].duration);
 
@@ -750,7 +744,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         .filter(|n| {
             !executors
                 .iter()
-                .any(|e| e.platform.can_build(&n.system, &n.features))
+                .any(|e| e.profile.platform.can_build(&n.system, &n.features))
         })
         .map(|n| format!("{} ({})", n.class.name(), n.system))
         .collect();
@@ -796,7 +790,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         match held {
             Ok(c) => roots.push(c),
             Err(err) if i == 0 => return Err(err.to_string()),
-            Err(err) => eprintln!("triskaidekaphile: temp roots on {}: {err}", e.name),
+            Err(err) => eprintln!("triskaidekaphile: temp roots on {}: {err}", e.profile.name),
         }
     }
 
@@ -844,7 +838,7 @@ fn stream_main(
     history_read: Option<&triskaidekaphile::record::HistoryRead>,
     agent: &ureq::Agent,
 ) -> Result<ExitCode, String> {
-    let subs = (executors[0].host == "local")
+    let subs = (executors[0].profile.host == "local")
         .then(|| triskaidekaphile::prefetch::daemon_substituters(agent))
         .flatten();
     let caches = triskaidekaphile::prefetch::Caches::new(
@@ -852,14 +846,7 @@ fn stream_main(
         agent,
         triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
     );
-    let links: Vec<cost::Seat> = executors
-        .iter()
-        .map(|e| cost::Seat {
-            host: &e.host,
-            cap: e.cap,
-            speed: e.speed,
-        })
-        .collect();
+    let links: Vec<cost::Seat> = executors.iter().map(|e| e.profile.seat()).collect();
     let mut plan = Plan::default();
     let mut drvs = BTreeMap::new();
     let estimates = cost::estimate_all(&plan, history, &links);
@@ -1016,7 +1003,7 @@ fn finish(
             ended: std::time::SystemTime::now(),
             executors: executors
                 .iter()
-                .map(|e| (e.name.clone(), e.reached))
+                .map(|e| (e.profile.name.clone(), e.reached))
                 .collect(),
             planned: plan.nodes.len(),
             history: history_read,
