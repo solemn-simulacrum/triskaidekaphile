@@ -15,6 +15,7 @@ pub mod active;
 pub mod cgroup;
 pub mod grpc;
 pub mod procfs;
+pub mod usage;
 pub mod wire;
 
 use std::collections::VecDeque;

@@ -188,6 +188,12 @@ daemon. Over the socket, triskaidekaphile serialises its own connects and
 takes the one new `nix-daemon` process that appears as its worker. A
 daemon on another machine has no such fallback.
 
+Which source a job's numbers came from is its `Usage`
+(`src/worker/usage.rs`): `Cgroup` (all four, a local chroot store),
+`Cpu` from the `Daemon` or from `Reaped` children, or `Unmeasured`. A
+field no source reached is absent, so "not measured" cannot be read as a
+zero. `--trace` writes it as `measured_by`.
+
 ## Memory and disk on another machine
 
 There is no exact source for these yet. The build's cgroup on the host has

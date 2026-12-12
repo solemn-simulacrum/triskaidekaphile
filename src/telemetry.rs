@@ -478,6 +478,7 @@ mod tests {
             peak_mem_mb: None,
             io_mb: None,
             io_ops: None,
+            measured_by: Some("daemon"),
             charge_cpu_milli: 1000,
             charge_mem_mb: 100,
             expected_s: 2.0,
