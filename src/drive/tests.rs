@@ -16,7 +16,6 @@ use crate::plan::Node;
 use crate::store::drv::Outputs;
 use crate::store::path::OutputName;
 use crate::store::shape::Shape;
-use crate::worker::usage::CpuSource;
 
 #[derive(Clone, Copy)]
 enum K {
@@ -212,10 +211,7 @@ impl World for Scripted<'_> {
         let m = &self.machines[e];
         let (_, _, _, base, par) = self.spec[l.node.ix()];
         let mut end = self.now + secs(base * self.profiles[e].speed * m.slow);
-        let mut result = Ok(Ran::Daemon(Usage::Cpu {
-            cpu: secs(base * par),
-            by: CpuSource::Daemon,
-        }));
+        let mut result = Ok(Ran::Daemon(Usage::daemon_cpu(secs(base * par))));
         if self.spec[l.node.ix()].0.starts_with("broken") {
             result = Err(JobError::Failed("builder failed".into()));
         }
