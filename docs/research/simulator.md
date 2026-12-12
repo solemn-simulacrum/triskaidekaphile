@@ -1,6 +1,6 @@
 # A replay simulator
 
-*2026-12-12, design. Steps 1-4 are in `src/`: "Run record v2" and the "As built" sections say where they differ from it.*
+*2026-12-12, design. Steps 1-5 are in `src/`: "Run record v2" and the "As built" sections say where they differ from it.*
 
 This design runs the real scheduling code against a virtual clock and
 modelled machines, from recorded runs, in seconds. The bench then only has
@@ -579,6 +579,117 @@ noisy, history-driven), `full1` and `full2` (three machines, steady, against
 a steady Nix), and `three6` (three machines with the deployed pool for
 Nix). `update-*` and `precompile-*` are not used until the disk model
 exists.
+
+### As built (step 5): gate 2 does not hold on these sets
+
+`SimWorld` (`src/sim/world.rs`) is a `drive::World` over the executor
+model. `drive::run`, which `build` also runs, makes every decision. The
+world adds noise drawn per (seed, job, machine, copy), a reading every 5 s
+per watched machine (owner 0, builds' parallelism up to the threads), and
+staging at the recorded medians. Every store already holds what the plan
+does not build. `triskaidekaphile sim gates` prints every gate, and
+`triskaidekaphile sim SET` prints one set's rounds. 50 seeds of all five
+sets take 35 s. In `cargo test`, `replays_land_near_every_recorded_round`
+replays mixed-1, two1 and full2 in 4 s, unoptimised. It fails if a launch
+is lost between the decisions and the world, and it fails if
+`HEDGE_SHARE` moves to 0.5.
+
+None of these rounds kept the history it started from, so the replay
+rebuilds it. It runs each set in order from an empty history: the warm-up,
+then every round up to the judged one, each learning into the history the
+next reads. The truth leaves the judged round out. The noise σ is each
+job's own where it has four held-out residuals or more, else the set's.
+`mixed-1` needs this: its builds of 300 s or more vary by σ 0.025, and its
+Go and npm builds under 100 s by about 0.8. The wide sets' σ is about 0.08
+at every length.
+
+50 seeds a round:
+
+| set | median round, off (bound) | worst round (25%) | real within p5-p95 | builds ±2 | its own schedule |
+|---|---|---|---|---|---|
+| `mixed-1` | r1, 15.6% (5%): fails | 16.3% | 2 of 3 | 2 of 3 | +1.5 to +4.9% |
+| `two1` | r3, 1.5% (10%) | 20.2% | 1 of 5 | 3 of 5 | +1.4 to +8.1% |
+| `full1` | r3, 5.0% (10%) | 12.1% | 5 of 5 | 0 of 5 | +2.5 to +43.2% |
+| `full2` | r1, 2.2% (10%) | 10.7% | 4 of 5 | 2 of 5 | +1.1 to +27.4% |
+| `three6` | r4, 4.0% (10%) | 15.6% | 4 of 5 | 1 of 5 | +1.3 to +9.5% |
+
+So the median and worst-round bounds hold on the four wide sets. Gate 2
+fails on four counts:
+
+- the 5% on `mixed-1`;
+- 16 of 23 rounds within p5-p95, against 80%;
+- builds per machine within ±2 in 8 of 23 rounds;
+- the trend. Replaying `two1` in order with one truth and r1's
+  machines, r1-r2 come out at a median 189.6 s and r4-r5 at 180.2 s
+  (real 160.5 and 214.1). r4-r5 are slower in 26% of seeds.
+
+"Its own schedule" is `open::follow`: the round's own decisions on the
+model. Each run goes on its recorded machine, starts its recorded gap
+after its inputs' simulated ends, and a losing copy stops when its job's
+winner ends. Only the model's times change. It reproduces `mixed-1`
+within 5% and `two1`'s slow r4 and r5 within 8%. Where the closed loop is
+16% off on those rounds, the model is not what differs. The decisions are.
+The `full1` r4 and `full2` r1 outliers have critical chains through jobs
+that one machine timed only once or twice.
+
+The decisions differ because none of these rounds ran today's code. The
+sets ran 10 and 11 December. Since then, crowding starts at 1.5 charged
+cores per physical core instead of 1 (`a19f5b3`), a build's cpu request
+on an ssh host comes from a host that measured it (`70666d4`), and cpu is
+divided by the walls that measured it (`8252274`). The warm-ups show it. Each
+started from an empty history for real as well, with the same 27 builds,
+so their first rounds are comparable to the log:
+
+| set | placed | same machine | same `run` terms |
+|---|---|---|---|
+| `two1` | 19 | 13 | 4 |
+| `full1` | 19 | 11 | 7 |
+| `full2` | 19 | 13 | 6 |
+| `three6` | 19 | 13 | 6 |
+
+"Same" here allows for the header's speed, which is printed to two
+decimals. Every term matches until a machine's crowding starts. In the
+log, saturn's `run` term rises from its 9th build (23.3 s, then 26.2 =
+9/8 of it); in the sim, from its 13th. The order differs only among jobs
+tied on rank, which the real run broke by drv path and a fresh salt
+reshuffles. `mixed-1`'s warm-up also built one-time dependencies, so its
+plan is not the replayed one.
+
+`two1`'s slide was its decisions. In r4 and r5 the old code put ncurses
+on Callisto beside a crowd whose parallelism-weighted load was 1.8x and
+2.9x Callisto's physical cores. Its solo time there fits at 64-72 s, the
+same as on luna. Today's decisions crowd it less, so no slide appears,
+and the history that differs is not the cause. That is consistent with
+the NOTES ("not the number of builds beside it") only if the builds beside
+it were heavier than their count, which the cgroup parallelism says they
+were.
+
+What gate 2 needs is in step 0: a set run by today's code with each
+round's history copied before it, as `bench/pool.sh` would after a
+two-line change. Without one, gate 2 can only be failed by the code's own
+changes, and the replay can't say whether the seam is exact. The
+record-following replay and the warm-ups' first rounds are what these
+sets can check, and both point at the decisions, not the model.
+
+Steps 6 and 7 go on regardless of the doc's rule that a failing gate stops
+what comes after it. Nix's policy shares only the executor model (gate 1)
+with triskaidekaphile, not the decisions. Question 1's answer is
+reported with this gate's state beside it.
+
+**A triskaidekaphile bug the replay found.** `store/drv.rs` reads
+`enableParallelBuilding`, `preferLocalBuild`, `requiredSystemFeatures`,
+`allowSubstitutes`, `pname` and `version` from the derivation's
+environment only. A structured-attrs derivation keeps them in `__json`,
+so for it they are all unset. In the wide bench, 25 of the 27 builds use
+structured attrs. 19 of them set `enableParallelBuilding` and were
+charged as serial builds: the warm-ups' "1.0 cores" for ncurses, whose
+`.drv` has `"enableParallelBuilding":true` inside `__json`. 283 of the
+wide closure's 778 derivations use structured attrs. A
+`requiredSystemFeatures` that is lost lets a `kvm` or `big-parallel` build
+be placed on a machine without the feature. The DAG files keep both views
+(`attrs` as triskaidekaphile reads them, `attrs.*.nix` as Nix does), and
+the replay uses triskaidekaphile's, since that is what the recorded runs
+did.
 
 ## Nix as a baseline
 

@@ -31,8 +31,13 @@
   },
   "caddy-cloudflare-2.11.7": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "cockatrice-2026-10-25-Release-3.1.2": {
    "prefer_local": false,
@@ -45,9 +50,14 @@
    "features": []
   },
   "fluxer-2026.1129.234430": {
-   "prefer_local": true,
-   "parallel": true,
-   "features": []
+   "prefer_local": false,
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": true,
+    "parallel": true,
+    "features": []
+   }
   },
   "pi-coding-agent-1.8.0": {
    "prefer_local": false,

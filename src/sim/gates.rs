@@ -3,8 +3,9 @@
 
 use std::fmt;
 
+use super::closed;
 use super::open::{self, Prediction};
-use super::set::Set;
+use super::set::{Round, Set};
 
 /// The wide sets of 10 December with three rounds or more, as
 /// `fit_contention.py '2026-12-1*-wide-*'` takes them.
@@ -123,12 +124,167 @@ pub fn check_gate1() -> Result<Vec<(Gate1, Spread, bool)>, String> {
         .collect()
 }
 
+/// Gate 2 for one set: each round replayed `seeds` times with the real
+/// decisions (`closed::judge`).
+pub struct Gate2 {
+    pub set: String,
+    pub judged: Vec<closed::Judged>,
+    /// How far the median round's sim median may be from it.
+    pub median_bound: f64,
+    pub first: Option<closed::FirstRound>,
+}
+
+/// A single round may be off by this much.
+pub const ROUND_BOUND: f64 = 0.25;
+/// This share of rounds falls within the sim's 5th to 95th percentile.
+pub const WITHIN_SHARE: f64 = 0.8;
+/// Builds per executor, either way.
+pub const BUILDS_BOUND: f64 = 2.0;
+
+/// The sets gate 2 uses, and the bound on each one's median round:
+/// mixed-1's makespan is its two long builds, which gate 1 covers.
+pub fn gate2_sets() -> Vec<(&'static str, f64)> {
+    vec![
+        ("2026-12-11-mixed-1", 0.05),
+        ("2026-12-10-wide-two1", 0.10),
+        ("2026-12-10-wide-full1", 0.10),
+        ("2026-12-10-wide-full2", 0.10),
+        ("2026-12-10-wide-three6", 0.10),
+    ]
+}
+
+impl Gate2 {
+    pub fn run(name: &str, median_bound: f64, seeds: u64) -> Result<Gate2, String> {
+        let set = Set::load(name)?;
+        Ok(Gate2 {
+            set: name.to_string(),
+            judged: closed::judge(&set, seeds),
+            median_bound,
+            first: closed::warmup_first_round(&set),
+        })
+    }
+
+    /// The round whose real makespan is the set's median.
+    pub fn median_round(&self) -> &closed::Judged {
+        let mut v: Vec<&closed::Judged> = self.judged.iter().collect();
+        v.sort_by(|a, b| a.real.total_cmp(&b.real));
+        v[(v.len() - 1) / 2]
+    }
+
+    pub fn median_ok(&self) -> bool {
+        self.median_round().off() <= self.median_bound
+    }
+
+    pub fn worst(&self) -> f64 {
+        self.judged
+            .iter()
+            .map(closed::Judged::off)
+            .fold(0.0, f64::max)
+    }
+
+    pub fn within(&self) -> usize {
+        self.judged.iter().filter(|j| j.within()).count()
+    }
+
+    /// Rounds whose every executor got within `BUILDS_BOUND` of its
+    /// recorded builds.
+    pub fn builds_ok(&self) -> usize {
+        self.judged
+            .iter()
+            .filter(|j| {
+                j.builds()
+                    .iter()
+                    .zip(&j.real_builds)
+                    .all(|(s, &r)| (s - r as f64).abs() <= BUILDS_BOUND)
+            })
+            .count()
+    }
+}
+
+/// Gate 2's last part: `two1` from an empty history, in order, with only
+/// the history differing from round to round. The medians of rounds 1-2
+/// and 4-5, simulated and real.
+pub struct Trend {
+    pub sim_early: f64,
+    pub sim_late: f64,
+    pub real_early: f64,
+    pub real_late: f64,
+    /// Of the seeds, the share whose rounds 4-5 were slower than 1-2.
+    pub slower_share: f64,
+}
+
+pub fn trend(seeds: u64) -> Result<Trend, String> {
+    let set = Set::load("2026-12-10-wide-two1")?;
+    let t = closed::trend(&set, seeds);
+    let at = |r: u32| &t.iter().find(|x| x.0 == Round::Nth(r)).expect("a round").1;
+    let real = |r: u32| {
+        set.runs
+            .iter()
+            .find(|x| x.round == Round::Nth(r))
+            .expect("a round")
+            .makespan
+    };
+    let mean2 = |a: &[f64], b: &[f64]| -> Vec<f64> {
+        a.iter().zip(b).map(|(x, y)| (x + y) / 2.0).collect()
+    };
+    let early = mean2(at(1), at(2));
+    let late = mean2(at(4), at(5));
+    Ok(Trend {
+        sim_early: super::truth::median(&early),
+        sim_late: super::truth::median(&late),
+        real_early: (real(1) + real(2)) / 2.0,
+        real_late: (real(4) + real(5)) / 2.0,
+        slower_share: early.iter().zip(&late).filter(|(e, l)| l > e).count() as f64
+            / early.len().max(1) as f64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// The wide sets' 1,757 builds are the fit script's: the same rounds
     /// (warm-ups included) and the same filter.
+    /// The real decisions replay mixed-1, two1 and full2 against the model
+    /// and land within a quarter of every recorded round, and the wide
+    /// sets' median rounds within gate 2's 10%: a change that breaks the
+    /// seam between the decisions and a world (a launch lost, a clock that
+    /// does not move, a cancel never handed back) fails here. Gate 2 as a
+    /// whole does not hold on these version 1 sets (docs/research/
+    /// simulator.md, "As built (step 5)"); `triskaidekaphile sim gates`
+    /// prints it.
+    #[test]
+    fn replays_land_near_every_recorded_round() {
+        for (name, median_bound) in [
+            ("2026-12-11-mixed-1", ROUND_BOUND),
+            ("2026-12-10-wide-two1", 0.10),
+            ("2026-12-10-wide-full2", 0.10),
+        ] {
+            let g = Gate2::run(name, median_bound, 4).unwrap();
+            for j in &g.judged {
+                assert!(
+                    j.off() <= ROUND_BOUND,
+                    "{name} {}: real {:.1}, sim {:?}",
+                    j.round.tag(),
+                    j.real,
+                    j.sims
+                );
+                let all: usize = j.real_builds.iter().sum();
+                assert!(
+                    j.sim_builds.iter().all(|b| b.iter().sum::<usize>() == all),
+                    "{name} {}: a replay built {:?} of {all}",
+                    j.round.tag(),
+                    j.sim_builds
+                );
+            }
+            assert!(
+                g.median_ok(),
+                "{name}: median round {:.1}% off",
+                100.0 * g.median_round().off()
+            );
+        }
+    }
+
     #[test]
     fn gate1_holds() {
         let groups = check_gate1().unwrap();

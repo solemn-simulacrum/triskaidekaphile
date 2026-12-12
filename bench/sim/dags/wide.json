@@ -51,83 +51,163 @@
  "attrs": {
   "bzip2-1.0.8": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "diffutils-3.12": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "expat-2.10.0": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "file-5.48": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "findutils-4.11.0": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "gmp-with-cxx-6.3.0": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "gnugrep-3.12": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "gnused-4.10": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   },
   "jq-1.8.2": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "libarchive-3.8.10": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "libffi-3.8.0": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "libmpc-1.4.1": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "libpng-apng-1.6.59": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   },
   "libxml2-2.15.4": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "libxslt-1.1.45": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "lua-5.4.9": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   },
   "lz4-1.10.0": {
    "prefer_local": false,
@@ -136,33 +216,63 @@
   },
   "mpfr-4.2.2": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "ncurses-6.6": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "nettle-3.10.2": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "patch-2.8.1": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   },
   "pcre2-10.49": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "readline-8.3p3": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   },
   "triskaidekaphile-wide": {
    "prefer_local": true,
@@ -171,18 +281,33 @@
   },
   "xz-5.8.4": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "zlib-1.4": {
    "prefer_local": false,
-   "parallel": true,
-   "features": []
+   "parallel": false,
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": true,
+    "features": []
+   }
   },
   "zstd-1.5.7": {
    "prefer_local": false,
    "parallel": false,
-   "features": []
+   "features": [],
+   "nix": {
+    "prefer_local": false,
+    "parallel": false,
+    "features": []
+   }
   }
  }
 }

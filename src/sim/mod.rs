@@ -3,8 +3,11 @@
 //! every decision forced (the executor model alone), then with the real
 //! decisions (`crate::drive`) making them.
 
+pub mod cli;
+pub mod closed;
 pub mod gates;
 pub mod model;
 pub mod open;
 pub mod set;
 pub mod truth;
+pub mod world;

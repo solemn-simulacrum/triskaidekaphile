@@ -45,16 +45,23 @@ def dag(expr):
     if len(set(name.values())) != len(name):
         sys.exit("names are not unique: match on something else")
 
-    def attrs(k):
-        # structured attrs keep JSON values; the env keeps strings
-        env = a[k].get("structuredAttrs") or a[k].get("env", {})
-        truthy = lambda v: v not in (None, False, "", "0", 0)
+    def view(env, truthy):
         features = env.get("requiredSystemFeatures") or []
         return {
             "prefer_local": truthy(env.get("preferLocalBuild")),
             "parallel": truthy(env.get("enableParallelBuilding")),
             "features": sorted(features.split() if isinstance(features, str) else features),
         }
+
+    def attrs(k):
+        # What triskaidekaphile reads: the derivation's environment, where a
+        # structured-attrs derivation keeps only `__json` (src/store/drv.rs
+        # does not look inside it). Nix's own view is kept beside it.
+        tk = view(a[k].get("env", {}), lambda v: v == "1")
+        structured = a[k].get("structuredAttrs")
+        if structured is not None:
+            tk["nix"] = view(structured, lambda v: v not in (None, False, "", "0", 0))
+        return tk
 
     return ({name[k]: sorted(name[d] for d in nearest(k)) for k in salted},
             {name[k]: attrs(k) for k in salted})

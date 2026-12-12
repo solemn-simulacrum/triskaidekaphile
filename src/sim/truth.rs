@@ -22,6 +22,9 @@ pub enum Basis {
     Recorded(usize),
     /// Carried from another host's record through the pair fit.
     Fitted,
+    /// Never timed (under 2 s every time): the median of its recorded
+    /// times on any host, contention and all.
+    Untimed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,6 +54,7 @@ pub struct Truth {
     par: BTreeMap<String, f64>,
     stage: BTreeMap<(String, String), Vec<f64>>,
     stage_host: BTreeMap<String, Vec<f64>>,
+    untimed: BTreeMap<String, Vec<f64>>,
     /// Physical cores, by host.
     pub cores: BTreeMap<String, f64>,
     /// σ of the per-run lognormal noise.
@@ -142,6 +146,12 @@ impl Truth {
                         .push(j.stage);
                     t.stage_host.entry(host.clone()).or_default().push(j.stage);
                 }
+                if j.build && j.ended == Ended::Ok {
+                    t.untimed
+                        .entry(j.name.clone())
+                        .or_default()
+                        .push(j.built().max(0.0));
+                }
                 if timed(j) {
                     let solo = j.built() / crowding(r, j, &t.par);
                     t.solo.entry((j.name.clone(), host)).or_default().push(solo);
@@ -194,6 +204,17 @@ impl Truth {
             })
     }
 
+    /// What a run of the job takes on `host`: its solo time, or for a job
+    /// too short to time, what it took.
+    pub fn work(&self, name: &str, host: &str) -> Option<Solo> {
+        self.solo(name, host).or_else(|| {
+            self.untimed.get(name).map(|xs| Solo {
+                secs: median(xs),
+                basis: Basis::Untimed,
+            })
+        })
+    }
+
     pub fn par(&self, name: &str) -> f64 {
         self.par.get(name).copied().unwrap_or(1.0)
     }
@@ -242,11 +263,45 @@ fn fit_pair(pts: &[(f64, f64)]) -> Option<Pair> {
     })
 }
 
-/// σ of the noise: the held-out residuals of the static fit over the set
-/// (each round's builds predicted from the others' solo times and the
-/// round's own recorded contention), as a robust standard deviation.
-pub fn noise(set: &Set) -> f64 {
-    let mut e = Vec::new();
+/// How much a run's time varies about its solo time: σ of a lognormal.
+#[derive(Debug, Clone, Default)]
+pub struct Noise {
+    /// Over every build of the set.
+    pub set: f64,
+    /// A job's own, where it has `OWN_FROM` residuals or more: mixed-1's
+    /// builds of 300 s or more varied by σ 0.025 and its Go and npm builds
+    /// under 100 s by 0.8, so one σ would blur the long builds the set is
+    /// about. The wide sets' σ is about 0.08 at every length.
+    job: BTreeMap<String, f64>,
+}
+
+const OWN_FROM: usize = 4;
+
+/// The median absolute deviation of a normal is 0.6745 σ.
+fn sigma_of(abs_residuals: &[f64]) -> f64 {
+    if abs_residuals.is_empty() {
+        0.0
+    } else {
+        median(abs_residuals) / 0.6745
+    }
+}
+
+impl Noise {
+    pub fn sigma(&self, name: &str) -> f64 {
+        self.job.get(name).copied().unwrap_or(self.set)
+    }
+
+    /// No noise: every run takes its solo time.
+    pub fn none() -> Noise {
+        Noise::default()
+    }
+}
+
+/// The held-out residuals of the static fit over the set (each round's
+/// builds predicted from the others' solo times and the round's own
+/// recorded contention), as robust standard deviations.
+pub fn noise(set: &Set) -> Noise {
+    let mut by_job: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for held in &set.runs {
         let t = Truth::fit(set, Some(held.round));
         for j in held.jobs.iter().filter(|j| timed(j)) {
@@ -256,14 +311,20 @@ pub fn noise(set: &Set) -> f64 {
                 basis: Basis::Recorded(_),
             }) = t.solo(&j.name, host)
             {
-                e.push((secs * crowding(held, j, &t.par) / j.built()).ln().abs());
+                by_job
+                    .entry(j.name.clone())
+                    .or_default()
+                    .push((secs * crowding(held, j, &t.par) / j.built()).ln().abs());
             }
         }
     }
-    // the median absolute deviation of a normal is 0.6745 σ
-    if e.is_empty() {
-        0.0
-    } else {
-        median(&e) / 0.6745
+    let all: Vec<f64> = by_job.values().flatten().copied().collect();
+    Noise {
+        set: sigma_of(&all),
+        job: by_job
+            .into_iter()
+            .filter(|(_, e)| e.len() >= OWN_FROM)
+            .map(|(k, e)| (k, sigma_of(&e)))
+            .collect(),
     }
 }

@@ -83,6 +83,72 @@ pub struct RecordedRun {
     pub makespan: f64,
     /// What started at once, before anything ended: (job, executor).
     pub first_round: Vec<(String, usize)>,
+    /// The first round's placements as the log printed them, in order.
+    pub first_places: Vec<Placed>,
+}
+
+/// One `place` line: where a job went and each machine's `run` term.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    pub name: String,
+    pub on: usize,
+    /// (executor, run seconds as printed), for every machine weighed.
+    pub runs: Vec<(usize, f64)>,
+}
+
+/// `place NAME: local=wait 0.0+ship 0.0+run 33.1 *ssh:HOST=wait …` lines
+/// before the run's first timed line.
+fn first_places(log: &str, profiles: &[Profile]) -> Vec<Placed> {
+    let mut out = Vec::new();
+    for line in log.lines() {
+        if line.starts_with('[') {
+            break;
+        }
+        let Some(rest) = line.strip_prefix("place ") else {
+            continue;
+        };
+        let Some((name, terms)) = rest.split_once(": ") else {
+            continue;
+        };
+        let mut p = Placed {
+            name: name.to_string(),
+            on: usize::MAX,
+            runs: Vec::new(),
+        };
+        // a machine's terms run up to the next `HOST=`; they have spaces
+        let mut split: Vec<String> = Vec::new();
+        for w in terms.split(' ') {
+            match split.last_mut() {
+                Some(t) if !w.contains('=') => {
+                    t.push(' ');
+                    t.push_str(w);
+                }
+                _ => split.push(w.to_string()),
+            }
+        }
+        for t in split.iter().filter(|t| t.contains('=')) {
+            let (host, parts) = t.split_once('=').unwrap_or_default();
+            let chosen = host.starts_with('*');
+            let host = host.trim_start_matches('*');
+            let Some(i) = profiles.iter().position(|e| e.host == host) else {
+                continue;
+            };
+            if chosen {
+                p.on = i;
+            }
+            if let Some(run) = parts
+                .split('+')
+                .find_map(|x| x.strip_prefix("run "))
+                .and_then(|x| x.split(' ').next()?.parse().ok())
+            {
+                p.runs.push((i, run));
+            }
+        }
+        if p.on != usize::MAX {
+            out.push(p);
+        }
+    }
+    out
 }
 
 /// A node of the set's plan.
@@ -451,12 +517,14 @@ impl Set {
             }
             let makespan = jobs.iter().map(|j| j.end).fold(0.0, f64::max);
             let first_round = first_round(&log, &profiles);
+            let first_places = first_places(&log, &profiles);
             runs.push(RecordedRun {
                 round,
                 profiles,
                 jobs,
                 makespan,
                 first_round,
+                first_places,
             });
         }
         runs.sort_by_key(|r| r.round);

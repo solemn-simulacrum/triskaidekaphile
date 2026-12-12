@@ -15,6 +15,7 @@ triskaidekaphile build --store /tmp/chroot /nix/store/…-foo.drv  # or a chroot
 triskaidekaphile build --store daemon --store ssh-ng://host /nix/store/…-foo.drv  # or several
 triskaidekaphile build --store daemon --spare ssh-ng://desktop /nix/store/…-foo.drv  # plus what a desktop has idle
 bench/nix-feed.sh -A hello '<nixpkgs>' | triskaidekaphile stream   # build while it evaluates (experimental)
+triskaidekaphile sim 2026-12-11-mixed-1                        # replay a bench set's rounds against modelled machines
 ```
 
 `stream` takes derivations as the evaluator makes them, one JSON line
