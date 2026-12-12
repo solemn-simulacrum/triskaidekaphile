@@ -1,6 +1,6 @@
 # A replay simulator
 
-*2026-12-12, design. Steps 1-3 are in `src/`: "Run record v2" and "As built" say where they differ from it.*
+*2026-12-12, design. Steps 1-4 are in `src/`: "Run record v2" and the "As built" sections say where they differ from it.*
 
 This design runs the real scheduling code against a virtual clock and
 modelled machines, from recorded runs, in seconds. The bench then only has
@@ -480,6 +480,44 @@ substitutes after their warm-up, and the update and precompile sets are
 bound by luna's root SSD and spinning disk (`update-8` against `update-9`).
 A disk model is phase 2: a shared byte rate per host with its own processor
 sharing, fed by the cgroup `io_bytes` the local records already have.
+
+### As built (step 4)
+
+The model is in `src/sim/`: `set.rs` reads a set's rounds, `truth.rs`
+fits the solo times, `model.rs` is the processor sharing on a clock that
+jumps from event to event, and `open.rs` replays a round with every
+decision forced. The model sees no owner load on version 1 records: they
+have no readings, so whatever the owner used is folded into the fitted solo
+times.
+
+- A version 1 round's executors come from its log's header lines. Before
+  physical cores were probed (`roots1`, `crowd2`, `three1`, `three2`) the
+  header read `8 cores at speed 0.54`; those take half the threads, which is
+  what luna, Callisto and saturn have.
+- `dag_from_expr.py` now also writes each node's `preferLocalBuild`,
+  `enableParallelBuilding` and required features (from structured attrs
+  where a derivation has them). Its output for both bench expressions is
+  kept in `bench/sim/dags/`, so no replay needs `nix-instantiate`.
+- Staging takes the recorded median for the job on that host, else the
+  host's median. Version 1 records have no input sizes, so the placer's
+  byte formula has nothing to work with.
+
+Gate 1 (`sim::gates::gate1_holds`, a `cargo test`) over the same rounds
+and builds as the fit script, warm-ups included:
+
+| group | builds | median | p90 | bound | fit script (static) |
+|---|---|---|---|---|---|
+| wide, 13 sets with rounds | 1,757 | 1.063x | 1.294x | 1.10x, 1.35x | 1.06x, 1.28x |
+| `two1` | 147 | 1.097x | 1.522x | 1.12x, 1.60x | 1.09x, 1.49x |
+| `mixed-1`, cockatrice and rhystic-tracker | 7 | 1.024x | | 1.10x | |
+
+The "16 wide sets" above were the glob's directories. Three of them
+(`local1`, `local2`, `poll1`) have no pool rounds. `mixed-1` has 7 long
+builds, not 8: r1's rhystic-tracker on luna is the only time it ran there,
+so with r1 held out nothing predicts it. The event loop is a little worse
+at p90 than the script's static fit. A build that is predicted late stays
+on its machine longer, which loads the builds beside it, so its error
+spreads to them.
 
 ### What it will not reproduce
 

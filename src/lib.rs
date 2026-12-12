@@ -18,6 +18,7 @@ pub mod prefetch;
 pub mod record;
 pub mod run;
 pub mod sched;
+pub mod sim;
 pub mod stage;
 pub mod store;
 pub mod stream;

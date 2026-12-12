@@ -24,7 +24,8 @@ def closure(expr, salt):
 
 
 def dag(expr):
-    """{name: sorted names of the salted derivations it waits for}"""
+    """{name: sorted names of the salted derivations it waits for}, and
+    {name: what the scheduler reads of each besides its edges}"""
     a, b = closure(expr, "dag-from-expr-a"), closure(expr, "dag-from-expr-b")
     salted = set(a) - set(b)
 
@@ -43,7 +44,20 @@ def dag(expr):
     name = {k: a[k]["name"] for k in salted}
     if len(set(name.values())) != len(name):
         sys.exit("names are not unique: match on something else")
-    return {name[k]: sorted(name[d] for d in nearest(k)) for k in salted}
+
+    def attrs(k):
+        # structured attrs keep JSON values; the env keeps strings
+        env = a[k].get("structuredAttrs") or a[k].get("env", {})
+        truthy = lambda v: v not in (None, False, "", "0", 0)
+        features = env.get("requiredSystemFeatures") or []
+        return {
+            "prefer_local": truthy(env.get("preferLocalBuild")),
+            "parallel": truthy(env.get("enableParallelBuilding")),
+            "features": sorted(features.split() if isinstance(features, str) else features),
+        }
+
+    return ({name[k]: sorted(name[d] for d in nearest(k)) for k in salted},
+            {name[k]: attrs(k) for k in salted})
 
 
 def jobs(record):
@@ -52,13 +66,15 @@ def jobs(record):
 
 
 def main(expr, trace_path):
-    edges = dag(expr)
+    edges, attrs = dag(expr)
     ran = {j["name"] for j in jobs(json.load(open(trace_path))) if j["class"] in ("build", "fetch")}
     print(json.dumps({
         "nodes": len(edges),
         "in_trace_not_in_dag": sorted(ran - set(edges)),
         "in_dag_not_in_trace": sorted(set(edges) - ran),
         "edges": {n: e for n, e in sorted(edges.items()) if e},
+        # for the replay simulator's plans (`src/sim/case.rs`)
+        "attrs": dict(sorted(attrs.items())),
     }, indent=1))
 
 
