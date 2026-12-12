@@ -6,6 +6,7 @@
 //! inputs are valid, so the ordering is triskaidekaphile's and the daemon never
 //! discovers work on its own.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
@@ -19,6 +20,7 @@ use crate::history::{History, JobKind, Measured, Subject};
 use crate::place::{NodeInputs, Placer, Running};
 use crate::plan::{Class, NodeId, Plan, Via};
 use crate::prefetch::{NarCache, NarInfo};
+use crate::record::{self, Ending, ExecutorRecord, Log, PlanRecord, What};
 use crate::sched::{Admission, ExecutorId, Health, Outcome, Scheduler, State};
 use crate::stage::{self, Holdings, Sources, Staged};
 use crate::store::drv::Derivation;
@@ -30,15 +32,21 @@ use crate::worker::{self, DerivedPath, Options};
 /// One finished job, as `--trace` writes it.
 #[derive(Debug, Clone, Serialize)]
 pub struct TraceEntry {
+    /// The plan node (`record::PlanRecord`) and the run of it.
+    pub node: u32,
+    pub ticket: u64,
     pub name: String,
     pub pname: String,
     pub class: &'static str,
     pub executor: String,
+    /// The executor's index in `record::Record::executors`.
+    pub on: usize,
     pub start_s: f64,
     pub end_s: f64,
     /// Of `end_s - start_s`, the part spent getting inputs onto the executor.
     pub stage_s: f64,
     pub staged_paths: usize,
+    pub copied_bytes: u64,
     pub cpu_s: Option<f64>,
     pub peak_mem_mb: Option<f64>,
     pub io_mb: Option<f64>,
@@ -49,6 +57,12 @@ pub struct TraceEntry {
     pub charge_cpu_milli: u32,
     pub charge_mem_mb: u32,
     pub expected_s: f64,
+    pub lane: &'static str,
+    /// Where `expected_s` came from (`cost::Source::label`).
+    pub source: &'static str,
+    /// `place::crowding` on its machine when it started and when it ended.
+    pub crowd_start: f64,
+    pub crowd_end: f64,
     pub ok: bool,
     /// An extra run of a job already running elsewhere (a race).
     pub raced: bool,
@@ -79,6 +93,11 @@ pub struct Report {
     pub races_won: usize,
     /// Runs stopped because their machine's owner said no.
     pub withdrawn: usize,
+    /// Every decision, in order (`crate::record`).
+    pub events: Vec<record::Event>,
+    pub plan: PlanRecord,
+    /// As they were when the run began.
+    pub executors: Vec<ExecutorRecord>,
 }
 
 /// Whether `n`'s outputs will be wanted at home anyway: they are roots, or
@@ -122,6 +141,17 @@ fn find_lost(executors: &[Executor], sched: &Scheduler) -> Vec<ExecutorId> {
     })
 }
 
+/// The paths a node makes that its consumers wanted.
+fn wanted_outputs(plan: &Plan, drvs: &BTreeMap<DrvPath, Derivation>, n: NodeId) -> Vec<StorePath> {
+    match &plan.node(n).class {
+        Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => wanted
+            .iter()
+            .filter_map(|o| drvs[drv].outputs.path(o).cloned())
+            .collect(),
+        Class::Substitute { path, .. } | Class::Prefetch { path, .. } => vec![path.clone()],
+    }
+}
+
 /// The executors that answer, as the scheduler last heard.
 fn up(sched: &Scheduler) -> Vec<ExecutorId> {
     sched
@@ -134,7 +164,8 @@ fn up(sched: &Scheduler) -> Vec<ExecutorId> {
 
 /// Takes `e` out of the run. What only it held is gone, so every finished
 /// job whose outputs are now nowhere, and that something still needs (an
-/// unfinished job, or the caller as a root), is run again.
+/// unfinished job, or the caller as a root), is run again; those are
+/// returned.
 fn lose(
     e: ExecutorId,
     sched: &mut Scheduler,
@@ -143,18 +174,15 @@ fn lose(
     plan: &Plan,
     drvs: &BTreeMap<DrvPath, Derivation>,
     t0: Instant,
-) -> usize {
+) -> BTreeSet<NodeId> {
     sched.lose(e);
     executors[e.ix()].went_away();
     let mut h = holdings.lock().expect("holdings");
     h.forget(e);
+    // a substitute or prefetch ran at home, which is never lost
     let outputs = |n: NodeId| -> Vec<StorePath> {
-        match &plan.node(n).class {
-            Class::Fetch { drv, wanted } | Class::Build { drv, wanted } => wanted
-                .iter()
-                .filter_map(|o| drvs[drv].outputs.path(o).cloned())
-                .collect(),
-            // run at home, which is never lost
+        match plan.node(n).class {
+            Class::Fetch { .. } | Class::Build { .. } => wanted_outputs(plan, drvs, n),
             Class::Substitute { .. } | Class::Prefetch { .. } => Vec::new(),
         }
     };
@@ -195,7 +223,7 @@ fn lose(
         reopen.len()
     );
     sched.reopen(&reopen);
-    reopen.len()
+    reopen
 }
 
 struct Done {
@@ -228,6 +256,15 @@ impl Ran {
             Ran::Daemon(u) => *u,
             Ran::Prefetched { .. } => Usage::Unmeasured,
         }
+    }
+}
+
+fn ending(r: &Result<Ran, JobError>) -> Ending {
+    match r {
+        Ok(_) => Ending::Ok,
+        Err(JobError::Failed(_)) => Ending::Failed,
+        Err(JobError::Lost(_)) => Ending::Lost,
+        Err(JobError::Cancelled) => Ending::Cancelled,
     }
 }
 
@@ -303,17 +340,27 @@ impl Cancel {
     }
 }
 
-fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool) -> TraceEntry {
+fn trace_entry(
+    n: &crate::plan::Node,
+    exec: &Executor,
+    d: &Done,
+    cancelled: bool,
+    crowd_end: f64,
+) -> TraceEntry {
     let used = d.result.as_ref().ok().map(Ran::usage);
     TraceEntry {
+        node: d.node.0,
+        ticket: d.ticket,
         name: n.class.name().to_string(),
         pname: n.pname.clone(),
         class: n.class.label(),
         executor: exec.name.clone(),
+        on: d.on.ix(),
         start_s: d.started.as_secs_f64(),
         end_s: d.ended.as_secs_f64(),
         stage_s: d.staged.took.as_secs_f64(),
         staged_paths: d.staged.copied + d.staged.substituted,
+        copied_bytes: d.staged.copied_bytes,
         cpu_s: used.and_then(|u| u.cpu()).map(|c| c.as_secs_f64()),
         peak_mem_mb: used
             .and_then(|u| u.peak_mem())
@@ -326,6 +373,10 @@ fn trace_entry(n: &crate::plan::Node, exec: &Executor, d: &Done, cancelled: bool
         charge_cpu_milli: d.est.charge.cpu_milli,
         charge_mem_mb: d.est.charge.mem_mb,
         expected_s: d.est.duration.as_secs_f64(),
+        lane: record::lane(d.est.lane),
+        source: d.est.source.label(),
+        crowd_start: d.crowd,
+        crowd_end,
         ok: d.result.is_ok() && !cancelled,
         raced: d.raced,
         cancelled,
@@ -659,6 +710,8 @@ impl Driver<'_> {
             vec![BTreeMap::new(); executors.len()];
         let mut live: BTreeMap<NodeId, Vec<Live>> = BTreeMap::new();
         let mut next_ticket = 0u64;
+        let log = RefCell::new(Log::default());
+        report.executors = executors.iter().map(ExecutorRecord::of).collect();
 
         thread::scope(|s| {
             while !(sched.finished() && feed.is_none()) {
@@ -673,6 +726,13 @@ impl Driver<'_> {
                                     g.first as usize,
                                     plan.nodes.len(),
                                     "growths out of order"
+                                );
+                                log.borrow_mut().push(
+                                    t0.elapsed(),
+                                    What::Growth {
+                                        first: g.first,
+                                        nodes: g.nodes.len() as u32,
+                                    },
                                 );
                                 for n in g.nodes {
                                     plan.append(n);
@@ -722,6 +782,12 @@ impl Driver<'_> {
                         }
                     }
                     if let Some(unwanted) = unwanted {
+                        log.borrow_mut().push(
+                            t0.elapsed(),
+                            What::Unwanted {
+                                nodes: unwanted.len() as u32,
+                            },
+                        );
                         sched.unwant(&unwanted);
                         feed = None;
                         if sched.finished() {
@@ -743,6 +809,13 @@ impl Driver<'_> {
                         continue;
                     };
                     sched.join(id);
+                    log.borrow_mut().push(
+                        t0.elapsed(),
+                        What::Join {
+                            on: i,
+                            came_back: answer.came_back,
+                        },
+                    );
                     let all: BTreeSet<StorePath> = (0..plan.nodes.len())
                         .flat_map(|n| {
                             need_of(&mut needs, plan, drvs, NodeId(n as u32))
@@ -768,6 +841,9 @@ impl Driver<'_> {
                 // build over-running its charge taken out
                 for (i, e) in executors.iter().enumerate() {
                     let id = ExecutorId::from_ix(i);
+                    if let Some(r) = e.watch.as_ref().and_then(|w| w.latest()) {
+                        log.borrow_mut().reading(t0.elapsed(), id, r);
+                    }
                     let used = sched.executors()[i].used;
                     sched.set_capacity(id, e.capacity(used));
                 }
@@ -788,9 +864,19 @@ impl Driver<'_> {
                     for node in here {
                         let runs = live.get_mut(&node).expect("live");
                         let i = runs.iter().position(|l| l.on == id).expect("runs here");
-                        runs.remove(i).cancel.fire();
+                        let cut = runs.remove(i);
+                        cut.cancel.fire();
                         running[id.ix()].remove(&node);
                         let elsewhere = !runs.is_empty();
+                        log.borrow_mut().push(
+                            t0.elapsed(),
+                            What::Withdraw {
+                                node: node.0,
+                                on: id.ix(),
+                                ticket: cut.ticket,
+                                elsewhere,
+                            },
+                        );
                         if elsewhere {
                             sched.drop_run(node, id);
                         } else {
@@ -893,9 +979,12 @@ impl Driver<'_> {
                     critical: sched.top_rank(),
                     now,
                     log: !quiet,
+                    events: Some(&log),
                 };
                 let admitted = sched.admit(|n, views| placer.place(n, views));
                 for node in sched.take_nowhere() {
+                    log.borrow_mut()
+                        .push(t0.elapsed(), What::Nowhere { node: node.0 });
                     let n = plan.node(node);
                     let why = format!(
                         "no executor that is up builds {}{}",
@@ -964,6 +1053,16 @@ impl Driver<'_> {
                             executors[on.ix()].name,
                             best.as_secs_f64(),
                             t.total().as_secs_f64()
+                        );
+                        log.borrow_mut().push(
+                            now,
+                            What::Race {
+                                node: node.0,
+                                on: on.ix(),
+                                hedge,
+                                best_left: best.as_secs_f64(),
+                                here: t.total().as_secs_f64(),
+                            },
                         );
                         sched.race(node, on, t.est);
                         placer.running.borrow_mut()[on.ix()].push(Running {
@@ -1051,6 +1150,17 @@ impl Driver<'_> {
                     next_ticket += 1;
                     let crowd =
                         crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
+                    log.borrow_mut().push(
+                        t0.elapsed(),
+                        What::Start {
+                            node: node.0,
+                            on: on.ix(),
+                            ticket,
+                            raced,
+                            cores: opts.cores,
+                            est: (&est).into(),
+                        },
+                    );
                     let cancel = Cancel::new();
                     live.entry(node).or_default().push(Live {
                         ticket,
@@ -1117,13 +1227,22 @@ impl Driver<'_> {
                 };
                 let n = plan.node(d.node);
                 let exec = &executors[d.on.ix()];
+                let crowd_end =
+                    crate::place::crowding(exec, sched.executors()[d.on.ix()].used.cpu_milli);
+                let ended = |e: Ending| What::Ended {
+                    node: d.node.0,
+                    on: d.on.ix(),
+                    ticket: d.ticket,
+                    ended: e,
+                };
                 let Some(i) = live
                     .get(&d.node)
                     .and_then(|v| v.iter().position(|l| l.ticket == d.ticket))
                 else {
                     // a run cancelled when its other run finished, and
                     // released then
-                    report.trace.push(trace_entry(n, exec, &d, true));
+                    log.borrow_mut().push(d.ended, ended(Ending::Cancelled));
+                    report.trace.push(trace_entry(n, exec, &d, true, crowd_end));
                     continue;
                 };
                 let runs = live.get_mut(&d.node).expect("live");
@@ -1141,20 +1260,42 @@ impl Driver<'_> {
                         exec.name,
                         e.message().lines().next().unwrap_or("")
                     );
+                    log.borrow_mut().push(d.ended, ended(Ending::Dropped));
                     sched.drop_run(d.node, d.on);
-                    report.trace.push(trace_entry(n, exec, &d, false));
+                    report
+                        .trace
+                        .push(trace_entry(n, exec, &d, false, crowd_end));
                     if matches!(e, JobError::Lost(_)) {
                         for e in find_lost(executors, &sched) {
-                            total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                            let reopened =
+                                lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                            total += reopened.len();
+                            log.borrow_mut().push(
+                                t0.elapsed(),
+                                What::Lose {
+                                    on: e.ix(),
+                                    reopened: reopened.iter().map(|n| n.0).collect(),
+                                },
+                            );
                             report.lost.push(executors[e.ix()].name.clone());
                         }
                     }
                     continue;
                 }
+                log.borrow_mut().push(d.ended, ended(ending(&d.result)));
                 let mut won_by_race = false;
                 for o in live.remove(&d.node).unwrap_or_default() {
                     o.cancel.fire();
                     running[o.on.ix()].remove(&d.node);
+                    log.borrow_mut().push(
+                        d.ended,
+                        What::Stop {
+                            node: d.node.0,
+                            on: o.on.ix(),
+                            ticket: o.ticket,
+                            winner: d.on.ix(),
+                        },
+                    );
                     eprintln!(
                         "[{:7.1}s] stop  {} on {}: it finished first on {}",
                         d.ended.as_secs_f64(),
@@ -1178,10 +1319,25 @@ impl Driver<'_> {
                         why.lines().next().unwrap_or("")
                     );
                     for e in find_lost(executors, &sched) {
-                        total += lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                        let reopened = lose(e, &mut sched, executors, &holdings, plan, drvs, t0);
+                        total += reopened.len();
+                        log.borrow_mut().push(
+                            t0.elapsed(),
+                            What::Lose {
+                                on: e.ix(),
+                                reopened: reopened.iter().map(|n| n.0).collect(),
+                            },
+                        );
                         report.lost.push(executors[e.ix()].name.clone());
                     }
                     if attempts[d.node.ix()] < MAX_ATTEMPTS {
+                        log.borrow_mut().push(
+                            d.ended,
+                            What::Requeue {
+                                node: d.node.0,
+                                attempt: attempts[d.node.ix()],
+                            },
+                        );
                         sched.requeue(d.node);
                         report.requeued += 1;
                         continue;
@@ -1204,12 +1360,7 @@ impl Driver<'_> {
                     Ok(used) => {
                         // as if it had had its charge: the machine's crowding
                         // over its life, taken as the mean of start and end
-                        let crowd = (d.crowd
-                            + crate::place::crowding(
-                                exec,
-                                sched.executors()[d.on.ix()].used.cpu_milli,
-                            ))
-                            / 2.0;
+                        let crowd = (d.crowd + crowd_end) / 2.0;
                         let built = wall.saturating_sub(d.staged.took).div_f64(crowd);
                         match (&n.class, job_kind(&n.class)) {
                             (Class::Prefetch { .. }, _) => {
@@ -1367,7 +1518,11 @@ impl Driver<'_> {
                             .push((n.class.name().to_string(), e.message().to_string()));
                     }
                 }
-                report.trace.push(trace_entry(n, exec, &d, false));
+                report
+                    .trace
+                    .push(trace_entry(n, exec, &d, false, crowd_end));
+                log.borrow_mut()
+                    .push(d.ended, What::Done { node: d.node.0, ok });
                 sched.complete(d.node, ok);
                 // what this build measured is in history now: what is still
                 // to run is costed again, and the critical path with it
@@ -1392,6 +1547,14 @@ impl Driver<'_> {
             .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Unwanted))
             .count();
         report.wall = t0.elapsed();
+        report.events = log.into_inner().events;
+        let multi = executors.len() > 1;
+        report.plan = PlanRecord::of(
+            plan,
+            &mut |n| multi.then(|| need_of(&mut needs, plan, drvs, n)),
+            &|n| wanted_outputs(plan, drvs, n),
+            &holdings.lock().expect("holdings"),
+        );
         report
     }
 }

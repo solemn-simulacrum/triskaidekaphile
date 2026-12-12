@@ -327,6 +327,11 @@ impl Watch {
         capacity(total, used, &self.recent.lock().expect("readings"), lending)
     }
 
+    /// The last reading, if the sampler is up.
+    pub fn latest(&self) -> Option<Reading> {
+        self.recent.lock().expect("readings").back().copied()
+    }
+
     /// The owner has said no, as of the last reading.
     pub fn says_no(&self) -> bool {
         self.recent

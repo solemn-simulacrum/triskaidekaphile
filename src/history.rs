@@ -280,17 +280,22 @@ impl History {
     /// one slower run, refusing to build costs more. A version 1 file is
     /// migrated (`v1::migrate`), and says what it lost.
     pub fn load(path: &Path) -> History {
+        let Ok(b) = fs::read(path) else {
+            return History::default();
+        };
+        History::from_bytes(&b, path)
+    }
+
+    /// `load` of bytes already read from `path`.
+    pub fn from_bytes(b: &[u8], path: &Path) -> History {
         #[derive(Deserialize)]
         struct Version {
             version: u32,
         }
-        let Ok(b) = fs::read(path) else {
-            return History::default();
-        };
-        let read = match serde_json::from_slice::<Version>(&b) {
-            Ok(Version { version: VERSION }) => serde_json::from_slice::<History>(&b).ok(),
+        let read = match serde_json::from_slice::<Version>(b) {
+            Ok(Version { version: VERSION }) => serde_json::from_slice::<History>(b).ok(),
             Ok(Version { version: 1 }) => {
-                serde_json::from_slice::<v1::History>(&b).ok().map(|old| {
+                serde_json::from_slice::<v1::History>(b).ok().map(|old| {
                     let (h, report) = v1::migrate(old);
                     eprintln!(
                         "triskaidekaphile: {} from version 1: {report}",

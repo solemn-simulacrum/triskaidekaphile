@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use triskaidekaphile::cost::{self, Estimate, Lane, Source};
+use triskaidekaphile::cost::{self, Estimate, Lane};
 use triskaidekaphile::executor::{self, Executor, Query};
-use triskaidekaphile::history::{History, Tier};
+use triskaidekaphile::history::History;
 use triskaidekaphile::plan::{self, Class, NodeId, Plan};
 use triskaidekaphile::run::Driver;
 use triskaidekaphile::store::{self, path::DrvPath};
@@ -52,7 +52,8 @@ options:
   --history FILE    learned costs (default $XDG_STATE_HOME/triskaidekaphile/history.json)
   --nar-cache DIR   keep prefetched NARs in DIR (default: a temporary directory)
   --no-prefetch     let the daemon download substitutes, references first
-  --trace FILE      write one JSON record per job (build only)
+  --trace FILE      write the run's record: its plan, executors, every
+                    decision and every job (src/record.rs)
   --quiet           no per-job lines
   --dry-run         stream only: plan what comes in and say what would
                     run and when it was known, but run nothing
@@ -390,20 +391,7 @@ fn describe(e: &Estimate) -> String {
         Lane::Net => "net".to_string(),
         Lane::Cpu => format!("cpu {:.2}", f64::from(e.charge.cpu_milli) / 1000.0),
     };
-    let src = match e.source {
-        Source::Prior => "prior",
-        Source::Typical => "typical",
-        Source::Link => "link",
-        Source::Learned(Tier::Exact) => "learned:exact",
-        Source::Learned(Tier::Pname) => "learned:pname",
-        Source::Learned(Tier::Shape) => "learned:shape",
-        Source::OnHost(Tier::Exact) => "here:exact",
-        Source::OnHost(Tier::Pname) => "here:pname",
-        Source::OnHost(Tier::Shape) => "here:shape",
-        Source::Peer(Tier::Exact) => "peer:exact",
-        Source::Peer(Tier::Pname) => "peer:pname",
-        Source::Peer(Tier::Shape) => "peer:shape",
-    };
+    let src = e.source.label();
     format!(
         "{lane:<9} mem {:>5}M  ~{:>7.1}s {src}",
         e.charge.mem_mb,
@@ -630,11 +618,27 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
             daemon_line(e)
         );
     }
-    let mut history = History::load(&args.history);
+    // read once, so the record's digest names exactly what was loaded
+    let history_read = std::fs::read(&args.history)
+        .ok()
+        .map(triskaidekaphile::record::HistoryRead::of);
+    let mut history = match &history_read {
+        Some(h) => History::from_bytes(&h.bytes, &args.history),
+        None => History::default(),
+    };
+    let history_read = history_read.as_ref();
 
     let agent = triskaidekaphile::prefetch::agent();
     if let Some(lines) = lines {
-        return stream_main(&args, lines, &executors, &local, &mut history, &agent);
+        return stream_main(
+            &args,
+            lines,
+            &executors,
+            &local,
+            &mut history,
+            history_read,
+            &agent,
+        );
     }
     let t = std::time::Instant::now();
     let mut drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
@@ -817,7 +821,15 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     }
     .run();
     drop(roots);
-    finish(&args, &report, &plan, &executors, &mut history, &caches)
+    finish(
+        &args,
+        &report,
+        &plan,
+        &executors,
+        &mut history,
+        history_read,
+        &caches,
+    )
 }
 
 /// Builds what an evaluator hands over on stdin while it evaluates
@@ -829,6 +841,7 @@ fn stream_main(
     executors: &[Executor],
     local: &Executor,
     history: &mut History,
+    history_read: Option<&triskaidekaphile::record::HistoryRead>,
     agent: &ureq::Agent,
 ) -> Result<ExitCode, String> {
     let subs = (executors[0].host == "local")
@@ -885,7 +898,15 @@ fn stream_main(
             report.unwanted
         );
     }
-    let code = finish(args, &report, &plan, executors, history, &caches)?;
+    let code = finish(
+        args,
+        &report,
+        &plan,
+        executors,
+        history,
+        history_read,
+        &caches,
+    )?;
     Ok(if fed.failures.is_empty() {
         code
     } else {
@@ -981,6 +1002,7 @@ fn finish(
     plan: &Plan,
     executors: &[Executor],
     history: &mut History,
+    history_read: Option<&triskaidekaphile::record::HistoryRead>,
     caches: &triskaidekaphile::prefetch::Caches<'_>,
 ) -> Result<ExitCode, String> {
     triskaidekaphile::telemetry::export(
@@ -997,6 +1019,7 @@ fn finish(
                 .map(|e| (e.name.clone(), e.reached))
                 .collect(),
             planned: plan.nodes.len(),
+            history: history_read,
         },
         report,
     );
@@ -1012,7 +1035,7 @@ fn finish(
     if let Some(p) = &args.trace {
         std::fs::write(
             p,
-            serde_json::to_vec_pretty(&report.trace).expect("plain data"),
+            serde_json::to_vec_pretty(&report.record(history_read)).expect("plain data"),
         )
         .map_err(|e| format!("{}: {e}", p.display()))?;
     }

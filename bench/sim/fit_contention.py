@@ -18,7 +18,8 @@ Prints the error as a ratio (median, p80, p90 of max(pred/real, real/pred)).
 import json, glob, math, statistics as st, sys, collections
 PC = {'daemon': 4, 'callisto': 4, 'saturn': 8}
 def host(e): return next(k for k in PC if k in e)
-def runs_of(s): return {f.split('/')[-1].split('-')[0]: json.load(open(f)) for f in sorted(glob.glob(f'{s}/*-triskaidekaphile-pool.json'))}
+def jobs(d): return d['jobs'] if isinstance(d, dict) else d  # a v2 record, or v1's bare array
+def runs_of(s): return {f.split('/')[-1].split('-')[0]: jobs(json.load(open(f))) for f in sorted(glob.glob(f'{s}/*-triskaidekaphile-pool.json'))}
 def overlap(a0, a1, b0, b1): return max(0.0, min(a1, b1) - max(a0, b0))
 def par_table(runs):
     # cores a build keeps busy, measured where cgroups exist (home)

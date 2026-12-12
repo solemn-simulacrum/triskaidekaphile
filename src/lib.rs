@@ -13,6 +13,7 @@ pub mod machines;
 pub mod place;
 pub mod plan;
 pub mod prefetch;
+pub mod record;
 pub mod run;
 pub mod sched;
 pub mod stage;

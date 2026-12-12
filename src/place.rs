@@ -204,6 +204,8 @@ pub struct Placer<'a> {
     pub critical: Duration,
     pub now: Duration,
     pub log: bool,
+    /// Where each placement that runs is logged, with its terms.
+    pub events: Option<&'a RefCell<crate::record::Log>>,
 }
 
 impl Placer<'_> {
@@ -369,6 +371,19 @@ impl Placer<'_> {
         Duration::MAX / 4
     }
 
+    fn logged(&self, node: NodeId, on: ExecutorId, terms: Vec<crate::record::Term>) {
+        if let Some(log) = self.events {
+            log.borrow_mut().push(
+                self.now,
+                crate::record::What::Place {
+                    node: node.0,
+                    on: on.ix(),
+                    terms,
+                },
+            );
+        }
+    }
+
     pub fn place(&self, node: NodeId, views: &[ExecutorView]) -> Placement {
         // network work has no inputs to ship and fills the home store, which
         // is where the next consumer most likely runs
@@ -379,6 +394,7 @@ impl Placer<'_> {
             let home = &views[0];
             let est = (self.estimate)(node, home.id);
             return if est.charge.fits(home.used, home.cap) {
+                self.logged(node, home.id, Vec::new());
                 Placement::Run { on: home.id, est }
             } else {
                 Placement::wait(&est, home)
@@ -425,6 +441,13 @@ impl Placer<'_> {
             eprintln!("{line}");
         }
         if t.fits {
+            self.logged(
+                node,
+                best,
+                all.iter()
+                    .map(|(id, t)| crate::record::Term::of(*id, t))
+                    .collect(),
+            );
             self.running.borrow_mut()[best.ix()].push(Running {
                 end: self.now + t.run,
                 charge: t.est.charge,
@@ -559,6 +582,7 @@ mod tests {
             critical: Duration::ZERO,
             now: Duration::ZERO,
             log: false,
+            events: None,
         }
     }
 

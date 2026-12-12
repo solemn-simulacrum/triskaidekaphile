@@ -1,6 +1,6 @@
 # A replay simulator
 
-*2026-12-12, design. Nothing in `src/` has changed for it yet.*
+*2026-12-12, design. Steps 1-3 are in `src/` (see "Steps").*
 
 This design runs the real scheduling code against a virtual clock and
 modelled machines, from recorded runs, in seconds. The bench then only has
@@ -97,18 +97,21 @@ needs the plan in the record.
 
 ### Run record v2
 
-The record goes in the existing `runs/*.json` and `--trace` files as new
-top-level keys. Old readers ignore them:
+*Implemented in `src/record.rs`.* The record goes in the existing
+`runs/*.json` as new top-level keys, which old readers ignore. `--trace`
+was a bare array of jobs, so it is now the same object, and its jobs are
+under `jobs`: `bench/summary.sh`, `dag_from_expr.py` and
+`fit_contention.py` read both forms.
 
 ```jsonc
 {
   "version": 2,
   "plan": {
-    "nodes": [ { "id": 0, "class": "build", "name": "ncurses-6.6", "pname": "ncurses",
+    "nodes": [ { "id": 0, "class": "build", "name": "ncurses-6.6", "pname": "ncurses", "role": null,
                  "drv": "/nix/store/…-ncurses-6.6.drv", "shape": "…", "system": "x86_64-linux",
                  "features": [], "parallel": true, "prefer_local": false,
                  "deps": [12, 40], "download_bytes": 0, "nar_bytes": 0, "file_bytes": 0,
-                 "need_bytes": 18350080, "need_paths": 412 } ],
+                 "need": { "paths": 412, "bytes": 18350080, "unknown": 3 } } ],
     "roots": [26], "already_valid": 4802
   },
   "executors": [ { "name": "daemon", "host": "local", "cap": { "cpu_milli": 8000, … },
@@ -116,16 +119,33 @@ top-level keys. Old readers ignore them:
                    "systems": […], "features": […], "reached": true, "watched": true } ],
   "history_sha256": "…",          // the history file as the run read it
   "events": [                      // every decision, in order, with its time
-    { "t": 0.0,  "kind": "place", "node": 5, "on": 1, "est": { … }, "terms": [ { "on": 0, "wait": 0, "ship": 0, "run": 1109.8, "harm": 0, "slack": 0, "risk": 2.0 }, … ] },
-    { "t": 78.5, "kind": "race", "node": 9, "on": 1, "best_left": 47.0 },
+    { "t": 0.0,  "kind": "place", "node": 5, "on": 1, "terms": [ { "on": 0, "wait": 0.0, "ship": 0.0, "run": 1109.8, "harm": 0.0, "slack": 0.0, "risk": 2.0, "fits": true }, … ] },
+    { "t": 0.0,  "kind": "start", "node": 5, "on": 1, "ticket": 0, "raced": false, "cores": 8,
+      "est": { "duration": 1832.1, "cpu_milli": 3920, "mem_mb": 2048, "lane": "cpu", "source": "here:pname" } },
+    { "t": 78.5, "kind": "race", "node": 9, "on": 1, "hedge": false, "best_left": 47.0, "here": 21.3 },
     { "t": 5.0,  "kind": "reading", "on": 1, "owner_cpu_milli": 310, "build_cpu_milli": 7400, "build_mem_mb": 11000, "nah": false },
-    { "t": 0.2,  "kind": "join", "on": 2 }, { "t": 812.0, "kind": "lose", "on": 2, "reopened": [3, 7] },
-    { "t": 31.0, "kind": "growth", "first": 120, "nodes": 14 }
+    { "t": 0.2,  "kind": "join", "on": 2, "came_back": false }, { "t": 812.0, "kind": "lose", "on": 2, "reopened": [3, 7] },
+    { "t": 31.0, "kind": "growth", "first": 120, "nodes": 14 }, { "t": 40.2, "kind": "unwanted", "nodes": 2 },
+    { "t": 90.1, "kind": "ended", "node": 9, "on": 1, "ticket": 12, "ended": "ok" },
+    { "t": 90.1, "kind": "stop", "node": 9, "on": 0, "ticket": 4, "winner": 1 },
+    { "t": 90.1, "kind": "done", "node": 9, "ok": true }
+    // also: nowhere, withdraw (its owner said no), requeue
   ],
-  "jobs": [ { …TraceEntry…, "node": 5, "ticket": 17, "crowd_start": 1.0, "crowd_end": 1.25,
-              "lane": "cpu", "source": "on_host", "copied_bytes": 0, "substituted_bytes": 0 } ]
+  "jobs": [ { …TraceEntry…, "node": 5, "ticket": 17, "on": 1, "crowd_start": 1.0, "crowd_end": 1.25,
+              "lane": "cpu", "source": "here:pname", "copied_bytes": 0 } ]
 }
 ```
+
+Where this differs from the first sketch:
+
+- `place` is logged only for a placement that runs (the round's admissions
+  and network work, which has no terms); a job that waits is placed again
+  every round, and logging those would swamp the record.
+- A run's end (`ended`: ok, failed, lost, cancelled, dropped) is separate
+  from its job's (`done`), since a raced job has several runs and one end.
+- `need` is `null` on a run with one executor, which never works it out.
+- There is no `substituted_bytes`: staging counts the paths an executor
+  substituted for itself, not their bytes.
 
 A sampler reads every 5 s, and a reading is logged only when it differs
 from the last one for that executor: at most 720 lines an hour per watched
