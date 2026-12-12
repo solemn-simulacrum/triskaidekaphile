@@ -368,6 +368,30 @@ minute is marked wedged (`docs/explanation/executors.md`). Watching keeps
 no machine awake. A machine that is off shows as away, not as an error:
 `ps` gives it 3 s, and `top` picks it up within 15 s of it waking.
 
+## In daily use
+
+Since 2026-12-12, nixconf (the fleet this was built for) evaluates with iets
+and builds with triskaidekaphile day to day. `tri build .#attr` there is
+`iets-feed eval-jobs | triskaidekaphile stream` dressed as `nix build`, and
+`just deploy` builds every host's profile through it before deploy-rs
+activates. deploy-rs's own evaluation goes through iets too: `tri`, run as
+`nix`, rewrites deploy-rs's `nix eval --json .#deploy --apply F` into an
+iets `--expr`, with the same JSON byte for byte. It hands everything else to
+nix, along with any failure and any `.drv` not yet in the store.
+
+First numbers, luna and callisto, deploys that change nothing:
+
+| builder | build step | deploy-rs | total |
+|---|---|---|---|
+| nix | 0 s | 52.0 s | 52.0 s |
+| tri, nix evaluating for deploy-rs | 9.2 s | 51.9 s | 61.0 s |
+| tri, iets evaluating for deploy-rs | 9.2 s | 18.8 s | 28.0 s |
+
+Of tri's 9.2 s, 3 s is waiting out the start grace for two machines that
+were asleep and had never been described. Each deploy reports these phases
+as `deploy_duration_seconds{builder,phase,tri_ok}`, so the comparison keeps
+going with real deploys (nixconf's Grafana has a triskaidekaphile dashboard).
+
 ## What each run reports
 
 Every `build` and `stream` run sends its numbers where the fleet's already
