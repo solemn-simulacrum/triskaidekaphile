@@ -16,7 +16,22 @@ instead, asked in order:
    has, and each of them is still the build it was. Its cost is assumed
    unchanged.
 2. **pname**: `build:x86_64-linux:openssl`. The same package built another
-   way: other flags, another nixpkgs' recipe.
+   way: other flags, another nixpkgs' recipe. A derivation that is a step
+   of its package rather than the package keeps its role in this key:
+   `build:x86_64-linux:rhystic-tracker:role:<pname>-<version>-vendor`. The
+   role is the name with the pname and version blanked and digits made
+   `#` (`src/store/shape.rs`, `Role`), so a version bump, or a Python or
+   Perl bump (`python#.#-<pname>-<version>`), keeps it. crane's vendor
+   step sets no pname and reads as `rhystic-tracker`, the Rust build's
+   pname: before roles it was planned at the build's 3,027 s on luna, and
+the critical path of a fresh mixed-1 went from 6,080 s to 5,127. Over the
+   84,103 derivations in luna's store, 308 pname records of the bench and
+   live histories had a pname that more than one role shares (a package
+   and its `-binlore`, `-env`, `-go-modules` or fhsenv parts, `lz4` and
+   `python3.14-lz4`). The package itself has no role and keeps its key;
+   2 records of one bench history (14 runs) belonged only to roles and are
+   no longer found. The exact key needs no role: the shape already tells
+   the steps apart.
 3. **shape**: `build:x86_64-linux:shape:81a8350dda9cf48f`. The shape is a
    hash of the builder, its arguments, the environment and the kinds of
    input. Store paths, the derivation's own name, pname and version, long
@@ -218,7 +233,23 @@ estimates come from the priors or a local chroot store's record of the
 same build.
 
 CPU time divided by wall time is the build's average parallelism. That is
-what its CPU request is learned from.
+what its CPU request is learned from. The two are kept together
+(`history::Rate`): a record's cpu is divided by the wall time of the runs
+that measured it, not by its wall time over every run. A shared record
+takes runs from every host, and a host over ssh measures none, so the
+old record divided luna's cpu by luna's and Callisto's walls: in mixed-1,
+cockatrice read 4.6 cores there against luna's own 3.9. A host that
+measures no cpu is charged the build's parallelism from its shared record,
+which holds only measured runs; its own record says nothing about cpu.
+
+Version 1 history files had one wall time and an unpaired cpu figure. On
+load, a host's own record keeps both (a host measures every run or none:
+5 of luna's 1,883 records had no cpu). A shared record whose host records
+all measured keeps its pair. One whose host records disagree keeps its
+cpu over a wall time rebuilt from the measuring hosts' own parallelism.
+Over the bench and live histories that re-paired 8-25 shared records per
+multi-host history (5 of 192 in the live file) and dropped none; files
+from before host records are kept as they were.
 
 ## Priors
 

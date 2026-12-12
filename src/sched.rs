@@ -594,6 +594,7 @@ mod tests {
                         K::Fetch => Class::Fetch { drv, wanted },
                     },
                     pname: name.to_string(),
+                    role: None,
                     shape: None,
                     system: "x86_64-linux".into(),
                     features: Default::default(),

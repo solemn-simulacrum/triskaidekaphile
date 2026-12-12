@@ -123,6 +123,83 @@ fn normalize(s: &str, name: &str, pname: &str, version: Option<&str>) -> String 
     blank_hashes(&out)
 }
 
+/// What a derivation is to its package, when it is not the package itself:
+/// its name with the pname and version blanked out and digits made `#`,
+/// such as `<pname>-<version>-vendor` or `python#.#-<pname>-<version>`.
+///
+/// A pname alone does not tell the steps of one package apart. crane's
+/// vendor step, `rhystic-tracker-1.9.3-vendor`, sets no pname, so it reads
+/// as `rhystic-tracker` and was costed as the whole Rust build (3,027 s
+/// on luna). The same goes for a package's `-binlore`, `-env`,
+/// `-go-modules` and fhsenv parts, and for `python3.14-lz4` against the C
+/// `lz4`. Over the 84,103 derivations in luna's store, 308 pname records
+/// of the bench and live histories had a pname shared by more than one
+/// role. The template keeps a version bump (and a Python or Perl bump) in
+/// the same role, and the package itself has none, so its records keep
+/// their keys.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub struct Role(String);
+
+impl Role {
+    /// `version` is the derivation's `version` attribute. Without one, the
+    /// version is read from the name: from after the pname up to its last
+    /// part that starts with a digit (`1.9.3` of `1.9.3-vendor`, all of
+    /// `0-unstable-2024-02-26`).
+    pub fn of(name: &str, pname: &str, version: Option<&str>) -> Option<Role> {
+        let version = version
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+            .or_else(|| version_in(name, pname));
+        // stand-ins no store name can hold, so the second replacement
+        // cannot match inside the first's placeholder
+        const PNAME: char = '\u{1}';
+        const VERSION: char = '\u{2}';
+        let mut ids: Vec<(&str, char)> = vec![(pname, PNAME)];
+        if let Some(v) = &version {
+            ids.push((v, VERSION));
+        }
+        // longest first, so a version inside the pname (`python3`, `3`)
+        // does not take the pname's place
+        ids.sort_by_key(|(s, _)| std::cmp::Reverse(s.len()));
+        let mut t = name.to_string();
+        for (id, ph) in ids {
+            if !id.is_empty() {
+                t = t.replacen(id, ph.encode_utf8(&mut [0; 4]), 1);
+            }
+        }
+        let mut out = String::with_capacity(t.len() + 16);
+        for c in t.chars() {
+            match c {
+                PNAME => out.push_str("<pname>"),
+                VERSION => out.push_str("<version>"),
+                '0'..='9' if out.ends_with('#') => {}
+                '0'..='9' => out.push('#'),
+                c => out.push(c),
+            }
+        }
+        (!matches!(out.as_str(), "<pname>-<version>" | "<pname>")).then_some(Role(out))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for Role {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+fn version_in(name: &str, pname: &str) -> Option<String> {
+    let tail = name.strip_prefix(pname)?.strip_prefix('-')?;
+    let parts: Vec<&str> = tail.split('-').collect();
+    let last = parts
+        .iter()
+        .rposition(|p| p.starts_with(|c: char| c.is_ascii_digit()))?;
+    Some(parts[..=last].join("-"))
+}
+
 /// `/nix/store/<32 chars>-<name>` up to the next separator becomes `<sp>`.
 fn blank_store_paths(s: &str) -> String {
     const PREFIX: &str = "/nix/store/";
@@ -289,6 +366,71 @@ mod tests {
         assert_ne!(
             with_inputs(o, vec!["bash", "<fod>"]),
             with_inputs(o, vec!["bash", "openssl"])
+        );
+    }
+
+    fn role(name: &str, pname: &str, version: Option<&str>) -> Option<String> {
+        Role::of(name, pname, version).map(|r| r.to_string())
+    }
+
+    #[test]
+    fn a_package_has_no_role_and_its_other_steps_do() {
+        // the package itself, with and without attributes
+        assert_eq!(
+            role("rhystic-tracker-1.9.3", "rhystic-tracker", Some("1.9.3")),
+            None
+        );
+        assert_eq!(role("hello-2.12.1", "hello", None), None);
+        assert_eq!(role("stdenv-linux", "stdenv-linux", None), None);
+        assert_eq!(
+            role(
+                "cockatrice-2026-10-25-Release-3.1.2",
+                "cockatrice",
+                Some("2026-10-25-Release-3.1.2")
+            ),
+            None
+        );
+        assert_eq!(role("foo-0-unstable-2024-02-26", "foo", None), None);
+        // crane's vendor step sets neither pname nor version: both come
+        // from the name, `pname_of` stopping at the first digit
+        let vendor = role("rhystic-tracker-1.9.3-vendor", "rhystic-tracker", None);
+        assert_eq!(vendor.as_deref(), Some("<pname>-<version>-vendor"));
+        assert_eq!(
+            role("rhystic-tracker-1.10.0-vendor", "rhystic-tracker", None),
+            vendor
+        );
+        assert_eq!(
+            role(
+                "rhystic-tracker-1.9.3-vendor-staging",
+                "rhystic-tracker",
+                None
+            )
+            .as_deref(),
+            Some("<pname>-<version>-vendor-staging")
+        );
+        assert_eq!(
+            role("fluxer-2026.1129.234430-fhsenv-profile", "fluxer", None).as_deref(),
+            Some("<pname>-<version>-fhsenv-profile")
+        );
+        assert_eq!(
+            role("python3-3.14.7-env", "python3", Some("3.14.7")).as_deref(),
+            Some("<pname>-<version>-env")
+        );
+    }
+
+    #[test]
+    fn a_role_survives_an_interpreter_bump() {
+        let a = role("python3.14-lz4-4.4.4", "lz4", Some("4.4.4"));
+        assert_eq!(a.as_deref(), Some("python#.#-<pname>-<version>"));
+        assert_eq!(role("python3.13-lz4-4.3.2", "lz4", Some("4.3.2")), a);
+        assert_eq!(role("lz4-1.10.0", "lz4", Some("1.10.0")), None);
+    }
+
+    #[test]
+    fn a_pname_that_spells_part_of_a_placeholder_is_still_blanked_once() {
+        assert_eq!(
+            role("e-1.0-docs", "e", Some("1.0")).as_deref(),
+            Some("<pname>-<version>-docs")
         );
     }
 

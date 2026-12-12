@@ -72,8 +72,8 @@ pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
 }
 
 /// How much slower each build on `e` runs with `used_cpu_milli` charged
-/// there: 1 up to the machine's physical cores, then in proportion, since
-/// cpu is shared by time. Admission overcommits cpu
+/// there: 1 up to `FULL_SPEED_PER_CORE` per physical core, then in
+/// proportion, since cpu is shared by time. Admission overcommits cpu
 /// (`load::CPU_OVERCOMMIT`), which keeps cores busy through builds' serial
 /// phases, but a build placed into that overcommit does not get its
 /// charge. Without this the placer took a machine that looked fast to be as
@@ -81,16 +81,31 @@ pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
 /// well got every big build at once, each took twice its estimate, and luna
 /// idled (bench set `peer1`).
 ///
-/// Physical cores, not threads: a hyperthread adds little to a core that is
-/// already compiling. Predicting one run's build time from another's on the
-/// same machine over 1,461 builds of the bench logs, crowding by threads is
-/// off by 1.46x on average and by cores 1.42x (Callisto 1.29x against
-/// 1.19x). Counting threads also read saturn's times with 19 builds on its
-/// 8 cores as hardly crowded, so they were compared against luna's quiet
-/// ones as if saturn were slow (three2 r2).
+/// Counting threads read saturn's times with 19 builds on its 8 cores as
+/// hardly crowded, so they were compared against luna's quiet ones as if
+/// saturn were slow (three2 r2), and crowding moved to physical cores.
 pub fn crowding(e: &Executor, used_cpu_milli: u32) -> f64 {
-    (f64::from(used_cpu_milli) / f64::from(e.physical_cores.max(1) * 1000)).max(1.0)
+    let threads = f64::from(e.cap.cpu_milli.max(1000));
+    let full_speed = (f64::from(e.physical_cores.max(1) * 1000) * FULL_SPEED_PER_CORE).min(threads);
+    (f64::from(used_cpu_milli) / full_speed).max(1.0)
 }
+
+/// How much charged cpu a physical core takes before its builds slow down.
+/// Charges are average parallelism, and builds' serial phases leave room
+/// in each other's, and a core's second thread does add some.
+///
+/// Fitted by predicting one round's build time from another's, same build
+/// and machine, over the bench traces (builds of 30 s or more: luna 1,845
+/// pairs, Callisto 913, saturn 1,227). Crowding from physical cores was off
+/// by 1.248x, 1.188x and 1.109x on average; from 1.5 per core 1.235x,
+/// 1.178x and 1.097x, better on each machine (paired bootstrap over
+/// packages, 95%: luna 0.3-1.8%, Callisto 0.03-1.8%, saturn 0.0-2.0%).
+/// Threads (2 per core) were no better than 1.5 on luna and saturn and
+/// worse on Callisto. On builds of 120 s or more, physical cores fitted
+/// worst on both machines with such builds. The charges then were low on
+/// ssh hosts (one core for a build whose cpu was not measured), which
+/// pulls the fit towards crowding early, so 1.5 is the cautious end.
+const FULL_SPEED_PER_CORE: f64 = 1.5;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Terms {
@@ -454,6 +469,7 @@ mod tests {
                     wanted: Default::default(),
                 },
                 pname: "app".into(),
+                role: None,
                 shape: None,
                 system: "x86_64-linux".into(),
                 features: Default::default(),
@@ -544,6 +560,20 @@ mod tests {
             now: Duration::ZERO,
             log: false,
         }
+    }
+
+    #[test]
+    fn a_core_and_its_second_thread_take_one_and_a_half_cores_of_charge() {
+        // luna and Callisto: 8 threads on 4 cores. mixed-1's two long
+        // builds, cockatrice (3.92) and rhystic-tracker (1.96), together
+        let mut e = executors().remove(0);
+        e.physical_cores = 4;
+        assert_eq!(crowding(&e, 5880), 1.0);
+        assert!((crowding(&e, 8000) - 8.0 / 6.0).abs() < 1e-9);
+        // a machine whose topology is not known counts its threads
+        e.physical_cores = 8;
+        assert_eq!(crowding(&e, 8000), 1.0);
+        assert_eq!(crowding(&e, 12000), 1.5);
     }
 
     #[test]
