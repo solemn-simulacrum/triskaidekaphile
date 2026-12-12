@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::cost::{Estimate, Lane, Resources};
-use crate::executor::{Executor, Role};
+use crate::executor::{Profile, Role};
 use crate::load::Reading;
 use crate::place::Terms;
 use crate::plan::{Class, NodeId, Plan};
@@ -156,21 +156,21 @@ pub struct ExecutorRecord {
 }
 
 impl ExecutorRecord {
-    pub fn of(e: &Executor) -> ExecutorRecord {
+    pub fn of(e: &Profile, reached: bool, watched: bool) -> ExecutorRecord {
         ExecutorRecord {
-            name: e.profile.name.clone(),
-            host: e.profile.host.clone(),
-            cap: e.profile.cap.into(),
-            physical_cores: e.profile.physical_cores,
-            speed: e.profile.speed,
-            role: match e.profile.role {
+            name: e.name.clone(),
+            host: e.host.clone(),
+            cap: e.cap.into(),
+            physical_cores: e.physical_cores,
+            speed: e.speed,
+            role: match e.role {
                 Role::Dedicated => "dedicated",
                 Role::Spare => "spare",
             },
-            systems: e.profile.platform.systems.iter().cloned().collect(),
-            features: e.profile.platform.features.iter().cloned().collect(),
-            reached: e.reached,
-            watched: e.watch.is_some(),
+            systems: e.platform.systems.iter().cloned().collect(),
+            features: e.platform.features.iter().cloned().collect(),
+            reached,
+            watched,
         }
     }
 }

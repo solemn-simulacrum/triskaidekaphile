@@ -1,0 +1,1500 @@
+{
+  "events": [
+    {
+      "build_cpu_milli": 0,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 0.0
+    },
+    {
+      "kind": "place",
+      "node": 0,
+      "on": 0,
+      "t": 0.0,
+      "terms": [
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 48.0,
+          "ship": 0.0,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 0.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "kind": "place",
+      "node": 2,
+      "on": 1,
+      "t": 0.0,
+      "terms": [
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 96.0,
+          "ship": 0.0,
+          "slack": 108.0,
+          "wait": 48.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "kind": "place",
+      "node": 3,
+      "on": 2,
+      "t": 0.0,
+      "terms": [
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 96.0,
+          "ship": 0.0,
+          "slack": 108.0,
+          "wait": 48.0
+        },
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 144.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 72.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 8000,
+        "duration": 60.0,
+        "lane": "cpu",
+        "mem_mb": 8192,
+        "source": "prior"
+      },
+      "kind": "start",
+      "node": 0,
+      "on": 0,
+      "raced": false,
+      "t": 0.0,
+      "ticket": 0
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 8000,
+        "duration": 60.0,
+        "lane": "cpu",
+        "mem_mb": 8192,
+        "source": "prior"
+      },
+      "kind": "start",
+      "node": 2,
+      "on": 1,
+      "raced": false,
+      "t": 0.0,
+      "ticket": 1
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 8000,
+        "duration": 60.0,
+        "lane": "cpu",
+        "mem_mb": 8192,
+        "source": "prior"
+      },
+      "kind": "start",
+      "node": 3,
+      "on": 2,
+      "raced": false,
+      "t": 0.0,
+      "ticket": 2
+    },
+    {
+      "build_cpu_milli": 3000,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 5.0
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 3,
+      "on": 2,
+      "t": 18.0,
+      "ticket": 2
+    },
+    {
+      "kind": "done",
+      "node": 3,
+      "ok": true,
+      "t": 18.0
+    },
+    {
+      "kind": "place",
+      "node": 4,
+      "on": 2,
+      "t": 18.0,
+      "terms": [
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 96.0,
+          "ship": 0.0,
+          "slack": 108.0,
+          "wait": 18.0
+        },
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 144.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 36.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 72.0,
+          "ship": 0.0052048,
+          "slack": 108.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 8000,
+        "duration": 60.0,
+        "lane": "cpu",
+        "mem_mb": 8192,
+        "source": "prior"
+      },
+      "kind": "start",
+      "node": 4,
+      "on": 2,
+      "raced": false,
+      "t": 18.0,
+      "ticket": 3
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 0,
+      "on": 0,
+      "t": 36.0,
+      "ticket": 0
+    },
+    {
+      "kind": "done",
+      "node": 0,
+      "ok": true,
+      "t": 36.0
+    },
+    {
+      "build_cpu_milli": 0,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 36.0
+    },
+    {
+      "kind": "place",
+      "node": 1,
+      "on": 0,
+      "t": 36.0,
+      "terms": [
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 48.0,
+          "ship": 0.0,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 144.0,
+          "ship": 1.0639856,
+          "slack": 0.0,
+          "wait": 18.0
+        },
+        {
+          "fits": false,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 144.0,
+          "ship": 1.0639856,
+          "slack": 0.0,
+          "wait": 36.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 8000,
+        "duration": 60.0,
+        "lane": "cpu",
+        "mem_mb": 8192,
+        "source": "prior"
+      },
+      "kind": "start",
+      "node": 1,
+      "on": 0,
+      "raced": false,
+      "t": 36.0,
+      "ticket": 4
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 4,
+      "on": 2,
+      "t": 36.0,
+      "ticket": 3
+    },
+    {
+      "kind": "done",
+      "node": 4,
+      "ok": true,
+      "t": 36.0
+    },
+    {
+      "build_cpu_milli": 4000,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 36.0
+    },
+    {
+      "best_left": 48.0,
+      "hedge": true,
+      "here": 14.5639856,
+      "kind": "race",
+      "node": 1,
+      "on": 2,
+      "t": 36.0
+    },
+    {
+      "best_left": 36.0,
+      "hedge": false,
+      "here": 13.5052048,
+      "kind": "race",
+      "node": 2,
+      "on": 2,
+      "t": 36.0
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 2962,
+        "duration": 15.0,
+        "lane": "cpu",
+        "mem_mb": 3033,
+        "source": "typical"
+      },
+      "kind": "start",
+      "node": 1,
+      "on": 2,
+      "raced": true,
+      "t": 36.0,
+      "ticket": 5
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 2962,
+        "duration": 15.0,
+        "lane": "cpu",
+        "mem_mb": 3033,
+        "source": "typical"
+      },
+      "kind": "start",
+      "node": 2,
+      "on": 2,
+      "raced": true,
+      "t": 36.0,
+      "ticket": 6
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 2,
+      "on": 2,
+      "t": 76.5,
+      "ticket": 6
+    },
+    {
+      "kind": "stop",
+      "node": 2,
+      "on": 1,
+      "t": 76.5,
+      "ticket": 1,
+      "winner": 2
+    },
+    {
+      "kind": "done",
+      "node": 2,
+      "ok": true,
+      "t": 76.5
+    },
+    {
+      "ended": "cancelled",
+      "kind": "ended",
+      "node": 2,
+      "on": 1,
+      "t": 76.5,
+      "ticket": 1
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 1,
+      "on": 0,
+      "t": 90.0,
+      "ticket": 4
+    },
+    {
+      "kind": "stop",
+      "node": 1,
+      "on": 2,
+      "t": 90.0,
+      "ticket": 5,
+      "winner": 0
+    },
+    {
+      "kind": "done",
+      "node": 1,
+      "ok": true,
+      "t": 90.0
+    },
+    {
+      "build_cpu_milli": 0,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 90.0
+    },
+    {
+      "kind": "place",
+      "node": 5,
+      "on": 0,
+      "t": 90.0,
+      "terms": [
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 27.0,
+          "ship": 0.0,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 40.5,
+          "ship": 1.0691904,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 40.5,
+          "ship": 1.0587808,
+          "slack": 0.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 2962,
+        "duration": 45.0,
+        "lane": "cpu",
+        "mem_mb": 3033,
+        "source": "typical"
+      },
+      "kind": "start",
+      "node": 5,
+      "on": 0,
+      "raced": false,
+      "t": 90.0,
+      "ticket": 7
+    },
+    {
+      "ended": "cancelled",
+      "kind": "ended",
+      "node": 1,
+      "on": 2,
+      "t": 90.0,
+      "ticket": 5
+    },
+    {
+      "build_cpu_milli": 2000,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 90.0
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 5,
+      "on": 0,
+      "t": 108.0,
+      "ticket": 7
+    },
+    {
+      "kind": "done",
+      "node": 5,
+      "ok": true,
+      "t": 108.0
+    },
+    {
+      "build_cpu_milli": 0,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 108.0
+    },
+    {
+      "kind": "place",
+      "node": 6,
+      "on": 0,
+      "t": 108.0,
+      "terms": [
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 27.0,
+          "ship": 0.0,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 40.5,
+          "ship": 1.0743952,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 40.5,
+          "ship": 1.0639856,
+          "slack": 0.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 3333,
+        "duration": 45.0,
+        "lane": "cpu",
+        "mem_mb": 3412,
+        "source": "typical"
+      },
+      "kind": "start",
+      "node": 6,
+      "on": 0,
+      "raced": false,
+      "t": 108.0,
+      "ticket": 8
+    },
+    {
+      "build_cpu_milli": 2000,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 113.0
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 6,
+      "on": 0,
+      "t": 126.0,
+      "ticket": 8
+    },
+    {
+      "kind": "done",
+      "node": 6,
+      "ok": true,
+      "t": 126.0
+    },
+    {
+      "build_cpu_milli": 0,
+      "build_mem_mb": 16000,
+      "kind": "reading",
+      "nah": false,
+      "on": 0,
+      "owner_cpu_milli": 500,
+      "t": 126.0
+    },
+    {
+      "kind": "place",
+      "node": 7,
+      "on": 0,
+      "t": 126.0,
+      "terms": [
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 0,
+          "risk": 3.0,
+          "run": 18.0,
+          "ship": 0.12732912,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 1,
+          "risk": 3.0,
+          "run": 27.0,
+          "ship": 4.2507376,
+          "slack": 0.0,
+          "wait": 0.0
+        },
+        {
+          "fits": true,
+          "harm": 0.0,
+          "on": 2,
+          "risk": 3.0,
+          "run": 27.0,
+          "ship": 1.0691904,
+          "slack": 0.0,
+          "wait": 0.0
+        }
+      ]
+    },
+    {
+      "cores": 8,
+      "est": {
+        "cpu_milli": 3333,
+        "duration": 30.0,
+        "lane": "cpu",
+        "mem_mb": 3412,
+        "source": "typical"
+      },
+      "kind": "start",
+      "node": 7,
+      "on": 0,
+      "raced": false,
+      "t": 126.0,
+      "ticket": 9
+    },
+    {
+      "ended": "ok",
+      "kind": "ended",
+      "node": 7,
+      "on": 0,
+      "t": 126.6,
+      "ticket": 9
+    },
+    {
+      "kind": "done",
+      "node": 7,
+      "ok": true,
+      "t": 126.6
+    }
+  ],
+  "failed": [],
+  "history": {
+    "jobs": {
+      "build:x86_64-linux:a": {
+        "cpu": {
+          "runs": 1,
+          "total": 300.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:a:shape:0000000000000000": {
+        "cpu": {
+          "runs": 1,
+          "total": 300.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:a:shape:0000000000000000@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 180.0,
+          "wall_s": 27.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 27.0
+      },
+      "build:x86_64-linux:a@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 180.0,
+          "wall_s": 27.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 27.0
+      },
+      "build:x86_64-linux:b": {
+        "cpu": {
+          "runs": 1,
+          "total": 600.0,
+          "wall_s": 67.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 67.5
+      },
+      "build:x86_64-linux:b:shape:0000000000000001": {
+        "cpu": {
+          "runs": 1,
+          "total": 600.0,
+          "wall_s": 67.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 67.5
+      },
+      "build:x86_64-linux:b:shape:0000000000000001@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 360.0,
+          "wall_s": 40.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 40.5
+      },
+      "build:x86_64-linux:b@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 360.0,
+          "wall_s": 40.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 40.5
+      },
+      "build:x86_64-linux:c": {
+        "cpu": {
+          "runs": 1,
+          "total": 50.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:c:shape:0000000000000002": {
+        "cpu": {
+          "runs": 1,
+          "total": 50.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:c:shape:0000000000000002@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 45.0,
+          "wall_s": 40.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 40.5
+      },
+      "build:x86_64-linux:c@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 45.0,
+          "wall_s": 40.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 40.5
+      },
+      "build:x86_64-linux:d": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:d:shape:0000000000000003": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:d:shape:0000000000000003@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 40.0,
+          "wall_s": 13.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 13.5
+      },
+      "build:x86_64-linux:d@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 40.0,
+          "wall_s": 13.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 13.5
+      },
+      "build:x86_64-linux:e": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:e:shape:0000000000000004": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:e:shape:0000000000000004@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 40.0,
+          "wall_s": 13.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 13.5
+      },
+      "build:x86_64-linux:e@ssh:idle.example": {
+        "cpu": {
+          "runs": 1,
+          "total": 40.0,
+          "wall_s": 13.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 13.5
+      },
+      "build:x86_64-linux:g": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:g:shape:0000000000000005": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:g:shape:0000000000000005@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 60.0,
+          "wall_s": 18.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 18.0
+      },
+      "build:x86_64-linux:g@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 60.0,
+          "wall_s": 18.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 18.0
+      },
+      "build:x86_64-linux:h": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:h:shape:0000000000000006": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:h:shape:0000000000000006@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 60.0,
+          "wall_s": 18.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 18.0
+      },
+      "build:x86_64-linux:h@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 60.0,
+          "wall_s": 18.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 18.0
+      },
+      "build:x86_64-linux:root": {
+        "cpu": {
+          "runs": 1,
+          "total": 1.6666666669999999,
+          "wall_s": 1.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 1.0
+      },
+      "build:x86_64-linux:root:shape:0000000000000007": {
+        "cpu": {
+          "runs": 1,
+          "total": 1.6666666669999999,
+          "wall_s": 1.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 1.0
+      },
+      "build:x86_64-linux:root:shape:0000000000000007@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 1.0,
+          "wall_s": 0.6
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 0.6
+      },
+      "build:x86_64-linux:root@local": {
+        "cpu": {
+          "runs": 1,
+          "total": 1.0,
+          "wall_s": 0.6
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 0.6
+      },
+      "build:x86_64-linux:shape:0000000000000000": {
+        "cpu": {
+          "runs": 1,
+          "total": 300.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:shape:0000000000000001": {
+        "cpu": {
+          "runs": 1,
+          "total": 600.0,
+          "wall_s": 67.5
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 67.5
+      },
+      "build:x86_64-linux:shape:0000000000000002": {
+        "cpu": {
+          "runs": 1,
+          "total": 50.0,
+          "wall_s": 45.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 45.0
+      },
+      "build:x86_64-linux:shape:0000000000000003": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:shape:0000000000000004": {
+        "cpu": {
+          "runs": 1,
+          "total": 44.444444444,
+          "wall_s": 15.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 15.0
+      },
+      "build:x86_64-linux:shape:0000000000000005": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:shape:0000000000000006": {
+        "cpu": {
+          "runs": 1,
+          "total": 100.0,
+          "wall_s": 30.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 30.0
+      },
+      "build:x86_64-linux:shape:0000000000000007": {
+        "cpu": {
+          "runs": 1,
+          "total": 1.6666666669999999,
+          "wall_s": 1.0
+        },
+        "io_mb": null,
+        "io_ops": null,
+        "peak_mem_mb": null,
+        "runs": 1,
+        "wall_s": 1.0
+      }
+    },
+    "links": {},
+    "overruns": {},
+    "version": 0
+  },
+  "jobs": [
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 8000,
+      "charge_mem_mb": 8192,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 40.0,
+      "crowd_end": 1.3333333333333333,
+      "crowd_start": 1.3333333333333333,
+      "end_s": 18.0,
+      "executor": "ssh-ng://idle.example",
+      "expected_s": 60.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "d",
+      "node": 3,
+      "ok": true,
+      "on": 2,
+      "peak_mem_mb": null,
+      "pname": "d",
+      "raced": false,
+      "source": "prior",
+      "stage_s": 0.0,
+      "staged_paths": 1,
+      "start_s": 0.0,
+      "ticket": 2
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 8000,
+      "charge_mem_mb": 8192,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 180.0,
+      "crowd_end": 1.3333333333333333,
+      "crowd_start": 1.3333333333333333,
+      "end_s": 36.0,
+      "executor": "daemon",
+      "expected_s": 60.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "a",
+      "node": 0,
+      "ok": true,
+      "on": 0,
+      "peak_mem_mb": null,
+      "pname": "a",
+      "raced": false,
+      "source": "prior",
+      "stage_s": 0.0,
+      "staged_paths": 1,
+      "start_s": 0.0,
+      "ticket": 0
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 8000,
+      "charge_mem_mb": 8192,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 40.0,
+      "crowd_end": 1.3333333333333333,
+      "crowd_start": 1.3333333333333333,
+      "end_s": 36.0,
+      "executor": "ssh-ng://idle.example",
+      "expected_s": 60.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "e",
+      "node": 4,
+      "ok": true,
+      "on": 2,
+      "peak_mem_mb": null,
+      "pname": "e",
+      "raced": false,
+      "source": "prior",
+      "stage_s": 0.0,
+      "staged_paths": 1,
+      "start_s": 18.0,
+      "ticket": 3
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 2962,
+      "charge_mem_mb": 3033,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 45.0,
+      "crowd_end": 1.0,
+      "crowd_start": 1.0,
+      "end_s": 76.5,
+      "executor": "ssh-ng://idle.example",
+      "expected_s": 15.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "c",
+      "node": 2,
+      "ok": true,
+      "on": 2,
+      "peak_mem_mb": null,
+      "pname": "c",
+      "raced": true,
+      "source": "typical",
+      "stage_s": 0.0,
+      "staged_paths": 1,
+      "start_s": 36.0,
+      "ticket": 6
+    },
+    {
+      "cancelled": true,
+      "charge_cpu_milli": 8000,
+      "charge_mem_mb": 8192,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": null,
+      "crowd_end": 1.0,
+      "crowd_start": 1.3333333333333333,
+      "end_s": 76.5,
+      "executor": "ssh-ng://far.example",
+      "expected_s": 60.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": null,
+      "name": "c",
+      "node": 2,
+      "ok": false,
+      "on": 1,
+      "peak_mem_mb": null,
+      "pname": "c",
+      "raced": false,
+      "source": "prior",
+      "stage_s": 0.0,
+      "staged_paths": 1,
+      "start_s": 0.0,
+      "ticket": 1
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 8000,
+      "charge_mem_mb": 8192,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 360.0,
+      "crowd_end": 1.3333333333333333,
+      "crowd_start": 1.3333333333333333,
+      "end_s": 90.0,
+      "executor": "daemon",
+      "expected_s": 60.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "b",
+      "node": 1,
+      "ok": true,
+      "on": 0,
+      "peak_mem_mb": null,
+      "pname": "b",
+      "raced": false,
+      "source": "prior",
+      "stage_s": 0.0,
+      "staged_paths": 3,
+      "start_s": 36.0,
+      "ticket": 4
+    },
+    {
+      "cancelled": true,
+      "charge_cpu_milli": 2962,
+      "charge_mem_mb": 3033,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": null,
+      "crowd_end": 1.0,
+      "crowd_start": 1.0,
+      "end_s": 90.0,
+      "executor": "ssh-ng://idle.example",
+      "expected_s": 15.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": null,
+      "name": "b",
+      "node": 1,
+      "ok": false,
+      "on": 2,
+      "peak_mem_mb": null,
+      "pname": "b",
+      "raced": true,
+      "source": "typical",
+      "stage_s": 0.0,
+      "staged_paths": 3,
+      "start_s": 36.0,
+      "ticket": 5
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 2962,
+      "charge_mem_mb": 3033,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 60.0,
+      "crowd_end": 1.0,
+      "crowd_start": 1.0,
+      "end_s": 108.0,
+      "executor": "daemon",
+      "expected_s": 45.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "g",
+      "node": 5,
+      "ok": true,
+      "on": 0,
+      "peak_mem_mb": null,
+      "pname": "g",
+      "raced": false,
+      "source": "typical",
+      "stage_s": 0.0,
+      "staged_paths": 4,
+      "start_s": 90.0,
+      "ticket": 7
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 3333,
+      "charge_mem_mb": 3412,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 60.0,
+      "crowd_end": 1.0,
+      "crowd_start": 1.0,
+      "end_s": 126.0,
+      "executor": "daemon",
+      "expected_s": 45.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "h",
+      "node": 6,
+      "ok": true,
+      "on": 0,
+      "peak_mem_mb": null,
+      "pname": "h",
+      "raced": false,
+      "source": "typical",
+      "stage_s": 0.0,
+      "staged_paths": 5,
+      "start_s": 108.0,
+      "ticket": 8
+    },
+    {
+      "cancelled": false,
+      "charge_cpu_milli": 3333,
+      "charge_mem_mb": 3412,
+      "class": "build",
+      "copied_bytes": 0,
+      "cpu_s": 1.0,
+      "crowd_end": 1.0,
+      "crowd_start": 1.0,
+      "end_s": 126.6,
+      "executor": "daemon",
+      "expected_s": 30.0,
+      "io_mb": null,
+      "io_ops": null,
+      "lane": "cpu",
+      "measured_by": "daemon",
+      "name": "root",
+      "node": 7,
+      "ok": true,
+      "on": 0,
+      "peak_mem_mb": null,
+      "pname": "root",
+      "raced": false,
+      "source": "typical",
+      "stage_s": 0.0,
+      "staged_paths": 12,
+      "start_s": 126.0,
+      "ticket": 9
+    }
+  ],
+  "joined": [],
+  "lost": [],
+  "races": 2,
+  "races_won": 1,
+  "requeued": 0,
+  "skipped": 0,
+  "unwanted": 0,
+  "wall": 126.6,
+  "withdrawn": 0
+}

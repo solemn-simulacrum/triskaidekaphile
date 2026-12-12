@@ -5,6 +5,7 @@
 //! `run` (drive the executors over `worker`). ARCHITECTURE.md is the map.
 
 pub mod cost;
+pub mod drive;
 pub mod executor;
 pub mod fleet;
 pub mod history;

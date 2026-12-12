@@ -293,25 +293,6 @@ impl Executor {
         };
     }
 
-    /// The capacity to schedule against now, with `used` charged to what
-    /// runs here: the machine less what its owner and over-running builds
-    /// use (`crate::load`), or its size where it is not watched.
-    pub fn capacity(&self, used: Resources) -> Resources {
-        let lending = match self.profile.role {
-            Role::Dedicated => crate::load::Lending::All,
-            Role::Spare => crate::load::Lending::Spare,
-        };
-        match &self.watch {
-            Some(w) => w.capacity(self.profile.cap, used, lending),
-            None => crate::load::overcommitted(self.profile.cap),
-        }
-    }
-
-    /// Its owner wants it back: what runs there goes elsewhere.
-    pub fn owner_says_no(&self) -> bool {
-        self.watch.as_ref().is_some_and(|w| w.says_no())
-    }
-
     pub fn checkout(&self) -> worker::Result<Connection> {
         self.checkout_with(None)
     }
