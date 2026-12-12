@@ -139,7 +139,9 @@ well they fit:
    executor; and the footprint has to come from somewhere. A chroot-store
    job's `memory.peak` includes tmpfs pages (shmem is charged to the
    faulting cgroup), and `io.stat` write bytes give an upper bound. For
-   jobs on the system daemon there is no per-job number yet.
+   jobs on the system daemon, nixconf's nix-src patch logs the build
+   cgroup's `memory.peak` in `nix.build.result`, tmpfs pages included
+   (`measurement.md`).
 2. **Per command, for plain Nix.** A trusted user can pass
    `--option build-dir /pool/nix-build` to `nix build`, and it is forwarded
    in `SetOptions`. Put that in the justfile recipe that builds the ISO.

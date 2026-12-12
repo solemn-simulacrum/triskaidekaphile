@@ -9,7 +9,9 @@
 //!
 //! The daemon reached over its socket runs builds in its own cgroup, as
 //! root, so its jobs cannot be measured this way. With `use-cgroups` it puts
-//! each build in a cgroup of its own, but it reports only the cpu time.
+//! each build in a cgroup of its own and reports what that cgroup measured
+//! (`usage::Reported`): the cpu time, and memory and disk only from a Nix
+//! patched to read them.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};

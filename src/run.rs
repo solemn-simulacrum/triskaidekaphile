@@ -458,7 +458,7 @@ fn build_on(c: &mut worker::Connection, req: &[DerivedPath]) -> (Result<Usage, J
             if !r.status.success() {
                 return Ok(Err(JobError::Failed(format!("{:?}: {}", r.status, r.msg))));
             }
-            daemon = r.cpu.or(daemon);
+            daemon = r.reported.or(daemon);
         }
         Ok(Ok(usage::best(used, daemon, reaped)))
     };
