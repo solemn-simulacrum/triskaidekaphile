@@ -339,17 +339,22 @@ fn estimate_with(
                 })
                 .min_by_key(|&(_, _, d)| d);
             let past = on_host.or_else(|| h.job(&subject(node, JobKind::Build)));
+            // a record from a host that reports wall time only (ssh) has no
+            // parallelism; one core for it packed mixed-1's two ~2,000 s
+            // builds onto Callisto together
+            let cores = |s: &crate::history::Sample| {
+                let p = s
+                    .parallelism()
+                    .or_else(|| h.measured_parallelism(&subject(node, JobKind::Build)));
+                (p.unwrap_or(1.0) * 1000.0).max(250.0) as u32
+            };
             let (cpu_milli, duration, source) = match (past, via_peer) {
-                (Some((s, tier)), _) if on_host.is_some() => (
-                    (s.parallelism().unwrap_or(1.0) * 1000.0).max(250.0) as u32,
-                    s.wall().div_f64(seat.speed),
-                    Source::OnHost(tier),
-                ),
-                (_, Some((s, tier, here))) => (
-                    (s.parallelism().unwrap_or(1.0) * 1000.0).max(250.0) as u32,
-                    here.div_f64(seat.speed),
-                    Source::Peer(tier),
-                ),
+                (Some((s, tier)), _) if on_host.is_some() => {
+                    (cores(s), s.wall().div_f64(seat.speed), Source::OnHost(tier))
+                }
+                (_, Some((s, tier, here))) => {
+                    (cores(s), here.div_f64(seat.speed), Source::Peer(tier))
+                }
                 (past, None) => match past {
                     // Never built here: what was learned elsewhere, but no worse
                     // than its cpu work on one busy core. A build that stalled
@@ -647,6 +652,43 @@ mod tests {
         assert_eq!(there.source, Source::Learned(Tier::Exact));
         assert_eq!(there.duration, Duration::from_secs(150));
         assert_eq!(there.charge.cpu_milli, 1000);
+    }
+
+    #[test]
+    fn a_host_that_measures_no_cpu_borrows_the_builds_parallelism_from_elsewhere() {
+        // mixed-1: cockatrice used 4.6 cores on luna, where its cgroup is
+        // measured. Over ssh Callisto reports wall time only, so its own
+        // record had no cpu and the build was charged one core there: both
+        // ~2,000 s builds were packed onto Callisto as two one-core jobs.
+        let mut g = Graph::default();
+        let d = g.add("cockatrice", false, &[]);
+        let p = plan(&g.drvs, &[d], &mut FakeStore::default()).unwrap();
+        let n = &p.nodes[0];
+        let mut h = History::default();
+        let s = subject(n, JobKind::Build);
+        let on_luna = crate::history::Measured {
+            wall: Duration::from_secs(1000),
+            cpu: Some(Duration::from_secs(4600)),
+            ..Default::default()
+        };
+        h.record_job(&s, &on_luna);
+        h.record_job_on(&s, "local", &on_luna);
+        let on_callisto = crate::history::Measured {
+            wall: Duration::from_secs(1700),
+            cpu: None,
+            ..Default::default()
+        };
+        h.record_job(&s, &on_callisto);
+        h.record_job_on(&s, "callisto", &on_callisto);
+        let callisto = Seat {
+            host: "callisto",
+            cap: CAP,
+            speed: 1.0,
+        };
+        let there = estimate_with(n, &h, h.typical_build(&n.system), &callisto, &[]);
+        assert_eq!(there.source, Source::OnHost(Tier::Exact));
+        assert_eq!(there.duration, Duration::from_secs(1700));
+        assert_eq!(there.charge.cpu_milli, 4600);
     }
 
     #[test]

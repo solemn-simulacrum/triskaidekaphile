@@ -297,6 +297,23 @@ impl History {
         .find_map(|(k, tier)| Some((self.jobs.get(&format!("{}@{host}", k?))?, tier)))
     }
 
+    /// How many cores the build keeps busy, from a host that measured its
+    /// cpu: its exact key's record there, else its pname's. Over ssh a host
+    /// reports wall time only, and the record without a host mixes those
+    /// walls with cpu from other runs, so neither says it.
+    pub fn measured_parallelism(&self, s: &Subject) -> Option<f64> {
+        [exact_key(s), Some(pname_key(s))]
+            .into_iter()
+            .flatten()
+            .find_map(|k| {
+                let on = format!("{k}@");
+                self.jobs
+                    .range(on.clone()..)
+                    .take_while(|(key, _)| key.starts_with(&on))
+                    .find_map(|(_, sample)| sample.parallelism())
+            })
+    }
+
     /// Every host with a record of its own.
     pub fn hosts(&self) -> std::collections::BTreeSet<&str> {
         self.jobs
