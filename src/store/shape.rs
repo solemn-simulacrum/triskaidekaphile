@@ -67,6 +67,9 @@ const IDENTITY: &[&str] = &[
     "outputHash",
     "outputHashAlgo",
     "outputHashMode",
+    // benches salt a build to make it new to every cache; a salted run must
+    // find what earlier runs of the same build learned, as a version bump does
+    "TRISKAIDEKAPHILE_SALT",
 ];
 
 /// The part of the shape a derivation has on its own.
@@ -333,6 +336,21 @@ mod tests {
             "/nix/store/1b7q91l3lza53ryhkg2qrkmz5iq5j5s0-cargo-src-tokio-1.54.1",
         );
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn a_bench_salt_is_not_part_of_the_shape() {
+        let salted = |salt: &str| {
+            own(
+                "x-1",
+                "x",
+                Some("1"),
+                "/bin/sh",
+                &[],
+                &env(&[("buildCommand", "make"), ("TRISKAIDEKAPHILE_SALT", salt)]),
+            )
+        };
+        assert_eq!(salted("r1-tk-1797072547"), salted("r2-nix-1797079999"));
     }
 
     #[test]
