@@ -14,13 +14,15 @@ use crate::plan::StoreQuery;
 use crate::store::path::StorePath;
 use crate::worker::{self, Connection, Options, Substitutable, Transport};
 
-pub struct Executor {
+/// What a machine is, as plain data: all the placer and the estimates
+/// read of it, so they can run against machines that are only described.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Profile {
     /// The URL it was given.
     pub name: String,
     /// The machine, which is what a link measurement belongs to: two chroot
     /// stores on one host share its network.
     pub host: String,
-    pub transport: Transport,
     pub cap: Resources,
     /// Physical cores (`Machine::physical_cores`), for how crowded it is.
     pub physical_cores: u32,
@@ -29,6 +31,48 @@ pub struct Executor {
     /// probe (`Machine::speed`).
     pub speed: f64,
     pub role: Role,
+}
+
+impl Profile {
+    /// `host` names the machine for history: `ssh:HOST` for a remote one,
+    /// whether its store is reached over ssh-ng or grpc, so the two
+    /// transports to one machine share what was learned there (link speeds,
+    /// overrun, job times). `ssh-ng://user@h` keeps its `user@`, as it
+    /// always has, so only `ssh-ng://h` and `grpc://h:PORT` meet.
+    pub fn new(name: String, cap: Resources, platform: Platform) -> Profile {
+        let host = match ssh_host(&name) {
+            Some(h) => format!("ssh:{h}"),
+            None => "local".to_string(),
+        };
+        Profile {
+            name,
+            host,
+            physical_cores: cap.cpu_milli / 1000,
+            cap,
+            platform,
+            speed: 1.0,
+            role: Role::Dedicated,
+        }
+    }
+
+    pub fn is_spare(&self) -> bool {
+        self.role == Role::Spare
+    }
+
+    pub fn seat(&self) -> crate::cost::Seat<'_> {
+        crate::cost::Seat {
+            host: &self.host,
+            cap: self.cap,
+            speed: self.speed,
+        }
+    }
+}
+
+/// A machine as the run reaches it: its `Profile`, and the connections,
+/// sampler and asking-after that go with it.
+pub struct Executor {
+    pub profile: Profile,
+    pub transport: Transport,
     /// The machine's load, read from it. `None` where builds do not run in
     /// `nix-daemon.service` (a chroot store), which would read as its
     /// owner's: there the charges are all there is.
@@ -174,26 +218,11 @@ fn handshake_limit(t: &Transport) -> usize {
 }
 
 impl Executor {
-    /// `host` names the machine for history: `ssh:HOST` for a remote one,
-    /// whether its store is reached over ssh-ng or grpc, so the two
-    /// transports to one machine share what was learned there (link speeds,
-    /// overrun, job times). `ssh-ng://user@h` keeps its `user@`, as it
-    /// always has, so only `ssh-ng://h` and `grpc://h:PORT` meet.
     pub fn new(name: String, transport: Transport, cap: Resources, platform: Platform) -> Executor {
-        let host = match ssh_host(&name) {
-            Some(h) => format!("ssh:{h}"),
-            None => "local".to_string(),
-        };
         let gate = Gate::new(handshake_limit(&transport));
         Executor {
-            name,
-            host,
+            profile: Profile::new(name, cap, platform),
             transport,
-            physical_cores: cap.cpu_milli / 1000,
-            cap,
-            platform,
-            speed: 1.0,
-            role: Role::Dedicated,
             watch: None,
             reached: true,
             idle: Mutex::new(Vec::new()),
@@ -264,29 +293,6 @@ impl Executor {
         };
     }
 
-    pub fn is_spare(&self) -> bool {
-        self.role == Role::Spare
-    }
-
-    /// The capacity to schedule against now, with `used` charged to what
-    /// runs here: the machine less what its owner and over-running builds
-    /// use (`crate::load`), or its size where it is not watched.
-    pub fn capacity(&self, used: Resources) -> Resources {
-        let lending = match self.role {
-            Role::Dedicated => crate::load::Lending::All,
-            Role::Spare => crate::load::Lending::Spare,
-        };
-        match &self.watch {
-            Some(w) => w.capacity(self.cap, used, lending),
-            None => crate::load::overcommitted(self.cap),
-        }
-    }
-
-    /// Its owner wants it back: what runs there goes elsewhere.
-    pub fn owner_says_no(&self) -> bool {
-        self.watch.as_ref().is_some_and(|w| w.says_no())
-    }
-
     pub fn checkout(&self) -> worker::Result<Connection> {
         self.checkout_with(None)
     }
@@ -304,7 +310,9 @@ impl Executor {
             }
         }
         let mut c = match opts {
-            Some(o) if self.host != "local" => self.open(&self.transport.with_options(o))?,
+            Some(o) if self.profile.host != "local" => {
+                self.open(&self.transport.with_options(o))?
+            }
             _ => self.open(&self.transport)?,
         };
         if let Some(o) = opts {
@@ -803,12 +811,18 @@ mod tests {
     fn a_grpc_executor_shares_its_ssh_twins_history() {
         let ssh = executor("ssh-ng://saturn.example");
         let grpc = executor("grpc://saturn.example:50051?insecure=1");
-        assert_eq!(ssh.host, "ssh:saturn.example");
-        assert_eq!(grpc.host, ssh.host);
-        assert_eq!(executor("grpc://[fd00::1]:50051").host, "ssh:fd00::1");
-        assert_eq!(executor("ssh-ng://bob@h?remote-store=/s").host, "ssh:bob@h");
-        assert_eq!(executor("daemon").host, "local");
-        assert_eq!(executor("/tmp/chroot").host, "local");
+        assert_eq!(ssh.profile.host, "ssh:saturn.example");
+        assert_eq!(grpc.profile.host, ssh.profile.host);
+        assert_eq!(
+            executor("grpc://[fd00::1]:50051").profile.host,
+            "ssh:fd00::1"
+        );
+        assert_eq!(
+            executor("ssh-ng://bob@h?remote-store=/s").profile.host,
+            "ssh:bob@h"
+        );
+        assert_eq!(executor("daemon").profile.host, "local");
+        assert_eq!(executor("/tmp/chroot").profile.host, "local");
     }
 
     #[test]

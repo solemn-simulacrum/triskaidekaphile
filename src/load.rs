@@ -323,17 +323,9 @@ impl Watch {
         }
     }
 
-    pub fn capacity(&self, total: Resources, used: Resources, lending: Lending) -> Resources {
-        capacity(total, used, &self.recent.lock().expect("readings"), lending)
-    }
-
-    /// The owner has said no, as of the last reading.
-    pub fn says_no(&self) -> bool {
-        self.recent
-            .lock()
-            .expect("readings")
-            .back()
-            .is_some_and(|r| r.nah)
+    /// The recent readings, oldest first: none while the sampler is down.
+    pub fn readings(&self) -> VecDeque<Reading> {
+        self.recent.lock().expect("readings").clone()
     }
 }
 

@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use triskaidekaphile::cost::{self, Estimate, Lane, Source};
+use triskaidekaphile::cost::{self, Estimate, Lane};
 use triskaidekaphile::executor::{self, Executor, Query};
-use triskaidekaphile::history::{History, Tier};
+use triskaidekaphile::history::History;
 use triskaidekaphile::plan::{self, Class, NodeId, Plan};
 use triskaidekaphile::run::Driver;
 use triskaidekaphile::store::{self, path::DrvPath};
@@ -52,7 +52,8 @@ options:
   --history FILE    learned costs (default $XDG_STATE_HOME/triskaidekaphile/history.json)
   --nar-cache DIR   keep prefetched NARs in DIR (default: a temporary directory)
   --no-prefetch     let the daemon download substitutes, references first
-  --trace FILE      write one JSON record per job (build only)
+  --trace FILE      write the run's record: its plan, executors, every
+                    decision and every job (src/record.rs)
   --quiet           no per-job lines
   --dry-run         stream only: plan what comes in and say what would
                     run and when it was known, but run nothing
@@ -197,8 +198,8 @@ fn executor_for(
         machine.capacity(net_slots, disk_iops),
         machine.platform.clone(),
     );
-    e.speed = machine.speed();
-    e.physical_cores = machine.physical_cores;
+    e.profile.speed = machine.speed();
+    e.profile.physical_cores = machine.physical_cores;
     Ok(e)
 }
 
@@ -361,7 +362,7 @@ fn watched(mut e: Executor, url: &str, spare: bool) -> Result<Executor, String> 
         None => {}
     }
     if spare {
-        e.role = executor::Role::Spare;
+        e.profile.role = executor::Role::Spare;
     }
     Ok(e)
 }
@@ -390,20 +391,7 @@ fn describe(e: &Estimate) -> String {
         Lane::Net => "net".to_string(),
         Lane::Cpu => format!("cpu {:.2}", f64::from(e.charge.cpu_milli) / 1000.0),
     };
-    let src = match e.source {
-        Source::Prior => "prior",
-        Source::Typical => "typical",
-        Source::Link => "link",
-        Source::Learned(Tier::Exact) => "learned:exact",
-        Source::Learned(Tier::Pname) => "learned:pname",
-        Source::Learned(Tier::Shape) => "learned:shape",
-        Source::OnHost(Tier::Exact) => "here:exact",
-        Source::OnHost(Tier::Pname) => "here:pname",
-        Source::OnHost(Tier::Shape) => "here:shape",
-        Source::Peer(Tier::Exact) => "peer:exact",
-        Source::Peer(Tier::Pname) => "peer:pname",
-        Source::Peer(Tier::Shape) => "peer:shape",
-    };
+    let src = e.source.label();
     format!(
         "{lane:<9} mem {:>5}M  ~{:>7.1}s {src}",
         e.charge.mem_mb,
@@ -610,18 +598,19 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     let executors = open_executors(&args)?;
     let local = open_executor("daemon", args.net_slots, args.disk_iops)?;
     for e in &executors {
-        let c = e.cap;
+        let c = e.profile.cap;
         eprintln!(
             "executor {}{}: {} threads on {} cores at speed {:.2}, {} MiB, {} net slots, {} disk ops/s, {}{}",
-            e.name,
-            if e.is_spare() { " (spare)" } else { "" },
+            e.profile.name,
+            if e.profile.is_spare() { " (spare)" } else { "" },
             c.cpu_milli / 1000,
-            e.physical_cores,
-            e.speed,
+            e.profile.physical_cores,
+            e.profile.speed,
             c.mem_mb,
             c.net_slots,
             c.disk_iops,
-            e.platform
+            e.profile
+                .platform
                 .systems
                 .iter()
                 .cloned()
@@ -630,17 +619,33 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
             daemon_line(e)
         );
     }
-    let mut history = History::load(&args.history);
+    // read once, so the record's digest names exactly what was loaded
+    let history_read = std::fs::read(&args.history)
+        .ok()
+        .map(triskaidekaphile::record::HistoryRead::of);
+    let mut history = match &history_read {
+        Some(h) => History::from_bytes(&h.bytes, &args.history),
+        None => History::default(),
+    };
+    let history_read = history_read.as_ref();
 
     let agent = triskaidekaphile::prefetch::agent();
     if let Some(lines) = lines {
-        return stream_main(&args, lines, &executors, &local, &mut history, &agent);
+        return stream_main(
+            &args,
+            lines,
+            &executors,
+            &local,
+            &mut history,
+            history_read,
+            &agent,
+        );
     }
     let t = std::time::Instant::now();
     let mut drvs = store::load_closure(&args.drvs).map_err(|e| e.to_string())?;
     let read = t.elapsed();
     // a home on this machine substitutes from this machine's nix.conf
-    let subs = (executors[0].host == "local")
+    let subs = (executors[0].profile.host == "local")
         .then(|| triskaidekaphile::prefetch::daemon_substituters(&agent))
         .flatten();
     let caches = triskaidekaphile::prefetch::Caches::new(
@@ -660,7 +665,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     eprintln!(
         "planned {} derivations against {} in {:.2}s ({:.2}s reading them, {:.2}s asking the store)",
         drvs.len(),
-        executors[0].name,
+        executors[0].profile.name,
         t.elapsed().as_secs_f64(),
         read.as_secs_f64(),
         (t.elapsed() - read).as_secs_f64()
@@ -670,11 +675,11 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     // must be on this machine
     let mut nar_cache = None;
     let mut infos = BTreeMap::new();
-    if args.prefetch && executors[0].host == "local" {
+    if args.prefetch && executors[0].profile.host == "local" {
         let t = std::time::Instant::now();
         let home = &executors[0];
-        let down = cost::download_rate(&history, &home.host);
-        let unpack = cost::unpack_rate(&history, &home.host, home.cap);
+        let down = cost::download_rate(&history, &home.profile.host);
+        let unpack = cost::unpack_rate(&history, &home.profile.host, home.profile.cap);
         // decide on the sizes the daemon reported, which are the narinfos'
         // FileSize, and only then ask for the narinfos of what was chosen:
         // when nothing is worth it, the run pays nothing
@@ -722,14 +727,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         }
     }
 
-    let links: Vec<cost::Seat> = executors
-        .iter()
-        .map(|e| cost::Seat {
-            host: &e.host,
-            cap: e.cap,
-            speed: e.speed,
-        })
-        .collect();
+    let links: Vec<cost::Seat> = executors.iter().map(|e| e.profile.seat()).collect();
     let estimates: Vec<Vec<Estimate>> = cost::estimate_all(&plan, &history, &links);
     let rank = cost::ranks(&plan, |n| estimates[0][n.ix()].duration);
 
@@ -746,7 +744,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         .filter(|n| {
             !executors
                 .iter()
-                .any(|e| e.platform.can_build(&n.system, &n.features))
+                .any(|e| e.profile.platform.can_build(&n.system, &n.features))
         })
         .map(|n| format!("{} ({})", n.class.name(), n.system))
         .collect();
@@ -792,7 +790,7 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
         match held {
             Ok(c) => roots.push(c),
             Err(err) if i == 0 => return Err(err.to_string()),
-            Err(err) => eprintln!("triskaidekaphile: temp roots on {}: {err}", e.name),
+            Err(err) => eprintln!("triskaidekaphile: temp roots on {}: {err}", e.profile.name),
         }
     }
 
@@ -817,7 +815,15 @@ fn real_main(args: Args, lines: Option<stream::Lines>) -> Result<ExitCode, Strin
     }
     .run();
     drop(roots);
-    finish(&args, &report, &plan, &executors, &mut history, &caches)
+    finish(
+        &args,
+        &report,
+        &plan,
+        &executors,
+        &mut history,
+        history_read,
+        &caches,
+    )
 }
 
 /// Builds what an evaluator hands over on stdin while it evaluates
@@ -829,9 +835,10 @@ fn stream_main(
     executors: &[Executor],
     local: &Executor,
     history: &mut History,
+    history_read: Option<&triskaidekaphile::record::HistoryRead>,
     agent: &ureq::Agent,
 ) -> Result<ExitCode, String> {
-    let subs = (executors[0].host == "local")
+    let subs = (executors[0].profile.host == "local")
         .then(|| triskaidekaphile::prefetch::daemon_substituters(agent))
         .flatten();
     let caches = triskaidekaphile::prefetch::Caches::new(
@@ -839,14 +846,7 @@ fn stream_main(
         agent,
         triskaidekaphile::prefetch::Seen::load(&triskaidekaphile::prefetch::Seen::default_path()),
     );
-    let links: Vec<cost::Seat> = executors
-        .iter()
-        .map(|e| cost::Seat {
-            host: &e.host,
-            cap: e.cap,
-            speed: e.speed,
-        })
-        .collect();
+    let links: Vec<cost::Seat> = executors.iter().map(|e| e.profile.seat()).collect();
     let mut plan = Plan::default();
     let mut drvs = BTreeMap::new();
     let estimates = cost::estimate_all(&plan, history, &links);
@@ -885,7 +885,15 @@ fn stream_main(
             report.unwanted
         );
     }
-    let code = finish(args, &report, &plan, executors, history, &caches)?;
+    let code = finish(
+        args,
+        &report,
+        &plan,
+        executors,
+        history,
+        history_read,
+        &caches,
+    )?;
     Ok(if fed.failures.is_empty() {
         code
     } else {
@@ -981,6 +989,7 @@ fn finish(
     plan: &Plan,
     executors: &[Executor],
     history: &mut History,
+    history_read: Option<&triskaidekaphile::record::HistoryRead>,
     caches: &triskaidekaphile::prefetch::Caches<'_>,
 ) -> Result<ExitCode, String> {
     triskaidekaphile::telemetry::export(
@@ -994,9 +1003,10 @@ fn finish(
             ended: std::time::SystemTime::now(),
             executors: executors
                 .iter()
-                .map(|e| (e.name.clone(), e.reached))
+                .map(|e| (e.profile.name.clone(), e.reached))
                 .collect(),
             planned: plan.nodes.len(),
+            history: history_read,
         },
         report,
     );
@@ -1012,7 +1022,7 @@ fn finish(
     if let Some(p) = &args.trace {
         std::fs::write(
             p,
-            serde_json::to_vec_pretty(&report.trace).expect("plain data"),
+            serde_json::to_vec_pretty(&report.record(history_read)).expect("plain data"),
         )
         .map_err(|e| format!("{}: {e}", p.display()))?;
     }

@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::cost::{Estimate, Resources};
-use crate::executor::Executor;
+use crate::executor::Profile;
 use crate::history::History;
 use crate::plan::{Class, NodeId, Plan};
 use crate::sched::{ExecutorId, ExecutorView, Health, Placement};
@@ -31,7 +31,7 @@ use crate::store::path::StorePath;
 /// The fixed cost of moving one path into a store: a round trip and the
 /// daemon's registration. iets measured about 0.5 ms per path on a unix
 /// socket; over ssh it is a network round trip.
-pub fn per_path(e: &Executor) -> Duration {
+pub fn per_path(e: &Profile) -> Duration {
     if e.host == "local" {
         Duration::from_micros(500)
     } else {
@@ -41,7 +41,7 @@ pub fn per_path(e: &Executor) -> Duration {
 
 /// Bytes per second into `e` when nothing is measured: loopback for this
 /// machine, a modest tailnet link otherwise.
-pub fn link_prior(e: &Executor) -> f64 {
+pub fn link_prior(e: &Profile) -> f64 {
     if e.host == "local" { 500e6 } else { 20e6 }
 }
 
@@ -84,7 +84,7 @@ pub fn shrink_to_room(mut est: Estimate, free: Resources) -> Estimate {
 /// Counting threads read saturn's times with 19 builds on its 8 cores as
 /// hardly crowded, so they were compared against luna's quiet ones as if
 /// saturn were slow (three2 r2), and crowding moved to physical cores.
-pub fn crowding(e: &Executor, used_cpu_milli: u32) -> f64 {
+pub fn crowding(e: &Profile, used_cpu_milli: u32) -> f64 {
     let threads = f64::from(e.cap.cpu_milli.max(1000));
     let full_speed = (f64::from(e.physical_cores.max(1) * 1000) * FULL_SPEED_PER_CORE).min(threads);
     (f64::from(used_cpu_milli) / full_speed).max(1.0)
@@ -185,7 +185,7 @@ pub struct NodeInputs {
 
 pub struct Placer<'a> {
     pub plan: &'a Plan,
-    pub executors: &'a [Executor],
+    pub executors: &'a [Profile],
     pub history: &'a History,
     pub estimate: &'a dyn Fn(NodeId, ExecutorId) -> Estimate,
     pub inputs: &'a dyn Fn(NodeId) -> NodeInputs,
@@ -204,6 +204,8 @@ pub struct Placer<'a> {
     pub critical: Duration,
     pub now: Duration,
     pub log: bool,
+    /// Where each placement that runs is logged, with its terms.
+    pub events: Option<&'a RefCell<crate::record::Log>>,
 }
 
 impl Placer<'_> {
@@ -369,6 +371,19 @@ impl Placer<'_> {
         Duration::MAX / 4
     }
 
+    fn logged(&self, node: NodeId, on: ExecutorId, terms: Vec<crate::record::Term>) {
+        if let Some(log) = self.events {
+            log.borrow_mut().push(
+                self.now,
+                crate::record::What::Place {
+                    node: node.0,
+                    on: on.ix(),
+                    terms,
+                },
+            );
+        }
+    }
+
     pub fn place(&self, node: NodeId, views: &[ExecutorView]) -> Placement {
         // network work has no inputs to ship and fills the home store, which
         // is where the next consumer most likely runs
@@ -379,6 +394,7 @@ impl Placer<'_> {
             let home = &views[0];
             let est = (self.estimate)(node, home.id);
             return if est.charge.fits(home.used, home.cap) {
+                self.logged(node, home.id, Vec::new());
                 Placement::Run { on: home.id, est }
             } else {
                 Placement::wait(&est, home)
@@ -425,6 +441,13 @@ impl Placer<'_> {
             eprintln!("{line}");
         }
         if t.fits {
+            self.logged(
+                node,
+                best,
+                all.iter()
+                    .map(|(id, t)| crate::record::Term::of(*id, t))
+                    .collect(),
+            );
             self.running.borrow_mut()[best.ix()].push(Running {
                 end: self.now + t.run,
                 charge: t.est.charge,
@@ -447,7 +470,6 @@ mod tests {
     use crate::plan::Node;
     use crate::sched::ExecutorView;
     use crate::store::path::DrvPath;
-    use crate::worker::Transport;
 
     const CAP: Resources = Resources {
         cpu_milli: 8000,
@@ -482,13 +504,12 @@ mod tests {
         }
     }
 
-    fn executors() -> Vec<Executor> {
+    fn executors() -> Vec<Profile> {
         ["daemon", "ssh-ng://far.example"]
             .iter()
             .map(|u| {
-                Executor::new(
+                Profile::new(
                     u.to_string(),
-                    Transport::parse(u).unwrap(),
                     CAP,
                     crate::executor::Platform::new(&["x86_64-linux"], &[]),
                 )
@@ -527,7 +548,7 @@ mod tests {
 
     fn placer<'a>(
         plan: &'a Plan,
-        execs: &'a [Executor],
+        execs: &'a [Profile],
         history: &'a History,
         holdings: &'a Mutex<Holdings>,
         subs: &'a BTreeMap<StorePath, u64>,
@@ -559,6 +580,7 @@ mod tests {
             critical: Duration::ZERO,
             now: Duration::ZERO,
             log: false,
+            events: None,
         }
     }
 
@@ -873,11 +895,10 @@ mod tests {
     }
 
     /// Home, a dedicated machine and a desktop lending its spare room.
-    fn with_spare() -> Vec<Executor> {
+    fn with_spare() -> Vec<Profile> {
         let mut e = executors();
-        let mut desk = Executor::new(
+        let mut desk = Profile::new(
             "ssh-ng://desk.example".into(),
-            Transport::parse("ssh-ng://desk.example").unwrap(),
             CAP,
             crate::executor::Platform::new(&["x86_64-linux"], &[]),
         );

@@ -110,6 +110,23 @@ pub enum Source {
 }
 
 impl Source {
+    pub fn label(self) -> &'static str {
+        match self {
+            Source::Prior => "prior",
+            Source::Typical => "typical",
+            Source::Link => "link",
+            Source::Learned(Tier::Exact) => "learned:exact",
+            Source::Learned(Tier::Pname) => "learned:pname",
+            Source::Learned(Tier::Shape) => "learned:shape",
+            Source::OnHost(Tier::Exact) => "here:exact",
+            Source::OnHost(Tier::Pname) => "here:pname",
+            Source::OnHost(Tier::Shape) => "here:shape",
+            Source::Peer(Tier::Exact) => "peer:exact",
+            Source::Peer(Tier::Pname) => "peer:pname",
+            Source::Peer(Tier::Shape) => "peer:shape",
+        }
+    }
+
     /// How many times its estimate a job may take, for where the estimate
     /// came from, when it is weighed against another machine's.
     ///

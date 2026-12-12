@@ -23,8 +23,10 @@ echo
 echo "trace                         jobs  net_done_s  makespan_s  builder_cpu_s"
 for t in "$dir"/*.trace.json; do
   [ -e "$t" ] || continue
+  # a v2 record keeps its jobs under .jobs; v1 was the bare array
   jq -r --arg name "$(basename "$t" .trace.json)" '
-    [ $name, length,
+    (if type == "object" then .jobs else . end)
+    | [ $name, length,
       ([.[] | select(.class != "build") | .end_s] | max // 0),
       ([.[] | .end_s] | max // 0),
       ([.[] | .cpu_s // 0] | add // 0) ]

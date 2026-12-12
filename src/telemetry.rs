@@ -30,6 +30,7 @@ pub struct Run<'a> {
     pub executors: Vec<(String, bool)>,
     /// Derivations planned, all kinds.
     pub planned: usize,
+    pub history: Option<&'a crate::record::HistoryRead>,
 }
 
 impl Run<'_> {
@@ -100,11 +101,12 @@ const KEEP_RUNS: usize = 500;
 fn keep(dir: &std::path::Path, run: &Run, report: &Report, ids: &Ids) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let name = format!("{}-{}.json", unix_s(run.started), run.cmd);
-    let doc = json!({
-        "trace_id": ids.trace,
-        "summary": summary(run, report),
-        "jobs": report.trace,
-    });
+    let mut doc = serde_json::to_value(report.record(run.history)).expect("plain data");
+    doc["trace_id"] = json!(ids.trace);
+    doc["summary"] = summary(run, report);
+    if let Some(h) = run.history {
+        keep_history(&dir.join("history"), h)?;
+    }
     std::fs::write(
         dir.join(name),
         serde_json::to_vec(&doc).expect("plain data"),
@@ -117,6 +119,40 @@ fn keep(dir: &std::path::Path, run: &Run, report: &Report, ids: &Ids) -> std::io
     if old.len() > KEEP_RUNS {
         old.sort();
         for p in &old[..old.len() - KEEP_RUNS] {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+    Ok(())
+}
+
+/// How many history files read by runs are kept; the least recently read
+/// go first.
+const KEEP_HISTORIES: usize = 50;
+
+/// The history a run read, under its digest, which the run's record names.
+fn keep_history(dir: &std::path::Path, h: &crate::record::HistoryRead) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let p = dir.join(format!("{}.json", h.sha256));
+    if p.exists() {
+        // read again: it is as recent as this run
+        std::fs::File::options()
+            .append(true)
+            .open(&p)?
+            .set_modified(SystemTime::now())?;
+    } else {
+        let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+        std::fs::write(&tmp, &h.bytes)?;
+        std::fs::rename(tmp, &p)?;
+    }
+    let mut old: Vec<(SystemTime, PathBuf)> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p)))
+        .collect();
+    if old.len() > KEEP_HISTORIES {
+        old.sort();
+        for (_, p) in &old[..old.len() - KEEP_HISTORIES] {
             let _ = std::fs::remove_file(p);
         }
     }
@@ -466,14 +502,18 @@ mod tests {
 
     fn job(class: &'static str, start: f64, end: f64) -> TraceEntry {
         TraceEntry {
+            node: 0,
+            ticket: 0,
             name: "hello-2.12".into(),
             pname: "hello".into(),
             class,
             executor: "daemon".into(),
+            on: 0,
             start_s: start,
             end_s: end,
             stage_s: 0.5,
             staged_paths: 3,
+            copied_bytes: 0,
             cpu_s: Some(4.0),
             peak_mem_mb: None,
             io_mb: None,
@@ -482,6 +522,10 @@ mod tests {
             charge_cpu_milli: 1000,
             charge_mem_mb: 100,
             expected_s: 2.0,
+            lane: "cpu",
+            source: "prior",
+            crowd_start: 1.0,
+            crowd_end: 1.0,
             ok: true,
             raced: false,
             cancelled: false,
@@ -502,8 +546,28 @@ mod tests {
             ended: started + Duration::from_secs(12),
             executors: vec![("daemon".into(), true), ("ssh-ng://mars".into(), false)],
             planned: 40,
+            history: None,
         };
         (run, report)
+    }
+
+    #[test]
+    fn a_run_keeps_the_history_it_read_under_its_digest() {
+        let dir = std::env::temp_dir().join(format!("tk-keep-history-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let h = crate::record::HistoryRead::of(b"{\"version\": 2}".to_vec());
+        keep_history(&dir, &h).unwrap();
+        keep_history(&dir, &h).unwrap();
+        let kept: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(kept, [format!("{}.json", h.sha256)]);
+        assert_eq!(
+            std::fs::read(dir.join(&kept[0])).unwrap(),
+            b"{\"version\": 2}"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # A replay simulator
 
-*2026-12-12, design. Nothing in `src/` has changed for it yet.*
+*2026-12-12, design. Steps 1-3 are in `src/`: "Run record v2" and "As built" say where they differ from it.*
 
 This design runs the real scheduling code against a virtual clock and
 modelled machines, from recorded runs, in seconds. The bench then only has
@@ -97,18 +97,21 @@ needs the plan in the record.
 
 ### Run record v2
 
-The record goes in the existing `runs/*.json` and `--trace` files as new
-top-level keys. Old readers ignore them:
+*Implemented in `src/record.rs`.* The record goes in the existing
+`runs/*.json` as new top-level keys, which old readers ignore. `--trace`
+was a bare array of jobs, so it is now the same object, and its jobs are
+under `jobs`: `bench/summary.sh`, `dag_from_expr.py` and
+`fit_contention.py` read both forms.
 
 ```jsonc
 {
   "version": 2,
   "plan": {
-    "nodes": [ { "id": 0, "class": "build", "name": "ncurses-6.6", "pname": "ncurses",
+    "nodes": [ { "id": 0, "class": "build", "name": "ncurses-6.6", "pname": "ncurses", "role": null,
                  "drv": "/nix/store/…-ncurses-6.6.drv", "shape": "…", "system": "x86_64-linux",
                  "features": [], "parallel": true, "prefer_local": false,
                  "deps": [12, 40], "download_bytes": 0, "nar_bytes": 0, "file_bytes": 0,
-                 "need_bytes": 18350080, "need_paths": 412 } ],
+                 "need": { "paths": 412, "bytes": 18350080, "unknown": 3 } } ],
     "roots": [26], "already_valid": 4802
   },
   "executors": [ { "name": "daemon", "host": "local", "cap": { "cpu_milli": 8000, … },
@@ -116,16 +119,33 @@ top-level keys. Old readers ignore them:
                    "systems": […], "features": […], "reached": true, "watched": true } ],
   "history_sha256": "…",          // the history file as the run read it
   "events": [                      // every decision, in order, with its time
-    { "t": 0.0,  "kind": "place", "node": 5, "on": 1, "est": { … }, "terms": [ { "on": 0, "wait": 0, "ship": 0, "run": 1109.8, "harm": 0, "slack": 0, "risk": 2.0 }, … ] },
-    { "t": 78.5, "kind": "race", "node": 9, "on": 1, "best_left": 47.0 },
+    { "t": 0.0,  "kind": "place", "node": 5, "on": 1, "terms": [ { "on": 0, "wait": 0.0, "ship": 0.0, "run": 1109.8, "harm": 0.0, "slack": 0.0, "risk": 2.0, "fits": true }, … ] },
+    { "t": 0.0,  "kind": "start", "node": 5, "on": 1, "ticket": 0, "raced": false, "cores": 8,
+      "est": { "duration": 1832.1, "cpu_milli": 3920, "mem_mb": 2048, "lane": "cpu", "source": "here:pname" } },
+    { "t": 78.5, "kind": "race", "node": 9, "on": 1, "hedge": false, "best_left": 47.0, "here": 21.3 },
     { "t": 5.0,  "kind": "reading", "on": 1, "owner_cpu_milli": 310, "build_cpu_milli": 7400, "build_mem_mb": 11000, "nah": false },
-    { "t": 0.2,  "kind": "join", "on": 2 }, { "t": 812.0, "kind": "lose", "on": 2, "reopened": [3, 7] },
-    { "t": 31.0, "kind": "growth", "first": 120, "nodes": 14 }
+    { "t": 0.2,  "kind": "join", "on": 2, "came_back": false }, { "t": 812.0, "kind": "lose", "on": 2, "reopened": [3, 7] },
+    { "t": 31.0, "kind": "growth", "first": 120, "nodes": 14 }, { "t": 40.2, "kind": "unwanted", "nodes": 2 },
+    { "t": 90.1, "kind": "ended", "node": 9, "on": 1, "ticket": 12, "ended": "ok" },
+    { "t": 90.1, "kind": "stop", "node": 9, "on": 0, "ticket": 4, "winner": 1 },
+    { "t": 90.1, "kind": "done", "node": 9, "ok": true }
+    // also: nowhere, withdraw (its owner said no), requeue
   ],
-  "jobs": [ { …TraceEntry…, "node": 5, "ticket": 17, "crowd_start": 1.0, "crowd_end": 1.25,
-              "lane": "cpu", "source": "on_host", "copied_bytes": 0, "substituted_bytes": 0 } ]
+  "jobs": [ { …TraceEntry…, "node": 5, "ticket": 17, "on": 1, "crowd_start": 1.0, "crowd_end": 1.25,
+              "lane": "cpu", "source": "here:pname", "copied_bytes": 0 } ]
 }
 ```
+
+Where this differs from the first sketch:
+
+- `place` is logged only for a placement that runs (the round's admissions
+  and network work, which has no terms); a job that waits is placed again
+  every round, and logging those would swamp the record.
+- A run's end (`ended`: ok, failed, lost, cancelled, dropped) is separate
+  from its job's (`done`), since a raced job has several runs and one end.
+- `need` is `null` on a run with one executor, which never works it out.
+- There is no `substituted_bytes`: staging counts the paths an executor
+  substituted for itself, not their bytes.
 
 A sampler reads every 5 s, and a reading is logged only when it differs
 from the last one for that executor: at most 720 lines an hour per watched
@@ -279,7 +299,59 @@ Not chosen:
 - A second driver written for the sim. It is what `sched.rs:641` is, and it
   has already drifted. It has no placement, races or learning.
 
+### As built (steps 2 and 3)
+
+The split went in as designed, with these differences:
+
+- `Profile` has `name`, `host`, `cap`, `physical_cores`, `platform`,
+  `speed` and `role`, and `seat()` gives the estimates' `cost::Seat`. The
+  placer, `crowding`, `per_path` and `link_prior` take it. 71 field reads
+  became `e.profile.*`, rewritten by a script from rustc's error columns;
+  `place.rs`'s tests build `Profile`s with no transport.
+- `World` has more methods than sketched, each the one call the loop made:
+  `start` (time zero comes after the first survey, as `t0` did), `reached`
+  and `watched` (read once, at the start, and by the "nothing runs" check),
+  `look_for` apart from `answered` (setup asks without looking again),
+  `feed` returning `Feed::{Growth, Empty, Ended}` in place of `growth`,
+  `copy_roots_home`, `next_done`, and `settle`. `settle` joins every job
+  thread before the roots are copied home, which `thread::scope` did when
+  it ended; without it the copy could overlap a cancelled run still
+  cutting its connection.
+- `readings` returns the deque by value: the sampler's is behind a mutex.
+  `load::capacity` and the owner's no are read from it in the core, so
+  `Executor::capacity`, `owner_says_no` and `Watch::capacity` are gone.
+- `Holdings` is not owned by `Core`. It is a `&Mutex<Holdings>` that the
+  core and the world both borrow, since the real world's job threads hold
+  it for the length of the thread scope.
+- The caller's loop has a fourth call, `Core::tick`, which is the
+  "admitted nothing and nothing runs" check and the 5 s / 50 ms choice.
+
+`Core`'s methods open by binding its fields to the names the loop's locals
+had, so each body is the loop's text moved; where the loop assigned a
+local (`total += …`, `estimates = …`) the method assigns through the field.
+
+The move was checked in two commits. The first left the loop as one
+function in `drive.rs` and only swapped its effects for `world.*` calls,
+then recorded, through a scripted world, the decisions of five `sched.rs`
+test plans (`src/drive/tests.rs`, `tests/data/drive/`). The second split
+that function into `Core`, and the recorded logs did not change. Moving
+`HEDGE_SHARE`, `RACE_MARGIN`, `TICK` or the crowding history learns from
+each changes them, so the test does see the decisions.
+
+On the real pool the first round cannot be byte-identical from run to run,
+whatever the code: a fresh salt reorders the drv paths, so builds tied on
+rank (all of `wide`'s are "typical" against the live history) are admitted
+in a different order, and the first load reading, which covers the
+planning just before, moved home's room by up to 0.7 cores between runs.
+With the same history and frozen machine descriptions, wide runs before
+the `Profile` split, after it, and after the move all placed and started
+the same three jobs with the same terms to 0.1 s when home's owner read
+1.16-1.22 cores; one that read 1.65 charged its second build 3 cores
+instead of 4 and held the third back, as `load::capacity` gives. The
+gate 2 replay (step 5) is what makes this check exact.
+
 ### Size
+
 
 | change | moved | edited | new |
 |---|---|---|---|
@@ -290,7 +362,11 @@ Not chosen:
 
 The changes to existing files are about 900 lines, nearly all moved or
 renamed. `run.rs` drops to about 350 lines: `RealWorld`, `build`,
-`build_on`, `Cancel` and `survey`.
+`build_on`, `Cancel` and `survey`. *As built it went from 1,397 lines to
+471: `RealWorld` is about 200 of them, one method per `World` call, and
+`Driver::run`, which builds it, 55. `drive.rs` (1,585 lines) is the moved
+code with about 150 lines of trait and types and about 150 of `Core`
+plumbing.*
 
 ### What depends on the work in flight
 

@@ -2,9 +2,11 @@
 //!
 //! The pipeline is `store` (read the closure) -> `plan` (classify against
 //! one store) -> `cost` (estimate each job) -> `sched` (admit and order) ->
-//! `run` (drive the executors over `worker`). ARCHITECTURE.md is the map.
+//! `drive` (decide, against a world) -> `run` (the real world: the executors
+//! over `worker`). ARCHITECTURE.md is the map.
 
 pub mod cost;
+pub mod drive;
 pub mod executor;
 pub mod fleet;
 pub mod history;
@@ -13,6 +15,7 @@ pub mod machines;
 pub mod place;
 pub mod plan;
 pub mod prefetch;
+pub mod record;
 pub mod run;
 pub mod sched;
 pub mod stage;

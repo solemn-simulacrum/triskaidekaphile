@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Rebuild a recorded bench run's DAG from its pinned expression.
 
-Run records (`--trace`, `runs/*.json`) name each job but carry no edges.
-The bench expressions are pinned, and the salt changes hashes, not shape,
-so instantiating with two salts and keeping what differs gives the salted
-derivations, and their input edges (through derivations already valid)
-give the plan's edges. Names are matched to the trace's.
+Version 1 run records (`--trace`, `runs/*.json`) name each job but carry no
+edges. The bench expressions are pinned, and the salt changes hashes, not
+shape, so instantiating with two salts and keeping what differs gives the
+salted derivations, and their input edges (through derivations already
+valid) give the plan's edges. Names are matched to the trace's.
 
     bench/sim/dag_from_expr.py bench/wide.nix bench/results/2026-12-10-wide-full2/r1-triskaidekaphile-pool.json
+
+A version 2 record carries its plan: `check_record.py` reads the DAG from
+it and compares it with this one.
 """
 import functools, json, subprocess, sys
 
@@ -20,7 +23,8 @@ def closure(expr, salt):
     return out.get("derivations", out)
 
 
-def main(expr, trace_path):
+def dag(expr):
+    """{name: sorted names of the salted derivations it waits for}"""
     a, b = closure(expr, "dag-from-expr-a"), closure(expr, "dag-from-expr-b")
     salted = set(a) - set(b)
 
@@ -39,8 +43,17 @@ def main(expr, trace_path):
     name = {k: a[k]["name"] for k in salted}
     if len(set(name.values())) != len(name):
         sys.exit("names are not unique: match on something else")
-    edges = {name[k]: sorted(name[d] for d in nearest(k)) for k in salted}
-    ran = {j["name"] for j in json.load(open(trace_path)) if j["class"] in ("build", "fetch")}
+    return {name[k]: sorted(name[d] for d in nearest(k)) for k in salted}
+
+
+def jobs(record):
+    # a v2 record keeps its jobs under "jobs"; v1 was the bare array
+    return record["jobs"] if isinstance(record, dict) else record
+
+
+def main(expr, trace_path):
+    edges = dag(expr)
+    ran = {j["name"] for j in jobs(json.load(open(trace_path))) if j["class"] in ("build", "fetch")}
     print(json.dumps({
         "nodes": len(edges),
         "in_trace_not_in_dag": sorted(ran - set(edges)),
