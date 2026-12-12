@@ -159,21 +159,20 @@ fn parse_args() -> Result<Args, String> {
     Ok(a)
 }
 
-/// An executor that answered: described, and through a handshake with its
-/// daemon, so a store that cannot be reached is found here and not in the
-/// middle of a run.
+/// An executor that answered: described (from memory if it was before,
+/// described again in the background for the runs after), and through a
+/// handshake with its daemon, so a store that cannot be reached is found
+/// here and not in the middle of a run.
 fn open_executor(url: &str, net_slots: u32, disk_iops: Option<u32>) -> Result<Executor, String> {
-    let (machine, iops) = match executor::ssh_host(url) {
-        Some(host) => {
-            // not asked over ssh yet: a remote disk never binds
-            (executor::describe_ssh(&host)?, executor::SSD_IOPS)
+    let key = executor::described_as(url);
+    let machine = match executor::known(&key) {
+        executor::Known::Described(m) => {
+            executor::describe_in_background(&key);
+            m
         }
-        None => (
-            executor::describe_local()?,
-            executor::disk_iops_under(&local_store_dir(url)),
-        ),
+        executor::Known::Unanswered | executor::Known::Unknown => executor::describe(&key)?,
     };
-    let e = executor_for(url, &machine, net_slots, disk_iops.unwrap_or(iops))?;
+    let e = executor_for(url, &machine, net_slots, disk_iops)?;
     let c = e.checkout().map_err(|err| format!("{url}: {err}"))?;
     e.give_back(c);
     Ok(e)
@@ -184,9 +183,14 @@ fn executor_for(
     url: &str,
     machine: &executor::Machine,
     net_slots: u32,
-    disk_iops: u32,
+    disk_iops: Option<u32>,
 ) -> Result<Executor, String> {
     let transport = Transport::parse(url)?;
+    // a remote disk is not asked about: it never binds
+    let disk_iops = disk_iops.unwrap_or_else(|| match executor::ssh_host(url) {
+        Some(_) => executor::SSD_IOPS,
+        None => executor::disk_iops_under(&local_store_dir(url)),
+    });
     let mut e = Executor::new(
         url.to_string(),
         transport,
@@ -198,20 +202,14 @@ fn executor_for(
     Ok(e)
 }
 
-/// `, Nix 2.x, trusted`. Copying an unsigned path in and adding a
-/// substituter both need `trusted`.
+/// `, Nix 2.x, trusted`, or what is known of a machine not yet answered.
 fn daemon_line(e: &Executor) -> String {
     if !e.reached {
-        return ", away: it joins when it answers".into();
+        return ", as last described: it takes work once it answers".into();
     }
     match e.checkout() {
         Ok(c) => {
-            let trust = match c.trusted {
-                Some(true) => "trusted",
-                Some(false) => "NOT trusted",
-                None => "trust unknown",
-            };
-            let line = format!(", {}, {trust}", c.daemon_version);
+            let line = executor::hello(&c);
             e.give_back(c);
             line
         }
@@ -219,15 +217,14 @@ fn daemon_line(e: &Executor) -> String {
     }
 }
 
-/// How long a run waits at its start for machines other than home. Past
-/// it, one that has not answered is planned for as last seen and joins when
-/// it answers: a laptop that is shut costs the run nothing, where waiting
-/// out ssh's connect timeout would cost every run 10 s.
+/// How long a run waits at its start for a machine it has never described
+/// (past home, which it always waits for). Nothing else is waited on: a
+/// machine described before is planned for as it was and joins when its
+/// handshake answers, and one that never answered is described in the
+/// background, for the runs after it does.
 const OPEN_GRACE: Duration = Duration::from_secs(3);
 
-/// Every store at once. Home must answer. Any other that does not answer
-/// within `OPEN_GRACE` starts away, planned for from its remembered
-/// description; one never seen is left out.
+/// Every store at once. Home must answer.
 fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
     let urls: Vec<(String, bool)> = args
         .stores
@@ -237,23 +234,57 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
         .collect();
     let t0 = std::time::Instant::now();
     let (tx, rx) = std::sync::mpsc::channel();
+    /// How each store is come by.
+    enum Opening {
+        /// Planned for from memory; its handshake is under way.
+        Remembered(Box<Executor>),
+        /// Being described and opened on a thread of its own.
+        Asked { waited_for: bool },
+        /// Never answered: left out of this run.
+        Left,
+    }
+    let mut openings = Vec::new();
     for (i, (url, _)) in urls.iter().enumerate() {
-        let (tx, url) = (tx.clone(), url.clone());
-        let (net_slots, disk_iops) = (args.net_slots, args.disk_iops);
-        // not scoped: a machine that never answers is left behind, not
-        // waited on
-        std::thread::spawn(move || {
-            let _ = tx.send((i, open_executor(&url, net_slots, disk_iops)));
-        });
+        let key = executor::described_as(url);
+        let known = executor::known(&key);
+        let opening = match known {
+            executor::Known::Described(m) if i > 0 => {
+                executor::describe_in_background(&key);
+                let mut e = executor_for(url, &m, args.net_slots, args.disk_iops)?;
+                e.reached = false;
+                e.open_in_background();
+                Opening::Remembered(Box::new(e))
+            }
+            executor::Known::Unanswered if i > 0 => {
+                executor::describe_in_background(&key);
+                eprintln!(
+                    "triskaidekaphile: leaving out {url}: it has never answered \
+                     (asking in the background; it is planned for once it does)"
+                );
+                Opening::Left
+            }
+            _ => {
+                let (tx, url) = (tx.clone(), url.clone());
+                let (net_slots, disk_iops) = (args.net_slots, args.disk_iops);
+                // not scoped: a machine that never answers is left behind,
+                // not waited on
+                std::thread::spawn(move || {
+                    let _ = tx.send((i, open_executor(&url, net_slots, disk_iops)));
+                });
+                Opening::Asked {
+                    waited_for: i == 0 || known == executor::Known::Unknown,
+                }
+            }
+        };
+        openings.push(opening);
     }
     drop(tx);
     let mut opened: Vec<Option<Result<Executor, String>>> = urls.iter().map(|_| None).collect();
-    loop {
-        let waiting = opened.iter().filter(|o| o.is_none()).count();
-        if waiting == 0 {
-            break;
-        }
-        let wait = if opened[0].is_none() {
+    let waited_for = |opened: &[Option<_>], i: usize| {
+        opened[i].is_none() && matches!(openings[i], Opening::Asked { waited_for: true })
+    };
+    while (0..urls.len()).any(|i| waited_for(&opened, i)) {
+        let wait = if waited_for(&opened, 0) {
             Duration::from_secs(3600)
         } else {
             match OPEN_GRACE.checked_sub(t0.elapsed()) {
@@ -267,25 +298,26 @@ fn open_executors(args: &Args) -> Result<Vec<Executor>, String> {
         }
     }
     let mut executors = Vec::new();
-    for (i, ((url, spare), r)) in urls.iter().zip(opened).enumerate() {
-        let e = match r {
-            Some(Ok(e)) => e,
-            Some(Err(e)) if i == 0 => return Err(format!("home store: {e}")),
-            None if i == 0 => return Err("home store: no answer".into()),
-            why => {
+    for (i, (((url, spare), r), opening)) in urls.iter().zip(opened).zip(openings).enumerate() {
+        let e = match (opening, r) {
+            (Opening::Left, _) => continue,
+            (Opening::Remembered(e), _) => *e,
+            (Opening::Asked { .. }, Some(Ok(e))) => e,
+            (Opening::Asked { .. }, Some(Err(e))) if i == 0 => {
+                return Err(format!("home store: {e}"));
+            }
+            (Opening::Asked { .. }, None) if i == 0 => return Err("home store: no answer".into()),
+            (Opening::Asked { .. }, why) => {
                 let why = match why {
                     Some(Err(e)) => e,
                     _ => format!("no answer in {} s", OPEN_GRACE.as_secs()),
                 };
-                let Some(machine) = executor::ssh_host(url).and_then(|h| executor::remembered(&h))
-                else {
-                    eprintln!("triskaidekaphile: leaving out {url}, never seen: {why}");
-                    continue;
-                };
-                let mut e = executor_for(url, &machine, args.net_slots, executor::SSD_IOPS)?;
-                e.reached = false;
-                eprintln!("triskaidekaphile: {url} is away ({why}); it joins when it answers");
-                e
+                executor::remember_unanswered(&executor::described_as(url));
+                eprintln!(
+                    "triskaidekaphile: leaving out {url}, never seen: {why} \
+                     (not waited for again; it is planned for once it answers)"
+                );
+                continue;
             }
         };
         match watched(e, url, *spare) {
@@ -495,14 +527,25 @@ fn watch(cmd: &str, rest: &[String]) -> Result<(), String> {
     let t = std::time::Instant::now();
     std::thread::sleep(std::time::Duration::from_millis(1300));
     // and for a machine seen for the first time to be described, a few
-    // seconds more, once
+    // seconds more, once. One that has never answered is not waited for: a
+    // machine shut for weeks would cost every ps the wait.
+    let never_answered: BTreeSet<String> = fleet
+        .snapshot()
+        .iter()
+        .filter(|h| {
+            executor::known(&executor::described_as(&h.target.url)) == executor::Known::Unanswered
+        })
+        .map(|h| h.target.url.clone())
+        .collect();
     let waiting = |fleet: &Fleet| {
         let left = t.elapsed();
-        (left < triskaidekaphile::tui::PS_WAIT
-            && fleet
-                .snapshot()
-                .iter()
-                .any(|h| matches!(h.builds, Builds::Pending)))
+        // its builds, and a second reading for its load
+        let unread = |h: &triskaidekaphile::fleet::Host| match h.builds {
+            Builds::Pending => !never_answered.contains(&h.target.url),
+            Builds::Away { .. } => false,
+            _ => h.stats.is_none(),
+        };
+        (left < triskaidekaphile::tui::PS_WAIT && fleet.snapshot().iter().any(unread))
             || (left < triskaidekaphile::tui::PS_WAIT * 3 && fleet.remembering())
     };
     while waiting(&fleet) {

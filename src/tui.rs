@@ -644,7 +644,7 @@ pub fn ps(hosts: &[Host], now: SystemTime, width: Option<usize>) -> String {
                     .error
                     .clone()
                     .map(|e| format!("({e})"))
-                    .unwrap_or_else(|| format!("away (no answer in {} s)", PS_WAIT.as_secs()));
+                    .unwrap_or_else(|| "away (no answer)".into());
                 out.push_str(&format!("  {why}\n"));
             }
             Builds::Away { why } => {

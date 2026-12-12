@@ -33,8 +33,9 @@ pub struct Executor {
     /// `nix-daemon.service` (a chroot store), which would read as its
     /// owner's: there the charges are all there is.
     pub watch: Option<crate::load::Watch>,
-    /// Whether it answered when the run opened it. One that did not was
-    /// planned for from its remembered description and starts away.
+    /// Whether it answered before the run began. One planned for from its
+    /// remembered description is asked off the run's thread instead, and
+    /// takes work when it answers.
     pub reached: bool,
     idle: Mutex<Vec<Connection>>,
     gate: Gate,
@@ -42,14 +43,24 @@ pub struct Executor {
 }
 
 /// The run's asking after a machine that is away.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Look {
     /// Last asked at `since`, or never.
     Waiting { since: Option<Instant> },
-    /// A probe is out.
-    Asking,
-    /// It answered, and the driver has yet to take it back.
-    Answered,
+    /// A probe is out: the run's opening handshake, or a later look.
+    Asking { opening: bool },
+    /// It answered, and the driver has yet to take it.
+    Answered(Answer),
+}
+
+/// What a machine that was not up said when it answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    /// `, Nix 2.x, trusted`.
+    pub hello: String,
+    /// Whether it answered a later look, not the opening handshake: it was
+    /// found away and came back, which is a machine joining the run.
+    pub came_back: bool,
 }
 
 /// How often a machine that is away is asked whether it is back.
@@ -191,6 +202,15 @@ impl Executor {
         }
     }
 
+    /// The run's handshake with a machine it planned for from memory,
+    /// off the caller's thread: a machine that is up answers in a few
+    /// hundred milliseconds, while waiting out one that is shut would cost
+    /// every run its connect timeout.
+    pub fn open_in_background(&self) {
+        *self.look.lock().expect("look") = Look::Asking { opening: true };
+        self.ask(true);
+    }
+
     /// Asks, without waiting, whether the machine answers, unless it was
     /// asked within `LOOK_EVERY` or a probe is still out. Off a thread of
     /// its own, so a run that ends isn't held up by a machine's connect
@@ -201,28 +221,38 @@ impl Executor {
             Look::Waiting { since } if since.is_none_or(|t| t.elapsed() >= LOOK_EVERY) => {}
             _ => return,
         }
-        *look = Look::Asking;
+        *look = Look::Asking { opening: false };
+        drop(look);
+        self.ask(false);
+    }
+
+    fn ask(&self, opening: bool) {
         let (back, transport) = (self.look.clone(), self.transport.clone());
         thread::spawn(move || {
-            let answered = Connection::open(&transport).is_ok();
-            *back.lock().expect("look") = if answered {
-                Look::Answered
-            } else {
-                Look::Waiting {
+            let answer = Connection::open(&transport).ok().map(|c| Answer {
+                hello: hello(&c),
+                came_back: !opening,
+            });
+            *back.lock().expect("look") = match answer {
+                Some(a) => Look::Answered(a),
+                None => Look::Waiting {
                     since: Some(Instant::now()),
-                }
+                },
             };
         });
     }
 
-    /// Whether the machine answered `look_for`; true once per answer.
-    pub fn answered(&self) -> bool {
+    /// What the machine said, if it answered since last asked; each answer
+    /// is taken once.
+    pub fn answered(&self) -> Option<Answer> {
         let mut look = self.look.lock().expect("look");
-        if *look != Look::Answered {
-            return false;
+        if !matches!(*look, Look::Answered(_)) {
+            return None;
         }
-        *look = Look::Waiting { since: None };
-        true
+        match std::mem::replace(&mut *look, Look::Waiting { since: None }) {
+            Look::Answered(a) => Some(a),
+            _ => unreachable!("matched above"),
+        }
     }
 
     /// It stopped answering (or never did): its idle connections go, and
@@ -571,8 +601,10 @@ pub fn describe_local() -> Result<Machine, String> {
         .args(["-c", DESCRIBE])
         .output()
         .map_err(|e| format!("describing this machine: {e}"))?;
-    Machine::parse(&String::from_utf8_lossy(&out.stdout))
-        .ok_or_else(|| "cannot read this machine's cores and memory".into())
+    let text = String::from_utf8_lossy(&out.stdout);
+    let m = Machine::parse(&text).ok_or("cannot read this machine's cores and memory")?;
+    remember(THIS_MACHINE, &text);
+    Ok(m)
 }
 
 /// An ssh host, over the same ssh, with the same options, the store uses.
@@ -593,18 +625,112 @@ pub fn describe_ssh(host: &str) -> Result<Machine, String> {
     let text = String::from_utf8_lossy(&out.stdout);
     let m =
         Machine::parse(&text).ok_or_else(|| format!("{host} did not say its cores and memory"))?;
-    if let Some(p) = remembered_path(host) {
-        // a run goes on without it; the next one just can't plan for this
-        // machine while it is off
-        let _ = p.parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(&p, text.as_bytes());
-    }
+    remember(host, &text);
     Ok(m)
 }
 
-/// Where an ssh host's last description is kept: a machine that is off
-/// when a run starts is planned for as it was last seen, and joins the run
-/// when it answers.
+/// `, Nix 2.x, trusted`. Copying an unsigned path in and adding a
+/// substituter both need `trusted`.
+pub fn hello(c: &Connection) -> String {
+    let trust = match c.trusted {
+        Some(true) => "trusted",
+        Some(false) => "NOT trusted",
+        None => "trust unknown",
+    };
+    format!(", {}, {trust}", c.daemon_version)
+}
+
+/// What the machines file names this machine by, in `remembered_path`.
+pub const THIS_MACHINE: &str = "localhost";
+
+/// Which remembered description `url` is planned from: its ssh (or grpc)
+/// host, or this machine's for a store on it.
+pub fn described_as(url: &str) -> String {
+    ssh_host(url).unwrap_or_else(|| THIS_MACHINE.into())
+}
+
+/// Describes the machine `described_as` names, now, and remembers it.
+pub fn describe(key: &str) -> Result<Machine, String> {
+    if key == THIS_MACHINE {
+        describe_local()
+    } else {
+        describe_ssh(key)
+    }
+}
+
+/// What a run knows of a machine before asking it anything.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Known {
+    /// Described before: the run plans for it as it was then.
+    Described(Machine),
+    /// Named, waited for once, and never answered: a laptop that is shut,
+    /// or a machine since retired. Not waited for again.
+    Unanswered,
+    /// Never asked.
+    Unknown,
+}
+
+/// Written in place of a description for a machine that never answered.
+const UNANSWERED: &str = "unanswered\n";
+
+pub fn known(key: &str) -> Known {
+    Known::read(remembered_path(key).and_then(|p| std::fs::read_to_string(p).ok()))
+}
+
+impl Known {
+    fn read(text: Option<String>) -> Known {
+        match text {
+            Some(t) if t == UNANSWERED => Known::Unanswered,
+            Some(t) => Machine::parse(&t).map_or(Known::Unknown, Known::Described),
+            None => Known::Unknown,
+        }
+    }
+}
+
+/// Marks a machine never described as having not answered, unless a
+/// description got there first (it answered after all, just late).
+pub fn remember_unanswered(key: &str) {
+    if let Some(p) = remembered_path(key) {
+        let _ = p.parent().map(std::fs::create_dir_all);
+        let _ = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&p)
+            .and_then(|mut f| std::io::Write::write_all(&mut f, UNANSWERED.as_bytes()));
+    }
+}
+
+/// Keeps `text`, a machine's DESCRIBE output, for the runs after this one.
+/// Through a rename: a run that exits mid-write, which a background
+/// description may well see, leaves the old description, not half of one.
+fn remember(key: &str, text: &str) {
+    let Some(p) = remembered_path(key) else {
+        return;
+    };
+    let _ = p.parent().map(std::fs::create_dir_all);
+    let tmp = p.with_extension(format!("{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, text.as_bytes()).is_ok() {
+        let _ = std::fs::rename(&tmp, &p);
+    }
+}
+
+/// Describes the machine again, off the caller's thread and once a
+/// process, for the runs after this one: the run itself goes on from what
+/// it remembered. A run that ends first leaves the description as it was.
+pub fn describe_in_background(key: &str) {
+    static ASKED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    if !ASKED.lock().expect("asked").insert(key.to_string()) {
+        return;
+    }
+    let key = key.to_string();
+    thread::spawn(move || {
+        let _ = describe(&key);
+    });
+}
+
+/// Where a machine's last description is kept: a machine that is off when
+/// a run starts is planned for as it was last seen, and joins the run when
+/// it answers.
 fn remembered_path(host: &str) -> Option<PathBuf> {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
@@ -617,7 +743,10 @@ fn remembered_path(host: &str) -> Option<PathBuf> {
 
 /// An ssh host as it was last described, if it ever was.
 pub fn remembered(host: &str) -> Option<Machine> {
-    Machine::parse(&std::fs::read_to_string(remembered_path(host)?).ok()?)
+    match known(host) {
+        Known::Described(m) => Some(m),
+        Known::Unanswered | Known::Unknown => None,
+    }
 }
 
 fn parse_mem_total_kb(meminfo: &str) -> Option<u64> {
@@ -712,15 +841,15 @@ mod tests {
         *e.look.lock().unwrap() = Look::Waiting { since: None };
         e.look_for();
         let t = Instant::now();
-        while *e.look.lock().unwrap() == Look::Asking {
+        while matches!(*e.look.lock().unwrap(), Look::Asking { .. }) {
             assert!(
                 t.elapsed() < Duration::from_secs(5),
                 "the probe never came back"
             );
             thread::sleep(Duration::from_millis(10));
         }
-        assert!(!e.answered());
-        let asked = *e.look.lock().unwrap();
+        assert!(e.answered().is_none());
+        let asked = e.look.lock().unwrap().clone();
         e.look_for();
         assert_eq!(
             *e.look.lock().unwrap(),
@@ -728,9 +857,26 @@ mod tests {
             "asked again within LOOK_EVERY"
         );
 
-        *e.look.lock().unwrap() = Look::Answered;
-        assert!(e.answered());
-        assert!(!e.answered(), "one answer, taken once");
+        let back = Answer {
+            hello: ", Nix 2.35, trusted".into(),
+            came_back: true,
+        };
+        *e.look.lock().unwrap() = Look::Answered(back.clone());
+        assert_eq!(e.answered(), Some(back));
+        assert!(e.answered().is_none(), "one answer, taken once");
+    }
+
+    /// What is kept of a machine reads back as what it was: a description,
+    /// a machine that never answered, or (unreadable) nothing known.
+    #[test]
+    fn a_machine_is_known_by_what_was_kept() {
+        assert_eq!(Known::read(None), Known::Unknown);
+        assert_eq!(Known::read(Some(UNANSWERED.into())), Known::Unanswered);
+        assert_eq!(Known::read(Some("half a descr".into())), Known::Unknown);
+        let text = "cores 8\nMemTotal: 16000000 kB\nphysical 4\narch x86_64\nprobe 250\n";
+        assert!(
+            matches!(Known::read(Some(text.into())), Known::Described(m) if m.physical_cores == 4)
+        );
     }
 
     #[test]

@@ -366,7 +366,9 @@ behind its `nix ps`); upstream Nix can't list its builds, and such a
 machine shows its load alone. A build with no live process for over a
 minute is marked wedged (`docs/explanation/executors.md`). Watching keeps
 no machine awake. A machine that is off shows as away, not as an error:
-`ps` gives it 3 s, and `top` picks it up within 15 s of it waking.
+`ps` gives it 3 s (none once it has never answered: 1.4 s for `ps` with
+ganymede off for weeks, against 3.0 s), and `top` picks it up within 15 s
+of it waking.
 
 ## In daily use
 
@@ -387,8 +389,12 @@ First numbers, luna and callisto, deploys that change nothing:
 | tri, nix evaluating for deploy-rs | 9.2 s | 51.9 s | 61.0 s |
 | tri, iets evaluating for deploy-rs | 9.2 s | 18.8 s | 28.0 s |
 
-Of tri's 9.2 s, 3 s is waiting out the start grace for two machines that
-were asleep and had never been described. Each deploy reports these phases
+Those tri runs waited 3.9 s before their first job: 3 s of start grace for
+machines that were asleep, and every machine described again. A machine
+described before is now planned for from memory and joins when its
+handshake answers (0.2 s), so the run starts at once and the build step is
+the evaluation: 5.8 s for callisto's profile, iets alone taking 5.8–6.1 s.
+Each deploy reports these phases
 as `deploy_duration_seconds{builder,phase,tri_ok}`, so the comparison keeps
 going with real deploys (nixconf's Grafana has a triskaidekaphile dashboard).
 

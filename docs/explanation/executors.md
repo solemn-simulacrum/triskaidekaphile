@@ -69,16 +69,22 @@ and Callisto were; saturn, ganymede and mars were asleep or off.
 A machine being off is normal, not an error: the point of a pool is that
 someone can open a laptop and have it help with a build already running.
 
-- **At the start**, every store is opened at once. Only home must answer,
-  and the run waits at most 3 s (`OPEN_GRACE`) for the rest. A machine
-  that has not answered by then is **away**: it is planned for from the
-  description it gave the last time it answered (kept under
-  `$XDG_STATE_HOME/triskaidekaphile/machines/`), and joins when it answers.
-  A machine never described before is left out of that run. So that a
-  machine on only now and then (a work laptop) is known before it next turns
-  up mid-run, `ps` and `top` also describe a machine the first time they
-  reach it. Waiting out ssh's 10 s
-  connect timeout instead would cost every run 10 s while one laptop was
+- **At the start**, a machine described before (kept under
+  `$XDG_STATE_HOME/triskaidekaphile/machines/`) is planned for as it was
+  then, and nothing waits for it: its handshake goes off the run's thread
+  and it takes work when that answers, about 0.2 s in for callisto and
+  saturn. It is described again in the background, for the runs after.
+  Only home, and a machine never described, are waited for, the latter at
+  most 3 s (`OPEN_GRACE`) and once: one that does not answer is kept as
+  `unanswered`, left out of runs without a wait, and described in the
+  background whenever one runs, so the run after it is up plans for it.
+  Before, every run waited the full 3 s for any machine that was asleep, and
+  described every machine again (`nix config show` and a speed probe,
+  1–2 s) before starting: 3.9 s before the first job with ganymede off for
+  weeks, against none now. So that a machine on only now and then (a work
+  laptop) is known before it next turns up mid-run, `ps` and `top` also
+  describe a machine the first time they reach it. Waiting out ssh's 10 s
+  connect timeout would cost every run 10 s while one laptop was
   shut. ssh gets `BatchMode`, a 10 s connect timeout and keepalives every
   10 s (`worker::SSH_OPTIONS`), so one that vanishes during a long, silent
   build drops its connection within 30 s.

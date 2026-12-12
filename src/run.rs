@@ -590,9 +590,13 @@ impl Driver<'_> {
         let prefetch = prefetch.as_ref();
         let caps: Vec<_> = executors.iter().map(|e| e.cap).collect();
         let mut sched = Scheduler::new(plan, rank, &caps);
+        // planned for from memory: up if its opening handshake has
+        // answered by now, else away until it does
         for (i, e) in executors.iter().enumerate().filter(|(_, e)| !e.reached) {
-            sched.lose(ExecutorId::from_ix(i));
-            e.went_away();
+            match e.answered() {
+                Some(a) => eprintln!("executor {} answers{}", e.name, a.hello),
+                None => sched.lose(ExecutorId::from_ix(i)),
+            }
         }
         let holdings = Mutex::new(Holdings::new(executors.len()));
         let sources = Sources {
@@ -719,10 +723,10 @@ impl Driver<'_> {
                     if sched.executors()[i].health != Health::Away {
                         continue;
                     }
-                    if !e.answered() {
+                    let Some(answer) = e.answered() else {
                         e.look_for();
                         continue;
-                    }
+                    };
                     sched.join(id);
                     let all: BTreeSet<StorePath> = (0..plan.nodes.len())
                         .flat_map(|n| {
@@ -733,11 +737,16 @@ impl Driver<'_> {
                         })
                         .collect();
                     survey(executors, &[id], local, &holdings, all);
-                    report.joined.push(e.name.clone());
+                    // one only slow to answer the opening handshake never
+                    // went anywhere
+                    if answer.came_back {
+                        report.joined.push(e.name.clone());
+                    }
                     eprintln!(
-                        "[{:7.1}s] {} answers; it takes work",
+                        "[{:7.1}s] {} answers{}; it takes work",
                         t0.elapsed().as_secs_f64(),
-                        e.name
+                        e.name,
+                        answer.hello
                     );
                 }
                 // what each machine has free now, its owner's use and any
