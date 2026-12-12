@@ -188,7 +188,22 @@ run() {
   quiet_machines
   local t0 t1 status=ok
   t0=$(date +%s.%N)
-  "${cmd[@]}" >"$out/$tag-$variant.log" 2>&1 || status=FAILED
+  case $variant in
+    triskaidekaphile*)
+      # what this run planned from, so the simulator can replay it
+      # (docs/research/simulator.md, step 0)
+      [ -f "$history" ] && cp "$history" "$out/$tag-$variant.history.json"
+      "${cmd[@]}" >"$out/$tag-$variant.log" 2>&1 || status=FAILED
+      ;;
+    *)
+      # each build's start, stop and machine, timestamped: the simulator's
+      # Nix baseline is checked against them
+      if ! "${cmd[@]}" --log-format internal-json 2>&1 >/dev/null \
+        | python3 -I "$(dirname "$(realpath "$0")")/sim/stamp.py" "$out/$tag-$variant.events.jsonl" "$out/$tag-$variant.log"; then
+        status=FAILED
+      fi
+      ;;
+  esac
   t1=$(date +%s.%N)
   local wall
   wall=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.1f", b - a }')

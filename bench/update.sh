@@ -36,6 +36,7 @@
 # numbers back from Prometheus. With the trim, every run of both took
 # 57-68 s instead of 340-416 (update-9).
 set -euo pipefail
+bench_dir=$(dirname "$(realpath "$0")")
 export LC_ALL=C
 
 rounds=${1:?rounds}
@@ -137,10 +138,17 @@ run() {
   if [ "${TK_UPDATE_TRIM:-1}" != 0 ]; then
     ssh -n -o BatchMode=yes root@luna fstrim -v / >>"$out/trim.txt" 2>&1 || echo "trim failed" >>"$out/trim.txt"
   fi
+  # what tk plans from, so the simulator can replay the run
+  [ -f "$history" ] && cp "$history" "$out/$tag-$variant.history.json"
   t0=$(date +%s.%N)
   case $variant in
     nix)
-      (cd "$checkout" && nix build --no-link --builders "$(IFS=';'; echo "${nix_builders[*]}")" "${attrs[@]}") >"$log" 2>&1 || status=FAILED
+      # each build's start, stop and machine, timestamped, for the
+      # simulator's Nix baseline (docs/research/simulator.md, step 0)
+      if ! (cd "$checkout" && nix build --no-link --log-format internal-json --builders "$(IFS=';'; echo "${nix_builders[*]}")" "${attrs[@]}") 2>&1 >/dev/null \
+        | python3 -I "$bench_dir/sim/stamp.py" "$out/$tag-$variant.events.jsonl" "$log"; then
+        status=FAILED
+      fi
       ;;
     tk | tk-noprefetch | tk-old | tk-ram)
       # eval-jobs to the end, then the batch planner: the stream planner
