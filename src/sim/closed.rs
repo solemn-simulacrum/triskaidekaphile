@@ -26,6 +26,11 @@ pub struct Judged {
     pub sim_first: Vec<(String, usize)>,
     /// The round's own schedule on the model, no noise (`open::follow`).
     pub followed: f64,
+    /// Per seed: second runs started (races and hedges).
+    pub races: Vec<usize>,
+    /// Per seed: where each long build (over half the makespan) won,
+    /// by executor.
+    pub long_on: Vec<Vec<(String, usize)>>,
     /// Per seed: the fitted share of build seconds, and whether the build
     /// that ended last had a fitted time.
     pub fitted: Vec<(f64, bool)>,
@@ -106,9 +111,10 @@ fn sequence(set: &Set, upto: Round, truth: &Truth, seed: u64, noise: &Noise) -> 
 /// Every round but the warm-up, `seeds` times each.
 pub fn judge(set: &Set, seeds: u64) -> Vec<Judged> {
     let noise = noise(set);
+    let siblings = set.siblings();
     set.rounds()
         .map(|r| {
-            let truth = Truth::fit(set, Some(r.round));
+            let truth = set.truth(Some(r.round), &siblings);
             let mut j = Judged {
                 round: r.round,
                 real: r.makespan,
@@ -119,12 +125,24 @@ pub fn judge(set: &Set, seeds: u64) -> Vec<Judged> {
                 sim_first: Vec::new(),
                 fitted: Vec::new(),
                 followed: super::open::follow(set, r, &truth),
+                races: Vec::new(),
+                long_on: Vec::new(),
             };
             for seed in 0..seeds {
                 let rep = sequence(set, r.round, &truth, seed, &noise);
                 j.sims.push(rep.makespan());
                 j.sim_builds.push(rep.builds_on(r.profiles.len()));
                 j.fitted.push(rep.fitted());
+                j.races.push(rep.report.races);
+                let span = rep.makespan();
+                j.long_on.push(
+                    rep.report
+                        .trace
+                        .iter()
+                        .filter(|t| t.ok && !t.cancelled && t.end_s - t.start_s > span / 2.0)
+                        .map(|t| (t.name.clone(), t.on))
+                        .collect(),
+                );
                 if seed == 0 {
                     j.sim_first = rep.first_round();
                 }
@@ -153,7 +171,7 @@ pub fn warmup_first_round(set: &Set) -> Option<FirstRound> {
     if w.first_places.is_empty() {
         return None;
     }
-    let truth = Truth::fit(set, None);
+    let truth = set.truth(None, &set.siblings());
     let noise = Noise::none();
     let rep = replay(
         &set.dag,
@@ -201,7 +219,7 @@ pub fn warmup_first_round(set: &Set) -> Option<FirstRound> {
 /// one per seed.
 pub fn trend(set: &Set, seeds: u64) -> Vec<(Round, Vec<f64>)> {
     let noise = noise(set);
-    let truth = Truth::fit(set, None);
+    let truth = set.truth(None, &set.siblings());
     let profiles = &set.rounds().next().expect("a round").profiles;
     let mut out: Vec<(Round, Vec<f64>)> = set.runs.iter().map(|r| (r.round, Vec::new())).collect();
     for seed in 0..seeds {

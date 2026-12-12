@@ -239,6 +239,119 @@ pub fn trend(seeds: u64) -> Result<Trend, String> {
     })
 }
 
+/// Gate 3: Nix on the same executor model.
+pub struct Gate3 {
+    /// The per-remote-build overhead fitted on `full1`.
+    pub overhead: f64,
+    /// (set, real mean wall of its steady Nix rounds, sim median, the sim
+    /// with no noise).
+    pub makespans: Vec<(String, f64, f64, f64)>,
+    /// `full2` r1's first wave: builds, and how many the hook put where
+    /// the log has them, fed the log's order and the simulated order.
+    pub wave: usize,
+    pub wave_hook: usize,
+    pub wave_sim: usize,
+    /// `three6`, whose Nix had the deployed machines file (Callisto at 2
+    /// slots, saturn at 4), against `full1`'s, with every machine at its
+    /// threads.
+    pub deployed: f64,
+    pub full: f64,
+    /// (set, triskaidekaphile's median over its rounds, Nix's), simulated.
+    pub versus: Vec<(String, f64, f64)>,
+}
+
+/// Nix's steady rounds: all but the warm-up, and two1's r5, which ran
+/// 217.0 s against 190.6-191.7 for the rest.
+fn steady_nix_wall(set: &Set) -> f64 {
+    let xs: Vec<f64> = set
+        .nix_runs
+        .iter()
+        .filter(|r| r.round != Round::Warmup)
+        .filter(|r| !(set.name.ends_with("two1") && r.round == Round::Nth(5)))
+        .map(|r| r.wall)
+        .collect();
+    xs.iter().sum::<f64>() / xs.len().max(1) as f64
+}
+
+pub fn gate3(seeds: u64) -> Result<Gate3, String> {
+    use super::nix::{self, Pool, Variant};
+    use super::truth::{Truth, noise};
+    let load = |n: &str| -> Result<(Set, Truth, super::truth::Noise), String> {
+        let s = Set::load(n)?;
+        let t = s.truth(None, &s.siblings());
+        let z = noise(&s);
+        Ok((s, t, z))
+    };
+    let (full1, t1, z1) = load("2026-12-10-wide-full1")?;
+    let pool1 = Pool::of(&full1, Variant::Full)?;
+    let overhead = nix::calibrate(&full1, &pool1, &t1, &z1, seeds, steady_nix_wall(&full1));
+    let mut makespans = Vec::new();
+    let mut versus = Vec::new();
+    for name in [
+        "2026-12-10-wide-full1",
+        "2026-12-10-wide-full2",
+        "2026-12-10-wide-two1",
+        "2026-12-11-mixed-1",
+    ] {
+        let (set, truth, z) = load(name)?;
+        let pool = Pool::of(&set, Variant::Full)?;
+        let sim = nix::median_makespan(&set, &pool, &truth, &z, seeds, overhead);
+        let quiet = nix::run(
+            &set.dag,
+            &pool,
+            &truth,
+            &super::truth::Noise::none(),
+            0,
+            overhead,
+        )
+        .makespan;
+        makespans.push((name.to_string(), steady_nix_wall(&set), sim, quiet));
+        if name.ends_with("full2") || name.ends_with("two1") {
+            let tk: Vec<f64> = closed::judge(&set, seeds)
+                .iter()
+                .map(closed::Judged::median)
+                .collect();
+            versus.push((name.to_string(), super::truth::median(&tk), sim));
+        }
+    }
+    let (full2, t2, z2) = load("2026-12-10-wide-full2")?;
+    let pool2 = Pool::of(&full2, Variant::Full)?;
+    let log = &full2
+        .nix_runs
+        .iter()
+        .find(|r| r.round == Round::Nth(1) && r.variant == "nix-pool-full")
+        .ok_or("full2 has no nix-pool-full r1")?
+        .builds;
+    let sim_wave = nix::first_wave(&nix::run(&full2.dag, &pool2, &t2, &z2, 0, overhead), &pool2);
+    let logged: Vec<&(String, Option<String>)> = log
+        .iter()
+        .filter(|(n, _)| sim_wave.contains_key(n))
+        .collect();
+    let order: Vec<String> = logged.iter().map(|(n, _)| n.clone()).collect();
+    let hooked = nix::hook_in_order(&pool2, &order);
+    let wave_hook = logged
+        .iter()
+        .zip(&hooked)
+        .filter(|((_, m), h)| m == *h)
+        .count();
+    let wave_sim = logged
+        .iter()
+        .filter(|(n, m)| sim_wave.get(n) == Some(m))
+        .count();
+    let (three6, t6, z6) = load("2026-12-10-wide-three6")?;
+    let deployed = Pool::of(&three6, Variant::Deployed)?;
+    Ok(Gate3 {
+        overhead,
+        makespans,
+        wave: sim_wave.len(),
+        wave_hook,
+        wave_sim,
+        deployed: nix::median_makespan(&three6, &deployed, &t6, &z6, seeds, overhead),
+        full: nix::median_makespan(&full1, &pool1, &t1, &z1, seeds, overhead),
+        versus,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,6 +396,31 @@ mod tests {
                 100.0 * g.median_round().off()
             );
         }
+    }
+
+    /// Nix's hook, fed `full2` r1 in the order its goals wake, puts each of
+    /// the first wave's 19 builds where the log has them, and Nix on the
+    /// model takes `full2` to within 5% of its 120.2 s.
+    #[test]
+    fn nix_on_the_model_builds_full2_as_logged() {
+        use super::super::nix::{self, Pool, Variant};
+        let set = Set::load("2026-12-10-wide-full2").unwrap();
+        let truth = set.truth(None, &set.siblings());
+        let pool = Pool::of(&set, Variant::Full).unwrap();
+        let none = super::super::truth::Noise::none();
+        let r = nix::run(&set.dag, &pool, &truth, &none, 0, 0.0);
+        let wave = nix::first_wave(&r, &pool);
+        let log = &set
+            .nix_runs
+            .iter()
+            .find(|r| r.round == Round::Nth(1))
+            .unwrap()
+            .builds;
+        assert_eq!(wave.len(), 19);
+        for (n, m) in &wave {
+            assert_eq!(log.iter().find(|l| &l.0 == n).map(|l| &l.1), Some(m), "{n}");
+        }
+        assert!((r.makespan - 120.2).abs() / 120.2 <= 0.05, "{}", r.makespan);
     }
 
     #[test]

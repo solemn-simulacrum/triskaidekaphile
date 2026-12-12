@@ -7,6 +7,7 @@ pub mod cli;
 pub mod closed;
 pub mod gates;
 pub mod model;
+pub mod nix;
 pub mod open;
 pub mod set;
 pub mod truth;

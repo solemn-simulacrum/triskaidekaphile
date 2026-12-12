@@ -20,6 +20,9 @@ use super::set::{Ended, Job, RecordedRun, Round, Set};
 pub enum Basis {
     /// The median of this many recorded runs on the host.
     Recorded(usize),
+    /// Not timed on this host in this set: the median of this many other
+    /// sets' records of it there (`Truth::borrow`).
+    Borrowed(usize),
     /// Carried from another host's record through the pair fit.
     Fitted,
     /// Never timed (under 2 s every time): the median of its recorded
@@ -33,17 +36,25 @@ pub struct Solo {
     pub basis: Basis,
 }
 
-/// `log D_b = a + b log D_a`.
+/// `log D_b = a + b log D_a`, over the jobs both hosts timed, whose
+/// `log D_a` spans `lo..=hi`.
 #[derive(Debug, Clone, Copy)]
 struct Pair {
     a: f64,
     b: f64,
     points: usize,
+    lo: f64,
+    hi: f64,
 }
 
 impl Pair {
+    /// Not extrapolated: past the jobs it was fitted on, the ratio at the
+    /// nearer end carries. In full1 Callisto timed only jobs of 4-34 s,
+    /// and the slope through them put findutils, 45 s on luna, at 212 s.
     fn carry(&self, d: f64) -> f64 {
-        (self.a + self.b * d.ln()).exp()
+        let x = d.ln();
+        let edge = x.clamp(self.lo, self.hi);
+        (x + self.a + (self.b - 1.0) * edge).exp()
     }
 }
 
@@ -55,6 +66,7 @@ pub struct Truth {
     stage: BTreeMap<(String, String), Vec<f64>>,
     stage_host: BTreeMap<String, Vec<f64>>,
     untimed: BTreeMap<String, Vec<f64>>,
+    borrowed: BTreeMap<(String, String), Vec<f64>>,
     /// Physical cores, by host.
     pub cores: BTreeMap<String, f64>,
     /// σ of the per-run lognormal noise.
@@ -181,13 +193,36 @@ impl Truth {
         t
     }
 
-    /// The job's solo time on `host`: recorded there, or carried from the
-    /// host with the most jobs in common that recorded it.
+    /// What sibling sets (the same machines and builds, the same days)
+    /// timed that this one did not. A time recorded on the machine beats
+    /// one carried from another: full1's Callisto timed only builds of
+    /// 4-34 s, and its pair fit put diffutils there at 118 s, which two1
+    /// and roots1 recorded at 55 and 87.
+    pub fn borrow(&mut self, others: &[Truth]) {
+        for o in others {
+            for (k, xs) in &o.solo {
+                if !self.solo.contains_key(k) {
+                    self.borrowed.entry(k.clone()).or_default().push(median(xs));
+                }
+            }
+        }
+    }
+
+    /// The job's solo time on `host`: recorded there, in this set or its
+    /// siblings, or carried from the host with the most jobs in common
+    /// that recorded it.
     pub fn solo(&self, name: &str, host: &str) -> Option<Solo> {
-        if let Some(xs) = self.solo.get(&(name.to_string(), host.to_string())) {
+        let key = (name.to_string(), host.to_string());
+        if let Some(xs) = self.solo.get(&key) {
             return Some(Solo {
                 secs: median(xs),
                 basis: Basis::Recorded(xs.len()),
+            });
+        }
+        if let Some(xs) = self.borrowed.get(&key) {
+            return Some(Solo {
+                secs: median(xs),
+                basis: Basis::Borrowed(xs.len()),
             });
         }
         self.solo
@@ -260,6 +295,8 @@ fn fit_pair(pts: &[(f64, f64)]) -> Option<Pair> {
         a: my - b * mx,
         b,
         points: pts.len(),
+        lo: pts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
+        hi: pts.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max),
     })
 }
 

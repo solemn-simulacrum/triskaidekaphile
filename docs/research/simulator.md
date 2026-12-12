@@ -1,6 +1,6 @@
 # A replay simulator
 
-*2026-12-12, design. Steps 1-5 are in `src/`: "Run record v2" and the "As built" sections say where they differ from it.*
+*2026-12-12, design. Steps 1-6 are in `src/`: "Run record v2" and the "As built" sections say where they differ from it.*
 
 This design runs the real scheduling code against a virtual clock and
 modelled machines, from recorded runs, in seconds. The bench then only has
@@ -603,42 +603,56 @@ job's own where it has four held-out residuals or more, else the set's.
 Go and npm builds under 100 s by about 0.8. The wide sets' σ is about 0.08
 at every length.
 
+A (job, machine) pair that a set never timed takes the median of what
+its sibling sets recorded there, before any pair fit (`Truth::borrow`).
+The siblings are the other wide sets of 10 December; mixed-1 has none. This
+came in with step 6. full1's Callisto had timed only builds of 4-34 s, and
+the fit through them put diffutils at 118 s on Callisto, which two1 and
+roots1 recorded at 55 and 87 s. Gate 1 does not borrow: it predicts only
+recorded pairs.
+
 50 seeds a round:
 
 | set | median round, off (bound) | worst round (25%) | real within p5-p95 | builds ±2 | its own schedule |
 |---|---|---|---|---|---|
 | `mixed-1` | r1, 15.6% (5%): fails | 16.3% | 2 of 3 | 2 of 3 | +1.5 to +4.9% |
-| `two1` | r3, 1.5% (10%) | 20.2% | 1 of 5 | 3 of 5 | +1.4 to +8.1% |
-| `full1` | r3, 5.0% (10%) | 12.1% | 5 of 5 | 0 of 5 | +2.5 to +43.2% |
-| `full2` | r1, 2.2% (10%) | 10.7% | 4 of 5 | 2 of 5 | +1.1 to +27.4% |
-| `three6` | r4, 4.0% (10%) | 15.6% | 4 of 5 | 1 of 5 | +1.3 to +9.5% |
+| `two1` | r3, 4.1% (10%) | 20.2% | 3 of 5 | 4 of 5 | +5.2 to +12.3% |
+| `full1` | r3, 7.5% (10%) | 9.3% | 2 of 5 | 1 of 5 | +2.5 to +46.3% |
+| `full2` | r1, 6.6% (10%) | 6.8% | 4 of 5 | 1 of 5 | +1.1 to +27.4% |
+| `three6` | r4, 0.3% (10%) | 8.6% | 3 of 5 | 1 of 5 | +1.9 to +9.5% |
 
 So the median and worst-round bounds hold on the four wide sets. Gate 2
 fails on four counts:
 
 - the 5% on `mixed-1`;
-- 16 of 23 rounds within p5-p95, against 80%;
-- builds per machine within ±2 in 8 of 23 rounds;
+- 14 of 23 rounds within p5-p95, against 80%;
+- builds per machine within ±2 in 9 of 23 rounds;
 - the trend. Replaying `two1` in order with one truth and r1's
-  machines, r1-r2 come out at a median 189.6 s and r4-r5 at 180.2 s
-  (real 160.5 and 214.1). r4-r5 are slower in 26% of seeds.
+  machines, r1-r2 come out at a median 193.6 s and r4-r5 at 188.3 s
+  (real 160.5 and 214.1). r4-r5 are slower in 32% of seeds.
+
+The sim's three-machine rounds put 0-1 builds on Callisto. The recorded
+rounds put 2-5 there. Today's crowding from 1.5 cores per physical core
+lets saturn (16 threads, the fastest probe) take 18-21 before its builds
+slow.
 
 "Its own schedule" is `open::follow`: the round's own decisions on the
 model. Each run goes on its recorded machine, starts its recorded gap
 after its inputs' simulated ends, and a losing copy stops when its job's
 winner ends. Only the model's times change. It reproduces `mixed-1`
-within 5% and `two1`'s slow r4 and r5 within 8%. Where the closed loop is
-16% off on those rounds, the model is not what differs. The decisions are.
+within 5%, and `two1`'s slow r4 and r5 within 8% and 12%. Where the
+closed loop is 11-16% off on those rounds, the model is not what differs.
+The decisions are.
 The `full1` r4 and `full2` r1 outliers have critical chains through jobs
 that one machine timed only once or twice.
 
 The decisions differ because none of these rounds ran today's code. The
 sets ran 10 and 11 December. Since then, crowding starts at 1.5 charged
 cores per physical core instead of 1 (`a19f5b3`), a build's cpu request
-on an ssh host comes from a host that measured it (`70666d4`), and cpu is
-divided by the walls that measured it (`8252274`). The warm-ups show it. Each
-started from an empty history for real as well, with the same 27 builds,
-so their first rounds are comparable to the log:
+on an ssh host comes from a host that measured it (`70666d4`), and cpu
+is divided by the walls that measured it (`8252274`). The warm-ups show
+it. Each started from an empty history for real as well, with the same
+27 builds, so their first rounds are comparable to the log:
 
 | set | placed | same machine | same `run` terms |
 |---|---|---|---|
@@ -710,7 +724,9 @@ the bench's own Nix logs:
 - **Placement.** Each build goes to the remote machine with a free slot and
   the lowest `running / max-jobs` (`speedFactor` is 1 everywhere here). In
   `full2` r1, saturn (16 slots) took 9 of the first 13 and Callisto (8) took
-  4, which keeps both ratios near 0.5. Home builds only when no remote slot
+  4, which keeps both ratios near 0.5. *(Not so: the hook divides the
+  running count by `speedFactor`, which is 2 for saturn. See "As built
+  (step 6)".)* Home builds only when no remote slot
   is free and a local slot is (`max-jobs = auto`, 8). In `full2` all 26
   builds went remote. `preferLocalBuild` builds at home. With every slot
   busy the build is postponed and retried every `build-poll-interval` (5 s
@@ -747,6 +763,101 @@ The bench needs one change to give Nix per-build times:
 `$tag-$variant.events.jsonl`. Activity starts and stops (type 105, with the
 machine) then give per-build start, end and host, and gate 1 can be run on
 Nix's builds too. It is a `bench/pool.sh` change only.
+
+### As built (step 6)
+
+The source (Determinate Nix 3.24.5, `/pool/code/nix-src-cgroup`) bears out
+the order and corrects the placement above:
+
+- **Order.** `Worker::run` works its awake goals in a `std::set` ordered by
+  `Goal::key()`, which for the goal that builds is `dd$<name>$<path>`. A
+  goal's subgoals are made when it first works and are woken in the next
+  pass. So builds are tried by their breadth-first depth from the root,
+  then by name. The wide root depends directly on 18 of the 26 builds, not
+  all of them. Depth 1 is the 13 independent leaves plus five that wait on
+  inputs. Depth 2 is gmp, libxml2, pcre2, xz and zstd. ncurses is depth 3.
+  That is the log's order.
+- **Placement.** `build-remote` takes the machine with a free slot and the
+  lowest `load / speedFactor`, where `load` is the number of slots locked,
+  not a share of max-jobs. A tie goes to the higher speedFactor, then the
+  lower load, then the machines file's order. saturn's speedFactor is 2
+  (`env.txt`: `… 2 nixos-test,…`), not 1. That alone gives saturn 9 of the
+  first 13 builds and Callisto 4. With no remote slot free, the hook
+  declines if a local slot is free, so the build runs at home. Otherwise
+  it postpones. A remote build holds no local slot (`childStarted(…,
+  inBuildSlot = false)`).
+- **Waits.** A postponed goal is tried again only when
+  `build-poll-interval` has passed since the waiting began or was last
+  woken, not when a slot frees. Postponed goals sit in a `std::set` of
+  weak pointers, ordered by address, so their order on a poll is
+  arbitrary. The model takes depth, then name.
+
+`src/sim/nix.rs` runs this on the same executor model. Every build is
+given all threads and keeps its measured parallelism busy. Nix reads
+structured attrs, so its `preferLocalBuild` comes from Nix's view in the
+DAG file. Gate 3, 50 seeds, the same truth and noise as the
+triskaidekaphile replays:
+
+| check | sim | real | bound | |
+|---|---|---|---|---|
+| (a) `full1` (calibration) | 121.5 s | 120.3 | 5% | +1.1% |
+| (a) `full2` | 120.4 s | 120.2 | 5% | +0.1% |
+| (a) `two1`, r1-r4 | 237.8 s (199.8 with no noise) | 191.2 | 5% | +24.4%: fails |
+| (a) `mixed-1` | 2,025.3 s | 2,029.8 | 5% | -0.2% |
+| (b) `full2` r1, first wave | 19 of 19 on the log's machine | | all | holds in both the log's order and the simulated one |
+| (c) deployed pool against full | +6% (129.4 s, 121.5 s) | +50% (`three6` 180.3, `full1` 120.3) | ≥ +25% | fails |
+| (c) triskaidekaphile against Nix, `full2` | 16% faster (100.8, 120.4) | 15% | 8-22% | |
+| (c) triskaidekaphile against Nix, `two1` | 22% faster (186.1, 237.8) | 4% | within 15% | fails |
+
+- The per-build overhead calibrates to 0.00 s. With none at all, Nix on
+  `full1` already comes out 1.1% slow, so the bisection has nowhere to
+  go. Whatever Nix spends per remote build (the ssh session, the hook,
+  copies in and out), the model's slowness on saturn's crowded runs
+  already covers it on `full1`. They can't be told apart here.
+- `two1` fails on noise, not policy. Each build lands on the machine the
+  log has it on. With no noise the run takes 199.8 s (+4.5%). The noise is
+  each job's held-out residual from the triskaidekaphile rounds, which
+  includes the model's own error; on `two1` that is large around ncurses
+  on Callisto. The maximum over noisy paths then puts the median at
+  237.8 s. Real Nix ran `two1` within 1.1 s across four rounds, so its
+  run-to-run noise is far below that σ. The noise model conflates "the
+  model is wrong about this build" with "this build varies". Telling
+  them apart needs repeated rounds of one schedule, which Nix's steady
+  sets are.
+- The deployed pool fails because its probe is not modelled. `three6`'s
+  machines file had Callisto at 2 slots and saturn at 4. Statically that
+  costs 6%. The deployed probe also lowers a peer's slots as its load
+  rises, including luna's own builds there. That is where the other 44%
+  came from, and version 1 leaves it out, as planned. The direction holds.
+
+So the model gives triskaidekaphile's real margin over Nix on `full2`, and
+Nix's makespan on `full2` and `mixed-1`, with no fitting to either. On
+`two1`, Nix's makespan is within 4.5% only without noise.
+
+### Question 1, from what these sets allow
+
+The variants (`HEDGE_SHARE` off, one long build each) need the decision
+constants to be settable from outside `drive.rs`, which is step 7. What
+the replays above say about today's code on `mixed-1` (50 seeds a round,
+from the history each round's predecessors would have left):
+
+- Its makespan is 1,651-1,798 s against the recorded 1,973-2,143 s,
+  about 16% shorter. The recorded rounds' own schedules, replayed on the
+  model, come within 1.5-4.9%. So the model reproduces "both on Callisto,
+  hedged" as it happened, and the gain is the placement.
+- The two long builds win on different machines in 28, 26 and 33 of 50
+  seeds. Both win on luna in 19, 2 and 10, and both on Callisto in 3, 19
+  and 7. Hedging is still on: the median replay starts 5, 3 and 1.5
+  second runs.
+- **What rests on fitted times.** With r1 held out, rhystic-tracker on
+  luna was never timed there (r1's hedge copy is its only record). Its
+  1,091 s is carried from Callisto's 1,435 s by the pair fit, and fitted
+  times are 39% of the build seconds in r1's replays. With r2 or r3 held
+  out, they are 5% and 8%. The build that ended last had a fitted time in
+  no seed: it is cockatrice, recorded on both machines.
+- Gate 2 fails on `mixed-1` (15.6% against 5%), and that is this same
+  difference. So the 16% is a prediction for step 7's bench set, not a
+  validated result.
 
 ## What it unlocks
 

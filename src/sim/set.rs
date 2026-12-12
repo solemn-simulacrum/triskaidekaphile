@@ -160,6 +160,18 @@ pub struct DagNode {
     pub prefer_local: bool,
     pub parallel: bool,
     pub features: Vec<String>,
+    /// Nix's own reading, where it differs in kind: a structured-attrs
+    /// derivation, whose attributes are in `__json`, which
+    /// triskaidekaphile's reader does not open (`store/drv.rs`).
+    pub nix: Option<Attrs>,
+}
+
+/// What a scheduler reads of a derivation besides its edges.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Attrs {
+    pub prefer_local: bool,
+    pub parallel: bool,
+    pub features: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -324,6 +336,11 @@ fn read_dag(file: &Path, pnames: &BTreeMap<String, String>) -> Result<Vec<DagNod
                 prefer_local: a["prefer_local"].as_bool().unwrap_or(false),
                 parallel: a["parallel"].as_bool().unwrap_or(false),
                 features: strs(&a["features"]),
+                nix: a.get("nix").filter(|x| x.is_object()).map(|x| Attrs {
+                    prefer_local: x["prefer_local"].as_bool().unwrap_or(false),
+                    parallel: x["parallel"].as_bool().unwrap_or(false),
+                    features: strs(&x["features"]),
+                }),
             },
         );
     }
@@ -539,6 +556,33 @@ impl Set {
             nix_machines: nix_machines(&env),
             nix_runs,
         })
+    }
+
+    /// The sets built from the same expression on the same machines in the
+    /// same days, whose records a replay of this one may borrow: the other
+    /// wide sets of 10 December with rounds. mixed-1 has none.
+    pub fn siblings(&self) -> Vec<Set> {
+        if !self.name.contains("-wide-") {
+            return Vec::new();
+        }
+        super::gates::wide_sets()
+            .iter()
+            .filter(|n| **n != self.name)
+            .filter_map(|n| Set::load(n).ok())
+            .filter(|s| s.runs.len() >= 3)
+            .collect()
+    }
+
+    /// The truth for replaying this set with `leave_out` held out: fitted
+    /// on its other rounds, borrowing what only its siblings timed.
+    pub fn truth(&self, leave_out: Option<Round>, siblings: &[Set]) -> super::truth::Truth {
+        let mut t = super::truth::Truth::fit(self, leave_out);
+        let others: Vec<super::truth::Truth> = siblings
+            .iter()
+            .map(|s| super::truth::Truth::fit(s, None))
+            .collect();
+        t.borrow(&others);
+        t
     }
 
     /// The rounds compared against: all but the warm-up.

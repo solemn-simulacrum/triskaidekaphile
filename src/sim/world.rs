@@ -50,8 +50,13 @@ fn fnv(s: &str) -> u64 {
     })
 }
 
+/// The noise key of the `nth` run of job `name` on machine `machine`.
+pub(super) fn noise_key(seed: u64, name: &str, machine: usize, nth: u64) -> u64 {
+    mix(seed ^ mix(fnv(name) ^ mix(machine as u64 ^ (nth << 32))))
+}
+
 /// A standard normal draw for `key` (Box-Muller).
-fn normal(key: u64) -> f64 {
+pub(super) fn normal(key: u64) -> f64 {
     let a = mix(key);
     let b = mix(a);
     let u1 = ((a >> 11) as f64 + 0.5) / (1u64 << 53) as f64;
@@ -309,7 +314,7 @@ impl World for SimWorld<'_> {
             .unwrap_or_else(|| panic!("no recorded time of {name} anywhere"));
         let nth = self.copies.entry((l.node, l.on)).or_default();
         *nth += 1;
-        let key = mix(self.knobs.seed ^ mix(fnv(name) ^ mix(l.on.ix() as u64 ^ (*nth << 32))));
+        let key = noise_key(self.knobs.seed, name, l.on.ix(), *nth);
         let work = solo.secs * (self.knobs.noise.sigma(name) * normal(key)).exp();
         let par = self.truth.par(name);
         let stage = self.truth.stage(name, host);
@@ -473,7 +478,7 @@ impl Replay {
     }
 
     /// Of the winning runs' build seconds, the share from fitted solo
-    /// times; and whether the run that ended last was fitted.
+    /// times; and whether the last build to end had a fitted time.
     pub fn fitted(&self) -> (f64, bool) {
         let won: Vec<&crate::drive::TraceEntry> = self
             .report
@@ -490,8 +495,14 @@ impl Replay {
                 }
             }
         }
+        // the root ends last and takes no time: the last that does
         let last = won
             .iter()
+            .filter(|t| {
+                self.bases
+                    .get(&t.ticket)
+                    .is_some_and(|b| b.2 != Basis::Untimed)
+            })
             .max_by(|a, b| a.end_s.total_cmp(&b.end_s))
             .and_then(|t| self.bases.get(&t.ticket))
             .is_some_and(|b| b.2 == Basis::Fitted);

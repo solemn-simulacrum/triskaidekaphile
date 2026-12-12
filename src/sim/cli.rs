@@ -149,6 +149,62 @@ fn gates(seeds: u64, verbose: bool) -> Result<bool, String> {
         100.0 * t.slower_share,
         yes(ok)
     );
+    let g3 = {
+        let _q = Quiet::new(verbose);
+        gates::gate3(seeds)?
+    };
+    println!(
+        "gate 3: Nix on the same model, {:.2} s a remote build besides the build (fitted on full1)",
+        g3.overhead
+    );
+    for (name, real, sim, quiet) in &g3.makespans {
+        let off = (sim - real) / real;
+        let ok = off.abs() <= 0.05;
+        all &= ok;
+        println!(
+            "  {name:<24} real {real:7.1}  sim {sim:7.1}  {:+5.1}% (bound 5%) {}; with no noise {quiet:7.1} ({:+.1}%)",
+            100.0 * off,
+            yes(ok),
+            100.0 * (quiet - real) / real
+        );
+    }
+    let ok = g3.wave_sim == g3.wave;
+    all &= ok;
+    println!(
+        "  full2 r1's first wave: {} builds; the hook puts {} where the log has them in the log's order, {} in the simulated order {}",
+        g3.wave,
+        g3.wave_hook,
+        g3.wave_sim,
+        yes(ok)
+    );
+    let ok = g3.deployed >= 1.25 * g3.full;
+    all &= ok;
+    println!(
+        "  three6's deployed pool (Callisto 2, saturn 4): {:.1} s against full1's {:.1} s ({:+.0}%, bound +25%; real 180.3 against 120.3) {}",
+        g3.deployed,
+        g3.full,
+        100.0 * (g3.deployed / g3.full - 1.0),
+        yes(ok)
+    );
+    for (name, tk, nix) in &g3.versus {
+        let faster = 1.0 - tk / nix;
+        let ok = if name.ends_with("full2") {
+            (0.08..=0.22).contains(&faster)
+        } else {
+            faster.abs() <= 0.15
+        };
+        all &= ok;
+        println!(
+            "  {name:<24} triskaidekaphile {tk:7.1}  Nix {nix:7.1}: {:.0}% faster (bound {}) {}",
+            100.0 * faster,
+            if name.ends_with("full2") {
+                "8-22%"
+            } else {
+                "within 15% either way"
+            },
+            yes(ok)
+        );
+    }
     Ok(all)
 }
 
@@ -186,6 +242,27 @@ pub fn main(args: &[String]) -> Result<bool, String> {
                 };
                 println!("{}", set.name);
                 print_rounds(&judged);
+                for j in &judged {
+                    let n = j.fitted.len().max(1) as f64;
+                    let mut placements: std::collections::BTreeMap<String, usize> =
+                        std::collections::BTreeMap::new();
+                    for l in &j.long_on {
+                        let mut v: Vec<String> =
+                            l.iter().map(|(name, on)| format!("{name}@{on}")).collect();
+                        v.sort();
+                        *placements.entry(v.join(" ")).or_default() += 1;
+                    }
+                    println!(
+                        "  {:>6} fitted share of build seconds {:.0}%, last build fitted in {:.0}% of seeds, second runs median {}; long builds won on: {placements:?}",
+                        j.round.tag(),
+                        100.0 * j.fitted.iter().map(|f| f.0).sum::<f64>() / n,
+                        100.0 * j.fitted.iter().filter(|f| f.1).count() as f64 / n,
+                        closed::quantile(
+                            &j.races.iter().map(|&r| r as f64).collect::<Vec<_>>(),
+                            0.5
+                        ),
+                    );
+                }
             }
             Ok(true)
         }
