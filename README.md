@@ -174,8 +174,8 @@ into:
   machine's record, times how the two compare on packages both built.
   That moved ncurses, the critical path, to Callisto, but overshot.
 - **Crowding** (`crowd1`, `crowd2`). The overshoot put 11 big builds on
-  Callisto at once. A build placed beyond a machine's cores is now costed
-  at its share of them.
+  Callisto at once. A build placed beyond one and a half charged cores
+  per physical core is now costed at its share of them.
 
 Under load from other sessions on luna, a RAM build dir made
 configure-heavy builds about 2.4x faster, for Nix as well (`ram1`). Every set,

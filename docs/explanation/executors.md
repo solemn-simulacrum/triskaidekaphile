@@ -287,12 +287,21 @@ run     expected duration × the host's probed speed × crowding
 ```
 
 **Crowding** is how much slower each build runs with what is charged there:
-1 up to the machine's physical cores, then in proportion. Physical cores,
-not threads: a hyperthread adds little to a core already compiling. Over
-1,461 builds of the bench logs, predicting one run's time from another's on
-the same machine, threads were off by 1.46x and cores by 1.42x (Callisto
-1.29x against 1.19x). Counting threads read saturn's 19 builds on 8 cores
-as hardly crowded, so its records looked slow next to luna's quiet ones.
+1 up to one and a half charged cores per physical core (never more than
+the machine's threads), then in proportion. A charge is a build's average
+parallelism, and builds' serial phases leave room in each other's, and a
+core's second thread adds some. Counting threads first read saturn's 19
+builds on 8 cores as hardly crowded, so its records looked slow next to
+luna's quiet ones, and crowding moved to physical cores. Fitted over the
+bench traces since, predicting one round's build time from another's for
+the same build on the same machine (builds of 30 s or more: 1,845 pairs on
+luna, 913 on Callisto, 1,227 on saturn), physical cores were off by
+1.248x, 1.188x and 1.109x, and one and a half per core by 1.235x, 1.178x
+and 1.097x: better on every machine, by 0.3-1.8%, 0.03-1.8% and 0-2.0%
+(95%, bootstrap over packages). Threads were no better on luna and saturn
+and worse on Callisto. On builds of 120 s or more physical cores fitted
+worst. A 4-core, 8-thread machine therefore takes mixed-1's cockatrice
+(3.92) and rhystic-tracker (1.96) together uncrowded.
 
 **Short of cpu, a build starts anyway.** Cpu is shared by time, so a
 build whose charge does not fit, with at least a core free and memory,

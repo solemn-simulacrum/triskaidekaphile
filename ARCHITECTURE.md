@@ -99,7 +99,8 @@ DRV paths
   straggler); either run can complete it. A placer function decides where a
   ready job goes. Tested by simulation.
 - `place.rs`: the multi-executor cost model. A candidate costs
-  `wait + ship + run × crowding`, crowding counted on physical cores. A
+  `wait + ship + run × crowding`, crowding from 1.5 charged cores per
+  physical core. A
   build short of cpu starts anyway, charged what is free. Lateness is
   measured against the job's slack, `harm` is what a placement does to the
   critical jobs already running, and `risk` is the host's overrun quantile
