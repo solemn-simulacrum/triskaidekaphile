@@ -19,6 +19,12 @@
 #   triskaidekaphile-pool   triskaidekaphile build --store daemon --store ssh-ng://H for the
 #                   same machines
 #   triskaidekaphile-pool-grpc  the same over grpc://H:50051 (nix-grpc-store)
+#   triskaidekaphile-pool-ram   triskaidekaphile-pool, looking for each machine's
+#                   RAM build dir at TRISKAIDEKAPHILE_BENCH_RAM_DIR instead of
+#                   /nix/var/nix/builds-ram (for hosts without nixconf's tmpfs)
+#   triskaidekaphile-pool-disk  triskaidekaphile-pool with every build dir on disk
+#                   (TRISKAIDEKAPHILE_RAM_BUILD_DIR=off): the baseline for the
+#                   per-build RAM decision (src/scratch.rs)
 #
 # Both pool variants get the same machines, read again before every run:
 # set 2 gave Nix saturn (14 of its 27 builds) and triskaidekaphile only Callisto,
@@ -182,7 +188,8 @@ run() {
     triskaidekaphile-pool-grpc) cmd=("$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${grpc_stores[@]}" "$drv") ;;
     nix-pool-ram) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$builders" --option build-dir "$ram_dir" "$drv^*") ;;
     nix-pool-full) cmd=(nix build --no-link "${nix_extra[@]}" --builders "$(full_builders)" "$drv^*") ;;
-    triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_HOME_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
+    triskaidekaphile-pool-ram) cmd=(env TRISKAIDEKAPHILE_RAM_BUILD_DIR="$ram_dir" "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
+    triskaidekaphile-pool-disk) cmd=(env TRISKAIDEKAPHILE_RAM_BUILD_DIR=off "$triskaidekaphile" build --history "$history" --trace "$out/$tag-$variant.json" "${stores[@]}" "$drv") ;;
     *) echo "unknown variant $variant" >&2; exit 2 ;;
   esac
   quiet_machines

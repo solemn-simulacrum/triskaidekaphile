@@ -200,6 +200,9 @@ fn executor_for(
     );
     e.profile.speed = machine.speed();
     e.profile.physical_cores = machine.physical_cores;
+    if e.transport.builds_in_system_daemon() {
+        e.profile.ram_dir = machine.ram_build_dir.clone();
+    }
     Ok(e)
 }
 

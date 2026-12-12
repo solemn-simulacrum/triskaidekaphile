@@ -222,6 +222,10 @@ pub enum What {
         /// What the build was told it may use (`Options::cores`).
         cores: u64,
         est: Est,
+        /// MiB of its machine's RAM dir it was given for its build dir;
+        /// none on disk (`crate::scratch`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ram_mb: Option<u32>,
     },
     /// A second run of a running job: a straggler's (`hedge: false`) or
     /// the critical path's head's.

@@ -250,10 +250,28 @@ impl Transport {
                 if !o.substitute {
                     opts.extend(["--option".to_string(), "substitute".into(), "false".into()]);
                 }
+                // the proxy sends the host's daemon every setting its command
+                // line overrode (`RemoteStore::setOptions`), and `build-dir`
+                // is one of them (`LocalSettings`)
+                if let Some(dir) = &o.build_dir {
+                    opts.extend(["--option".to_string(), "build-dir".into(), dir.clone()]);
+                }
                 argv.splice(at..at, opts);
                 Transport::Stdio { argv }
             }
             other => other.clone(),
+        }
+    }
+
+    /// Whether builds through this store run in the machine's own daemon,
+    /// as root with build users, which can use a build dir only root may
+    /// write: a socket, a grpc stream (it tunnels to the socket), or ssh to
+    /// the host's daemon. Not a chroot store, here or behind ssh
+    /// (`remote-store=`), whose `nix-daemon --stdio` builds as the user.
+    pub fn builds_in_system_daemon(&self) -> bool {
+        match self {
+            Transport::Unix(_) | Transport::Grpc(_) => true,
+            Transport::Stdio { argv } => argv[0] == "ssh" && !argv.iter().any(|a| a == "--store"),
         }
     }
 }
@@ -308,7 +326,22 @@ pub struct Options {
     /// `NIX_BUILD_CORES` for the build; 0 means every core.
     pub cores: u64,
     pub substitute: bool,
+    /// `build-dir`: where the build's scratch tree goes, or the daemon's
+    /// own setting when `None`. A restricted setting: a daemon that does
+    /// not trust us ignores it with a warning and builds where it always
+    /// does, so `crate::run` refuses to send it to one.
+    pub build_dir: Option<String>,
     pub overrides: Vec<(String, String)>,
+}
+
+impl Options {
+    /// The settings sent by name: the overrides, then `build-dir`.
+    pub fn named(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.overrides
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .chain(self.build_dir.as_deref().map(|d| ("build-dir", d)))
+    }
 }
 
 impl Default for Options {
@@ -317,6 +350,7 @@ impl Default for Options {
             max_jobs: 1,
             cores: 0,
             substitute: true,
+            build_dir: None,
             overrides: vec![
                 // triskaidekaphile places builds, so the daemon must not hand
                 // them to its own remote builders behind our back
@@ -893,8 +927,8 @@ impl Connection {
         ] {
             write_u64(&mut self.to, v)?;
         }
-        write_u64(&mut self.to, o.overrides.len() as u64)?;
-        for (k, v) in &o.overrides {
+        write_u64(&mut self.to, o.named().count() as u64)?;
+        for (k, v) in o.named() {
             write_bytes(&mut self.to, k.as_bytes())?;
             write_bytes(&mut self.to, v.as_bytes())?;
         }
@@ -1424,6 +1458,42 @@ mod tests {
         assert_eq!(unix.with_options(&o), unix);
         let grpc = Transport::parse("grpc://h:50051?insecure=1").unwrap();
         assert_eq!(grpc.with_options(&o), grpc);
+    }
+
+    #[test]
+    fn a_build_dir_goes_on_the_command_line_and_in_set_options() {
+        let o = Options {
+            build_dir: Some("/nix/var/nix/builds-ram".into()),
+            ..Options::default()
+        };
+        let Transport::Stdio { argv } = Transport::parse("ssh-ng://h").unwrap().with_options(&o)
+        else {
+            panic!()
+        };
+        assert_eq!(
+            argv[argv.len() - 4..],
+            [
+                "--option",
+                "build-dir",
+                "/nix/var/nix/builds-ram",
+                "--stdio"
+            ]
+        );
+        assert_eq!(
+            o.named().last(),
+            Some(("build-dir", "/nix/var/nix/builds-ram"))
+        );
+        assert!(Options::default().named().all(|(k, _)| k != "build-dir"));
+    }
+
+    #[test]
+    fn only_the_system_daemon_builds_as_root() {
+        let root = |url: &str| Transport::parse(url).unwrap().builds_in_system_daemon();
+        assert!(root("daemon"));
+        assert!(root("ssh-ng://h"));
+        assert!(root("grpc://h:50051?insecure=1"));
+        assert!(!root("/tmp/chroot"));
+        assert!(!root("ssh-ng://h?remote-store=/s"));
     }
 
     #[test]

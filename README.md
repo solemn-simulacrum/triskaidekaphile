@@ -178,7 +178,11 @@ into:
   per physical core is now costed at its share of them.
 
 Under load from other sessions on luna, a RAM build dir made
-configure-heavy builds about 2.4x faster, for Nix as well (`ram1`). Every set,
+configure-heavy builds about 2.4x faster, for Nix as well (`ram1`). Since
+2026-12-12 triskaidekaphile gives a build its machine's RAM build dir when
+history says the scratch fits, and otherwise keeps it on disk
+([scheduling.md](docs/explanation/scheduling.md)). No bench set has
+measured that yet. Every set,
 and what each found, is in `bench/results/2026-12-*-wide-*/NOTES.md`.
 
 **Precompile, one machine.** On the precompile bench, the best configuration is 12% slower than `nix build`:

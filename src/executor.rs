@@ -31,6 +31,47 @@ pub struct Profile {
     /// probe (`Machine::speed`).
     pub speed: f64,
     pub role: Role,
+    /// The RAM build dir a build here may be given (`crate::scratch`):
+    /// only where the machine has one and this store's builds run in its
+    /// own daemon (`Transport::builds_in_system_daemon`).
+    pub ram_dir: Option<RamDir>,
+}
+
+/// A build dir in RAM that a machine offers: a tmpfs at
+/// `ram_build_dir_path()`, which nixconf declares on every build-pool
+/// member at a quarter of its RAM. Nix's own `build-dir` stays on disk, so
+/// only builds triskaidekaphile sends there use it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RamDir {
+    pub path: String,
+    /// Its free space when the machine was described, in MiB: the most a
+    /// run puts there at once. Builds of another run on the machine at the
+    /// same time are not seen; one that then runs out of room fails, and
+    /// is built again on disk (`crate::drive`).
+    pub free_mb: u32,
+}
+
+/// Where a machine's RAM build dir is looked for. Nix refuses a build dir
+/// below anything world-writable, which rules out `/tmp` and `/dev/shm`;
+/// `/nix/var/nix` is root's.
+pub const RAM_BUILD_DIR: &str = "/nix/var/nix/builds-ram";
+
+/// `RAM_BUILD_DIR`, or what `TRISKAIDEKAPHILE_RAM_BUILD_DIR` names: another
+/// path, to try a machine whose tmpfs is elsewhere, or `off`, for every
+/// build on disk (a bench's baseline).
+pub fn ram_build_dir_path() -> Option<String> {
+    match std::env::var("TRISKAIDEKAPHILE_RAM_BUILD_DIR") {
+        Ok(v) if v == "off" => None,
+        // it goes into a shell command line, here and over ssh
+        Ok(p)
+            if p.starts_with('/')
+                && p.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"/_.-".contains(&b)) =>
+        {
+            Some(p)
+        }
+        _ => Some(RAM_BUILD_DIR.to_string()),
+    }
 }
 
 impl Profile {
@@ -52,6 +93,7 @@ impl Profile {
             platform,
             speed: 1.0,
             role: Role::Dedicated,
+            ram_dir: None,
         }
     }
 
@@ -521,6 +563,18 @@ const DESCRIBE: &str = "echo \"cores $(nproc)\"; grep MemTotal /proc/meminfo; \
     for i in 1 2 3; do s=$(date +%s%N); awk 'BEGIN { for (i = 0; i < 2000000; i++) x += i * i }'; \
     e=$(date +%s%N); echo \"probe $(( (e - s) / 1000000 ))\"; done";
 
+/// `DESCRIBE`, then the RAM build dir at `dir` with its free bytes, if it
+/// is a tmpfs: anything else there is a disk, or nothing.
+fn describe_script(dir: Option<&str>) -> String {
+    let Some(dir) = dir else {
+        return DESCRIBE.to_string();
+    };
+    format!(
+        "{DESCRIBE}; d={dir}; set -- $(stat -f -c '%T %S %a' \"$d\" 2>/dev/null); \
+         [ \"$1\" = tmpfs ] && echo \"ram-build-dir $d $(( $2 * $3 ))\"; true"
+    )
+}
+
 /// The probe time of a speed-1.0 machine, in milliseconds: about a current
 /// desktop core. Estimates and history are in that machine's seconds.
 const PROBE_MS_AT_SPEED_1: f64 = 250.0;
@@ -537,6 +591,7 @@ pub struct Machine {
     pub platform: Platform,
     /// The fastest of the probe's runs, in milliseconds.
     pub probe_ms: Option<u32>,
+    pub ram_build_dir: Option<RamDir>,
 }
 
 impl Machine {
@@ -550,8 +605,22 @@ impl Machine {
         let mut arch = None;
         let mut probe_ms: Option<u32> = None;
         let mut platform = Platform::default();
+        let mut ram_build_dir = None;
+        let looked_for = ram_build_dir_path();
         for line in text.lines() {
-            if let Some(n) = line.strip_prefix("cores ") {
+            if let Some(rest) = line.strip_prefix("ram-build-dir ") {
+                // a description remembered from a run that looked elsewhere
+                // says nothing about where this one looks
+                ram_build_dir = rest
+                    .split_once(' ')
+                    .filter(|(path, _)| looked_for.as_deref() == Some(*path))
+                    .and_then(|(path, free)| {
+                        Some(RamDir {
+                            path: path.to_string(),
+                            free_mb: u32::try_from(free.trim().parse::<u64>().ok()? >> 20).ok()?,
+                        })
+                    });
+            } else if let Some(n) = line.strip_prefix("cores ") {
                 cores = n.trim().parse().ok();
             } else if let Some(n) = line.strip_prefix("physical ") {
                 physical = n.trim().parse().ok();
@@ -583,6 +652,7 @@ impl Machine {
             mem_kb: parse_mem_total_kb(text)?,
             platform,
             probe_ms,
+            ram_build_dir,
         })
     }
 
@@ -606,7 +676,7 @@ impl Machine {
 /// This machine.
 pub fn describe_local() -> Result<Machine, String> {
     let out = Command::new("sh")
-        .args(["-c", DESCRIBE])
+        .args(["-c", &describe_script(ram_build_dir_path().as_deref())])
         .output()
         .map_err(|e| format!("describing this machine: {e}"))?;
     let text = String::from_utf8_lossy(&out.stdout);
@@ -618,7 +688,7 @@ pub fn describe_local() -> Result<Machine, String> {
 /// An ssh host, over the same ssh, with the same options, the store uses.
 pub fn describe_ssh(host: &str) -> Result<Machine, String> {
     let mut argv = worker::ssh_argv(host);
-    argv.push(DESCRIBE.into());
+    argv.push(describe_script(ram_build_dir_path().as_deref()));
     let out = Command::new(&argv[0])
         .args(&argv[1..])
         .output()
@@ -939,6 +1009,43 @@ mod tests {
         let m = Machine::parse("cores 4\nMemTotal: 1024 kB\narch aarch64\n").unwrap();
         assert_eq!(m.platform, Platform::new(&["aarch64-linux"], &[]));
         assert_eq!(Machine::parse("MemTotal: 1024 kB\n"), None);
+    }
+
+    #[test]
+    fn a_ram_build_dir_is_taken_only_where_this_run_looks() {
+        let base = "cores 8\nMemTotal: 16253632 kB\narch x86_64\n";
+        assert_eq!(Machine::parse(base).unwrap().ram_build_dir, None);
+        let with = format!("{base}ram-build-dir {RAM_BUILD_DIR} 4160749568\n");
+        assert_eq!(
+            Machine::parse(&with).unwrap().ram_build_dir,
+            Some(RamDir {
+                path: RAM_BUILD_DIR.into(),
+                free_mb: 3968
+            })
+        );
+        let elsewhere = format!("{base}ram-build-dir /run/tk-nix-build 4160749568\n");
+        assert_eq!(Machine::parse(&elsewhere).unwrap().ram_build_dir, None);
+    }
+
+    #[test]
+    fn the_describe_script_reports_a_tmpfs_and_nothing_else() {
+        let out = |dir: &str| {
+            let o = Command::new("sh")
+                .args(["-c", &describe_script(Some(dir))])
+                .output()
+                .unwrap();
+            assert!(o.status.success());
+            String::from_utf8(o.stdout).unwrap()
+        };
+        assert!(!out("/nonexistent").contains("ram-build-dir"));
+        assert!(!out("/nix/store").contains("ram-build-dir"));
+        // /dev/shm is a tmpfs everywhere this runs
+        let shm = out("/dev/shm");
+        let line = shm
+            .lines()
+            .find(|l| l.starts_with("ram-build-dir /dev/shm "))
+            .unwrap();
+        assert!(line.rsplit(' ').next().unwrap().parse::<u64>().unwrap() > 0);
     }
 
     #[test]

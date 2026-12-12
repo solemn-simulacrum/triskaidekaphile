@@ -127,9 +127,8 @@ well they fit:
 1. **Per job, from triskaidekaphile.** `build-dir` is a setting a trusted
    client may set per connection: `ClientSettings::apply`
    (`libstore/daemon.cc:292-360`) applies any override from a trusted
-   client, and each connection is its own forked worker. triskaidekaphile
-   already does this for the `ram1` experiment
-   (`TRISKAIDEKAPHILE_HOME_BUILD_DIR`, `src/run.rs`). Make it a choice per
+   client, and each connection is its own forked worker. (Built; see the
+   end of this section.) The idea as first written: make it a choice per
    job: a build whose learned footprint fits the tmpfs gets the RAM dir,
    anything else or anything unknown gets `/pool/nix-build`. Over ssh it
    has to go on the remote command line (`--option build-dir …`), like
@@ -177,12 +176,32 @@ likely the compile, not the disk. What this set shows is the 5%, and
 nothing about the tail; a rerun on a luna under its usual load is needed
 for that.
 
-Not built yet. The placer already prices luna's tail (`History::overrun`,
-`Source::doubt`), and doing it properly needs answers to: a RAM dir the
-machine offers (a dedicated tmpfs, not `/run`, which a big build could
-fill under systemd), which builds fit (nothing measures a build dir's
-size, so it would be "RAM first, on ENOSPC again on disk, not counted as
-a failure"), and the tmpfs being shared by every build running there.
+**Built, 2026-12-12.** The three open questions, answered:
+
+- *A RAM dir the machine offers*: nixconf mounts a tmpfs at
+  `/nix/var/nix/builds-ram` on every build-pool member, a quarter of its
+  RAM, and leaves Nix's own `build-dir` as it was. triskaidekaphile's
+  machine description reports its free space.
+- *Which builds fit*: the daemon's `memoryPeak` counts tmpfs pages, so a
+  run in RAM measures its scratch. A run on disk counts its scratch's page
+  cache, which was within 6% of the RAM peak on three builds, so a first
+  run in RAM is given twice its disk peak. Block-IO writes undercount the
+  scratch (zstd, and files deleted before writeback), so they are not used.
+  A build no run measured stays on disk. A run that fails in RAM is built
+  again on disk and kept there on that host.
+- *Sharing*: each run in RAM holds its share of the tmpfs until it ends,
+  and its memory charge counts it.
+
+The rule is in `docs/explanation/scheduling.md`, and the measurements
+are in `docs/explanation/measurement.md`. Checked on luna (before the
+tmpfs was deployed, with `TRISKAIDEKAPHILE_RAM_BUILD_DIR=/run/tk-nix-build`):
+gnused, known from one disk run at 71.4 MiB, got 179 MiB of the tmpfs, and
+its builder's `/build` was a tmpfs. gnugrep, never measured, built on
+btrfs. Over ssh-ng and grpc, Callisto's daemon got the override:
+pointed at `/dev/shm`, it refused the world-writable path, and both builds
+were built again on disk with 0 failed. Whether it pays on a real run
+under load is a bench set's to say: `triskaidekaphile-pool` against
+`triskaidekaphile-pool-disk` in `bench/pool.sh`.
 
 ---
 

@@ -472,7 +472,7 @@ fn link_rate(h: &History, link: &str) -> (f64, Source) {
     }
 }
 
-fn subject(node: &Node, kind: JobKind) -> Subject<'_> {
+pub fn subject(node: &Node, kind: JobKind) -> Subject<'_> {
     Subject {
         kind,
         system: &node.system,
@@ -609,6 +609,7 @@ mod tests {
                     io_bytes: 0,
                     io_ops: 0,
                 }),
+                scratch: crate::scratch::Scratch::Disk,
             },
         );
         let warm = estimate(n, &h, "local", CAP);
@@ -652,6 +653,7 @@ mod tests {
         let raw = crate::history::Measured {
             wall: Duration::from_secs(300),
             usage: Usage::daemon_cpu(Duration::from_secs(75)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         // as the driver records it: normalized by speed, and raw for the host
         h.record_job(
@@ -659,6 +661,7 @@ mod tests {
             &crate::history::Measured {
                 wall: raw.wall.div_f64(luna.speed),
                 usage: raw.usage.per_speed(luna.speed),
+                scratch: crate::scratch::Scratch::Disk,
             },
         );
         h.record_job_on(&s, luna.host, &raw);
@@ -689,12 +692,14 @@ mod tests {
         let on_luna = crate::history::Measured {
             wall: Duration::from_secs(1000),
             usage: Usage::daemon_cpu(Duration::from_secs(4600)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         h.record_job(&s, &on_luna);
         h.record_job_on(&s, "local", &on_luna);
         let on_callisto = crate::history::Measured {
             wall: Duration::from_secs(1700),
             usage: Usage::Unmeasured,
+            scratch: crate::scratch::Scratch::Disk,
         };
         h.record_job(&s, &on_callisto);
         h.record_job_on(&s, "callisto", &on_callisto);
@@ -765,6 +770,7 @@ mod tests {
         let m = crate::history::Measured {
             wall: Duration::from_secs_f64(1719.385),
             usage: Usage::daemon_cpu(Duration::from_secs_f64(3361.77)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         let s = subject(node(false), JobKind::Build);
         h.record_job(&s, &m);
@@ -798,6 +804,7 @@ mod tests {
         let m = |wall: u64| crate::history::Measured {
             wall: Duration::from_secs(wall),
             usage: Usage::daemon_cpu(Duration::from_secs(wall)),
+            scratch: crate::scratch::Scratch::Disk,
         };
         for name in ["a", "b", "c", "ncurses"] {
             let s = subject(node(name), JobKind::Build);
@@ -850,6 +857,7 @@ mod tests {
             &crate::history::Measured {
                 wall: Duration::from_secs(10),
                 usage: Usage::daemon_cpu(Duration::from_secs(20)),
+                scratch: crate::scratch::Scratch::Disk,
             },
         );
         let e = estimate(&p.nodes[0], &h, "local", CAP);

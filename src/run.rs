@@ -88,6 +88,16 @@ fn build(
     let mut c = exec
         .checkout_with(Some(opts))
         .map_err(|e| JobError::Lost(e.to_string()))?;
+    // A daemon that does not trust us ignores `build-dir` with a warning
+    // and builds on disk, and history would file that run under RAM. A
+    // failure in RAM puts the build back on disk there instead.
+    if opts.build_dir.is_some() && c.trusted != Some(true) {
+        exec.give_back(c);
+        return Err(JobError::Failed(format!(
+            "{} does not trust this user, so it would not take a build dir",
+            exec.profile.name
+        )));
+    }
     if !cancel.arm(c.canceller()) {
         exec.give_back(c);
         return Err(JobError::Cancelled);

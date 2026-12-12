@@ -54,6 +54,36 @@ is the machine: `NIX_BUILD_CORES` is always the executor's core count. A
 request learned while the build was capped could never grow past the cap,
 so only the request is learned and the limit stays at the machine.
 
+**A build dir in RAM, where it fits.** Under load, luna's configure-heavy
+builds ran about 2.4x faster with their scratch tree (Nix's `build-dir`)
+on a tmpfs than on its shared spinning disk (`ram1`). But no machine of
+the pool has swap, so a full tmpfs fails the build. Every build-pool
+member offers a tmpfs at `/nix/var/nix/builds-ram`, a quarter of its RAM
+(nixconf). triskaidekaphile finds it when it describes the machine, with
+its free space, and gives it to a build per run (`src/scratch.rs`):
+
+- Only a build that history has measured, through its exact or pname key.
+  A build never measured stays on disk, and so does one whose run in RAM
+  failed on that host before.
+- A build that ran in RAM before asks for its peak memory there and a
+  quarter more: tmpfs pages count in the build's memory, so the peak bounds
+  the scratch. One that ran only on disk asks twice that, for its first
+  run in RAM: on disk the page cache of its scratch counted in its peak
+  too (within 6% on three builds), unless the kernel took some back.
+- It goes in RAM only if both the tmpfs and the machine's memory have
+  room for that now. Its memory charge then grows to it. Otherwise it
+  builds on disk, as admitted: RAM never makes a build wait.
+- A run that fails in RAM is not a failed build. It is built again on
+  disk, and on that host it stays on disk from then on.
+
+The decision is made at launch, after admission and placement, so it never
+changes where a build goes or when. The override reaches the daemon in
+`SetOptions` over a socket and grpc, and on the proxy's command line over
+ssh. All three need a trusted client: `build-dir` is a restricted
+setting, and an untrusted client's is ignored. A connection that is not
+trusted is not sent one. Chroot stores never get one, since their daemon
+builds as the user and cannot write root's tmpfs.
+
 **Critical path first.** Each node's rank is its expected duration plus the
 largest rank of anything that needs it (HEFT's upward rank). Ready jobs are
 admitted highest rank first. A CPU job that does not fit reserves the CPU
