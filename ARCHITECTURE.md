@@ -46,7 +46,8 @@ DRV paths
   -> cost::estimate, cost::ranks  Estimate per (node, executor); rank per node
   -> sched::Scheduler           admit ready jobs while every dimension has room
   -> place::Placer              which executor, from wait + ship + run
-  -> run::Driver                stage inputs, then one daemon request per job
+  -> drive::Core                admit, place, race, learn; effects through a World
+  -> run::Driver (RealWorld)    stage inputs, then one daemon request per job
   -> history::History           cpu, memory, disk and wall time per pname+shape, pname+role, shape
 ```
 
@@ -116,17 +117,30 @@ DRV paths
 - `stage.rs`: makes a job's `.drv` closure and inputs valid on its executor:
   the executor substitutes what it can, the rest is copied in one stream per
   holder.
-- `executor.rs`: an executor is a transport, a capacity (cores, memory, and
-  disk operations from the store's backing device) and a connection pool
-  matched by options. It also implements `StoreQuery`.
-- `run.rs`: the driver. Admitted jobs run on scoped threads, completions
-  come back on a channel, and history and the trace are written from the
-  main thread. Every 5 s it also looks for stragglers, starts their second
-  runs, and cancels whichever run of a job loses. The head of the critical
-  path is hedged on a second machine when that is likely to finish sooner.
-  Builds and fetches run with `substitute = false`: the plan already
-  decided what substitutes. Given a feed, it takes more of the plan
-  between rounds.
+- `executor.rs`: an executor is a `Profile` (what the machine is: host,
+  capacity in cores, memory and disk operations from the store's backing
+  device, physical cores, platform, probed speed, role), plus a transport
+  and a connection pool matched by options. The placer and the estimates
+  read only the profile. It also implements `StoreQuery`.
+- `drive.rs`: the run's decisions. `Core` keeps the scheduler, the
+  estimates, what runs where and the report; each `round` takes the
+  evaluator's growths, joins machines, reads their room, withdraws what an
+  owner wants back, admits and places, and starts races; `finish` handles a
+  run that ended, wins and cancels, losses and requeues, and records what
+  it measured into history. Every 5 s it also looks for stragglers, starts
+  their second runs, and cancels whichever run of a job loses. The head of
+  the critical path is hedged on a second machine when that is likely to
+  finish sooner. Builds and fetches run with `substitute = false`: the plan
+  already decided what substitutes. Everything it asks of the machines and
+  does to them goes through a `World`, and time comes only from
+  `World::now`, so a scripted or simulated world gets the same decisions
+  (`docs/research/simulator.md`).
+- `run.rs`: the real `World`. Admitted jobs run on scoped threads and their
+  completions come back on a channel; it probes, surveys and cancels on
+  the executors' connections, and copies outputs home.
+- `record.rs`: the run's record, `--trace` and `runs/*.json`: the plan with
+  its edges, the executors' profiles, the digest of the history it read,
+  and every decision in order.
 - `stream.rs`: `triskaidekaphile stream`, building while the evaluator
   still evaluates. The line protocol (`{"drv"}`, `{"want"}`, `{"eof"}`,
   and nix-eval-jobs lines), and a planner that reads each derivation as

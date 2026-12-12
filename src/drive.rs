@@ -553,78 +553,170 @@ fn substitutes(plan: &Plan, from: usize) -> impl Iterator<Item = (StorePath, u64
     })
 }
 
-/// The run, from its plan to its report: every decision, with every effect
-/// handed to `world`.
-pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
-    let Inputs {
-        plan,
-        drvs,
-        profiles,
-        history,
-        estimates,
-        rank,
-        quiet,
-        nar_cache,
-        mut feeding,
-        holdings,
-    } = inputs;
-    let caps: Vec<_> = profiles.iter().map(|e| e.cap).collect();
-    let mut sched = Scheduler::new(plan, rank, &caps);
-    // planned for from memory: up if its opening handshake has
-    // answered by now, else away until it does
-    for (i, e) in profiles.iter().enumerate() {
-        if world.reached(ExecutorId::from_ix(i)) {
-            continue;
-        }
-        match world.answered(ExecutorId::from_ix(i)) {
-            Some(a) => eprintln!("executor {} answers{}", e.name, a.hello),
-            None => sched.lose(ExecutorId::from_ix(i)),
-        }
-    }
-    let mut sub_bytes: BTreeMap<StorePath, u64> = substitutes(plan, 0).collect();
-    // shared with the job threads, so replaced, not changed, as the
-    // plan grows
-    let mut substitutable: Arc<BTreeSet<StorePath>> = Arc::new(sub_bytes.keys().cloned().collect());
-    let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
-    let home = ExecutorId::from_ix(0);
-    let mut estimates = estimates;
-    let links: Vec<crate::cost::Seat> = profiles.iter().map(Profile::seat).collect();
+/// The run's decisions and what they keep between rounds. The caller's
+/// loop is `run`'s: a round, then the next run to end, if one does within
+/// the tick.
+pub struct Core<'a> {
+    plan: &'a mut Plan,
+    drvs: &'a mut BTreeMap<DrvPath, Derivation>,
+    profiles: &'a [Profile],
+    history: &'a mut History,
+    holdings: &'a Mutex<Holdings>,
+    quiet: bool,
+    nar_cache: Option<String>,
+    feeding: bool,
+    sched: Scheduler,
+    estimates: Vec<Vec<Estimate>>,
+    links: Vec<crate::cost::Seat<'a>>,
+    sub_bytes: BTreeMap<StorePath, u64>,
+    /// Shared with the world's runs, so replaced, not changed, as the plan
+    /// grows.
+    substitutable: Arc<BTreeSet<StorePath>>,
+    needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>>,
+    report: Report,
+    /// Grows when a lost executor's finished jobs are run again.
+    total: usize,
+    finished: usize,
+    attempts: Vec<u32>,
+    /// The placer's view of what runs where: each run's expected end and
+    /// charge.
+    running: Vec<BTreeMap<NodeId, (Duration, Resources)>>,
+    live: BTreeMap<NodeId, Vec<Live>>,
+    next_ticket: u64,
+    log: RefCell<Log>,
+}
 
-    if profiles.len() > 1 {
-        let all: BTreeSet<StorePath> = (0..plan.nodes.len())
-            .flat_map(|i| {
-                need_of(&mut needs, plan, drvs, NodeId(i as u32))
-                    .iter()
-                    .cloned()
-                    .collect::<Vec<_>>()
+impl<'a> Core<'a> {
+    /// Takes the machines planned for from memory that have not answered
+    /// as away, surveys what every store holds, and starts the clock.
+    pub fn new(inputs: Inputs<'a>, world: &mut dyn World) -> Core<'a> {
+        let Inputs {
+            plan,
+            drvs,
+            profiles,
+            history,
+            estimates,
+            rank,
+            quiet,
+            nar_cache,
+            feeding,
+            holdings,
+        } = inputs;
+        let caps: Vec<_> = profiles.iter().map(|e| e.cap).collect();
+        let mut sched = Scheduler::new(plan, rank, &caps);
+        // planned for from memory: up if its opening handshake has
+        // answered by now, else away until it does
+        for (i, e) in profiles.iter().enumerate() {
+            if world.reached(ExecutorId::from_ix(i)) {
+                continue;
+            }
+            match world.answered(ExecutorId::from_ix(i)) {
+                Some(a) => eprintln!("executor {} answers{}", e.name, a.hello),
+                None => sched.lose(ExecutorId::from_ix(i)),
+            }
+        }
+        let sub_bytes: BTreeMap<StorePath, u64> = substitutes(plan, 0).collect();
+        let substitutable: Arc<BTreeSet<StorePath>> = Arc::new(sub_bytes.keys().cloned().collect());
+        let mut needs: BTreeMap<NodeId, Arc<BTreeSet<StorePath>>> = BTreeMap::new();
+        let links: Vec<crate::cost::Seat> = profiles.iter().map(Profile::seat).collect();
+
+        if profiles.len() > 1 {
+            let all: BTreeSet<StorePath> = (0..plan.nodes.len())
+                .flat_map(|i| {
+                    need_of(&mut needs, plan, drvs, NodeId(i as u32))
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            world.survey(&up(&sched), all);
+        }
+
+        world.start();
+        let mut report = Report::default();
+        let total = plan.nodes.len();
+        let finished = 0usize;
+        let attempts = vec![0u32; plan.nodes.len()];
+        let running: Vec<BTreeMap<NodeId, (Duration, Resources)>> =
+            vec![BTreeMap::new(); profiles.len()];
+        let live: BTreeMap<NodeId, Vec<Live>> = BTreeMap::new();
+        let next_ticket = 0u64;
+        let log = RefCell::new(Log::default());
+        report.executors = profiles
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let id = ExecutorId::from_ix(i);
+                ExecutorRecord::of(p, world.reached(id), world.watched(id))
             })
             .collect();
-        world.survey(&up(&sched), all);
+
+        Core {
+            plan,
+            drvs,
+            profiles,
+            history,
+            holdings,
+            quiet,
+            nar_cache,
+            feeding,
+            sched,
+            estimates,
+            links,
+            sub_bytes,
+            substitutable,
+            needs,
+            report,
+            total,
+            finished,
+            attempts,
+            running,
+            live,
+            next_ticket,
+            log,
+        }
     }
 
-    world.start();
-    let mut report = Report::default();
-    // grows when a lost executor's finished jobs are run again
-    let mut total = plan.nodes.len();
-    let mut finished = 0usize;
-    let mut attempts = vec![0u32; plan.nodes.len()];
-    let mut running: Vec<BTreeMap<NodeId, (Duration, Resources)>> =
-        vec![BTreeMap::new(); profiles.len()];
-    let mut live: BTreeMap<NodeId, Vec<Live>> = BTreeMap::new();
-    let mut next_ticket = 0u64;
-    let log = RefCell::new(Log::default());
-    report.executors = profiles
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let id = ExecutorId::from_ix(i);
-            ExecutorRecord::of(p, world.reached(id), world.watched(id))
-        })
-        .collect();
+    /// The plan is done, and no more of it is coming.
+    pub fn finished(&self) -> bool {
+        self.sched.finished() && !self.feeding
+    }
 
-    while !(sched.finished() && !feeding) {
+    /// One pass: growths, joins, capacity, withdrawals, admission, races;
+    /// every launch and cancel is handed to `world`.
+    pub fn round(&mut self, world: &mut dyn World) {
+        let Core {
+            plan,
+            drvs,
+            profiles,
+            history,
+            holdings,
+            quiet,
+            nar_cache,
+            feeding,
+            sched,
+            estimates,
+            links,
+            sub_bytes,
+            substitutable,
+            needs,
+            report,
+            total,
+            attempts,
+            running,
+            live,
+            next_ticket,
+            log,
+            ..
+        } = self;
+        let (plan, drvs, history): (&mut Plan, &mut BTreeMap<DrvPath, Derivation>, &mut History) =
+            (plan, drvs, history);
+        let (profiles, holdings, quiet): (&[Profile], &Mutex<Holdings>, bool) =
+            (profiles, holdings, *quiet);
+        let log: &RefCell<Log> = log;
+        let home = ExecutorId::from_ix(0);
         // what the evaluator handed over since the last round
-        if feeding {
+        if *feeding {
             let from = plan.nodes.len();
             let mut unwanted: Option<Vec<NodeId>> = None;
             loop {
@@ -659,30 +751,30 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 }
             }
             if plan.nodes.len() > from {
-                estimates = crate::cost::estimate_all(plan, history, &links);
+                *estimates = crate::cost::estimate_all(plan, history, links);
                 sched.grow(
                     plan,
                     crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration),
                 );
                 attempts.resize(plan.nodes.len(), 0);
-                total += plan.nodes.len() - from;
+                *total += plan.nodes.len() - from;
                 let new: Vec<(StorePath, u64)> = substitutes(plan, from).collect();
                 if !new.is_empty() {
-                    let mut all = (*substitutable).clone();
+                    let mut all = (**substitutable).clone();
                     all.extend(new.iter().map(|(p, _)| p.clone()));
-                    substitutable = Arc::new(all);
+                    *substitutable = Arc::new(all);
                     sub_bytes.extend(new);
                 }
                 if profiles.len() > 1 {
                     let paths: BTreeSet<StorePath> = (from..plan.nodes.len())
                         .flat_map(|i| {
-                            need_of(&mut needs, plan, drvs, NodeId(i as u32))
+                            need_of(needs, plan, drvs, NodeId(i as u32))
                                 .iter()
                                 .cloned()
                                 .collect::<Vec<_>>()
                         })
                         .collect();
-                    world.survey(&up(&sched), paths);
+                    world.survey(&up(sched), paths);
                 }
             }
             if let Some(unwanted) = unwanted {
@@ -693,9 +785,9 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                     },
                 );
                 sched.unwant(&unwanted);
-                feeding = false;
+                *feeding = false;
                 if sched.finished() {
-                    break;
+                    return;
                 }
             }
         }
@@ -722,7 +814,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
             );
             let all: BTreeSet<StorePath> = (0..plan.nodes.len())
                 .flat_map(|n| {
-                    need_of(&mut needs, plan, drvs, NodeId(n as u32))
+                    need_of(needs, plan, drvs, NodeId(n as u32))
                         .iter()
                         .cloned()
                         .collect::<Vec<_>>()
@@ -818,7 +910,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
         let now = world.now();
         let mut raceable: Vec<(NodeId, Duration)> = Vec::new();
         if profiles.len() > 1 {
-            for (&node, runs) in &live {
+            for (&node, runs) in live.iter() {
                 if !matches!(plan.node(node).class, Class::Build { .. }) {
                     continue;
                 }
@@ -863,7 +955,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 .map(|i| NodeId(i as u32))
                 .filter(|&n| sched.state(n) == State::Ready)
                 .chain(raceable.iter().map(|&(n, _)| n))
-                .map(|n| (n, need_of(&mut needs, plan, drvs, n)))
+                .map(|n| (n, need_of(needs, plan, drvs, n)))
                 .collect()
         } else {
             BTreeMap::new()
@@ -879,13 +971,13 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
             estimate: &est,
             inputs: &inputs,
             holdings,
-            substitutable: &sub_bytes,
+            substitutable: sub_bytes,
             running: std::cell::RefCell::new(ends),
             rank: &rank_of,
             critical: sched.top_rank(),
             now,
             log: !quiet,
-            events: Some(&log),
+            events: Some(log),
         };
         let admitted = sched.admit(|n, views| placer.place(n, views));
         for node in sched.take_nowhere() {
@@ -1052,8 +1144,8 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 node,
                 (world.now() + est.duration.mul_f64(speed), est.charge),
             );
-            let ticket = next_ticket;
-            next_ticket += 1;
+            let ticket = *next_ticket;
+            *next_ticket += 1;
             let crowd = crate::place::crowding(exec, sched.executors()[on.ix()].used.cpu_milli);
             log.borrow_mut().push(
                 world.now(),
@@ -1072,7 +1164,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 started: world.now(),
                 crowd,
             });
-            let need = need_of(&mut needs, plan, drvs, node);
+            let need = need_of(needs, plan, drvs, node);
             world.launch(Launch {
                 node,
                 on,
@@ -1084,26 +1176,63 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 opts,
                 need,
                 request: request(&n.class),
-                substitutable: Arc::clone(&substitutable),
+                substitutable: Arc::clone(substitutable),
             });
         }
-        if sched.finished() && !feeding {
-            break;
-        }
+    }
+
+    /// How long to wait for a run to end before the next round.
+    pub fn tick(&self, world: &dyn World) -> Duration {
+        let Core {
+            sched,
+            profiles,
+            feeding,
+            ..
+        } = self;
+        let feeding = *feeding;
         assert!(
             sched.running() > 0
                 || (0..profiles.len()).any(|i| world.watched(ExecutorId::from_ix(i)))
-                || up(&sched).len() < profiles.len()
+                || up(sched).len() < profiles.len()
                 || feeding,
             "scheduler admitted nothing and nothing runs"
         );
         // a watched machine's room and a straggler change with no job
         // ending, so the loop also wakes on a tick, and on a short one
         // while the evaluator may hand more over
-        let tick = if feeding { FEED_TICK } else { TICK };
-        let Some(mut d) = world.next_done(tick) else {
-            continue;
-        };
+
+        if feeding { FEED_TICK } else { TICK }
+    }
+
+    /// A run ended: drop it, take its win, requeue or fail the job; learn
+    /// from it; re-rank.
+    pub fn finish(&mut self, mut d: Done, world: &mut dyn World) {
+        let Core {
+            plan,
+            drvs,
+            profiles,
+            history,
+            holdings,
+            quiet,
+            sched,
+            estimates,
+            links,
+            substitutable,
+            report,
+            total,
+            finished,
+            attempts,
+            running,
+            live,
+            log,
+            ..
+        } = self;
+        let (plan, drvs, history): (&mut Plan, &mut BTreeMap<DrvPath, Derivation>, &mut History) =
+            (plan, drvs, history);
+        let (profiles, holdings, quiet): (&[Profile], &Mutex<Holdings>, bool) =
+            (profiles, holdings, *quiet);
+        let log: &RefCell<Log> = log;
+        let home = ExecutorId::from_ix(0);
         let n = plan.node(d.node);
         let exec = &profiles[d.on.ix()];
         let crowd_end = crate::place::crowding(exec, sched.executors()[d.on.ix()].used.cpu_milli);
@@ -1121,7 +1250,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
             // released then
             log.borrow_mut().push(d.ended, ended(Ending::Cancelled));
             report.trace.push(trace_entry(n, exec, &d, true, crowd_end));
-            continue;
+            return;
         };
         let runs = live.get_mut(&d.node).expect("live");
         runs.remove(i);
@@ -1144,9 +1273,9 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 .trace
                 .push(trace_entry(n, exec, &d, false, crowd_end));
             if matches!(e, JobError::Lost(_)) {
-                for e in world.probe(&remote_up(&sched)) {
-                    let reopened = lose(e, &mut sched, profiles, world, holdings, plan, drvs);
-                    total += reopened.len();
+                for e in world.probe(&remote_up(sched)) {
+                    let reopened = lose(e, sched, profiles, world, holdings, plan, drvs);
+                    *total += reopened.len();
                     log.borrow_mut().push(
                         world.now(),
                         What::Lose {
@@ -1157,7 +1286,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                     report.lost.push(profiles[e.ix()].name.clone());
                 }
             }
-            continue;
+            return;
         }
         log.borrow_mut().push(d.ended, ended(ending(&d.result)));
         let mut won_by_race = false;
@@ -1195,9 +1324,9 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 exec.name,
                 why.lines().next().unwrap_or("")
             );
-            for e in world.probe(&remote_up(&sched)) {
-                let reopened = lose(e, &mut sched, profiles, world, holdings, plan, drvs);
-                total += reopened.len();
+            for e in world.probe(&remote_up(sched)) {
+                let reopened = lose(e, sched, profiles, world, holdings, plan, drvs);
+                *total += reopened.len();
                 log.borrow_mut().push(
                     world.now(),
                     What::Lose {
@@ -1217,7 +1346,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                 );
                 sched.requeue(d.node);
                 report.requeued += 1;
-                continue;
+                return;
             }
             d.result = Err(JobError::Failed(format!(
                 "{why} (lost {MAX_ATTEMPTS} times)"
@@ -1225,7 +1354,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
         }
         let wall = d.ended - d.started;
         let ok = d.result.is_ok();
-        finished += 1;
+        *finished += 1;
         if d.staged.copied_bytes > 0 {
             history.record_substitute(
                 &format!("copy:{}", exec.host),
@@ -1338,7 +1467,7 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
                             .expect("holdings")
                             .mark(d.on, outs.iter().cloned());
                         if d.on != home && goes_home(plan, d.node, &outs) {
-                            world.copy_home(outs, Arc::clone(&substitutable));
+                            world.copy_home(outs, Arc::clone(substitutable));
                         }
                     }
                     _ => unreachable!("a fetch or build has a job kind"),
@@ -1389,35 +1518,67 @@ pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
         // what this build measured is in history now: what is still
         // to run is costed again, and the critical path with it
         if ok && job_kind(&n.class).is_some() {
-            estimates = crate::cost::estimate_all(plan, history, &links);
+            *estimates = crate::cost::estimate_all(plan, history, links);
             sched.set_ranks(crate::cost::ranks(plan, |n| estimates[0][n.ix()].duration));
         }
     }
-    world.settle();
 
-    if report.failed.is_empty() && profiles.len() > 1 {
-        let roots: BTreeSet<StorePath> = plan.root_outputs.iter().cloned().collect();
-        match world.copy_roots_home(&roots, &substitutable) {
-            Ok(st) => report.return_home = st,
-            Err(e) => report.failed.push(("copying the outputs home".into(), e)),
+    /// Copies the roots home, and says how the run went.
+    pub fn report(self, world: &mut dyn World) -> Report {
+        let Core {
+            plan,
+            drvs,
+            profiles,
+            holdings,
+            sched,
+            substitutable,
+            mut needs,
+            mut report,
+            log,
+            ..
+        } = self;
+
+        if report.failed.is_empty() && profiles.len() > 1 {
+            let roots: BTreeSet<StorePath> = plan.root_outputs.iter().cloned().collect();
+            match world.copy_roots_home(&roots, &substitutable) {
+                Ok(st) => report.return_home = st,
+                Err(e) => report.failed.push(("copying the outputs home".into(), e)),
+            }
+        }
+        report.skipped = (0..plan.nodes.len())
+            .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Skipped))
+            .count();
+        report.unwanted = (0..plan.nodes.len())
+            .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Unwanted))
+            .count();
+        report.wall = world.now();
+        report.events = log.into_inner().events;
+        let multi = profiles.len() > 1;
+        report.plan = PlanRecord::of(
+            plan,
+            &mut |n| multi.then(|| need_of(&mut needs, plan, drvs, n)),
+            &|n| wanted_outputs(plan, drvs, n),
+            &holdings.lock().expect("holdings"),
+        );
+        report
+    }
+}
+
+/// The run, from its plan to its report: every decision, with every effect
+/// handed to `world`.
+pub fn run(inputs: Inputs<'_>, world: &mut dyn World) -> Report {
+    let mut core = Core::new(inputs, world);
+    while !core.finished() {
+        core.round(world);
+        if core.finished() {
+            break;
+        }
+        if let Some(d) = world.next_done(core.tick(world)) {
+            core.finish(d, world);
         }
     }
-    report.skipped = (0..plan.nodes.len())
-        .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Skipped))
-        .count();
-    report.unwanted = (0..plan.nodes.len())
-        .filter(|&i| sched.state(NodeId(i as u32)) == State::Done(Outcome::Unwanted))
-        .count();
-    report.wall = world.now();
-    report.events = log.into_inner().events;
-    let multi = profiles.len() > 1;
-    report.plan = PlanRecord::of(
-        plan,
-        &mut |n| multi.then(|| need_of(&mut needs, plan, drvs, n)),
-        &|n| wanted_outputs(plan, drvs, n),
-        &holdings.lock().expect("holdings"),
-    );
-    report
+    world.settle();
+    core.report(world)
 }
 
 #[cfg(test)]
