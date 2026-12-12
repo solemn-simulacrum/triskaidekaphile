@@ -107,7 +107,7 @@ machines, 4% against Nix at full size (`two1`: 188.6 s against 196.4, and
 getting worse as its history filled in, see the set's NOTES.md). On one
 machine it is even on the same builds (`local2`:
 299.7 s against 300.5; 3.6% slower before a build short of cpu could start
-at once), and 12% faster on the precompile bench.**
+at once), and 12% slower on the precompile bench (154.0 s against 138.0).**
 
 **Wide, three machines**: the same bench with saturn (i7-10700K, 8 cores,
 16 threads, NVMe, a desktop at its login screen) added to luna and
